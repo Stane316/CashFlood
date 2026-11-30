@@ -1,0 +1,51 @@
+#ifndef GESTIONNAIRE_BASE_H
+#define GESTIONNAIRE_BASE_H
+
+#include <QCoreApplication>
+#include <QSqlDatabase>
+#include <QString>
+#include "core/modele/resultat.h"
+
+// Ouvre la base SQLite, la prepare (cles etrangeres, schema, categories par defaut) et offre
+// les operations de groupe (transaction SQL). Aucune regle metier ici : elles sont dans les services.
+class GestionnaireBase
+{
+    // Donne tr() a une classe qui n'herite pas de QObject.
+    Q_DECLARE_TR_FUNCTIONS(GestionnaireBase)
+
+public:
+    GestionnaireBase();
+    ~GestionnaireBase();
+
+    // Ouvre (ou cree) la base. ":memory:" donne une base temporaire, pour les tests.
+    Resultat ouvrir(const QString &chemin);
+
+    // Ferme la base et retire sa connexion. Toute requete (QSqlQuery) doit etre detruite avant.
+    void fermer();
+
+    // Donne l'objet de base aux depots. Les appelants ne doivent pas en garder de copie.
+    QSqlDatabase base() const;
+
+    // Transaction SQL : "tout ou rien". Elles ne s'imbriquent pas : une seule a la fois.
+    bool commencer();
+    bool valider();
+    bool annuler();
+
+    // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture impossible.
+    int version_schema() const;
+
+    // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
+    // Les parametres sont conserves : ce sont des preferences, pas des donnees financieres.
+    Resultat vider_donnees();
+
+private:
+    Resultat creer_schema_v1();
+    Resultat inserer_categories_par_defaut();
+
+    QString m_nom_connexion;
+    QSqlDatabase m_base;
+
+    Q_DISABLE_COPY(GestionnaireBase)
+};
+
+#endif // GESTIONNAIRE_BASE_H

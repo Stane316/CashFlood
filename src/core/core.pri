@@ -17,3 +17,6 @@ HEADERS += \
 
 HEADERS += $$PWD/modele/filtre_transactions.h
 SOURCES += $$PWD/modele/filtre_transactions.cpp
+
+HEADERS += $$PWD/donnees/gestionnaire_base.h
+SOURCES += $$PWD/donnees/gestionnaire_base.cpp
