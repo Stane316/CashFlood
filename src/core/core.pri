@@ -14,3 +14,6 @@ HEADERS += \
     $$PWD/modele/categorie.h \
     $$PWD/modele/transaction.h \
     $$PWD/modele/budget.h
+
+HEADERS += $$PWD/modele/filtre_transactions.h
+SOURCES += $$PWD/modele/filtre_transactions.cpp
