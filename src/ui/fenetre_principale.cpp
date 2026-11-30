@@ -1,4 +1,5 @@
 #include "fenetre_principale.h"
+
 FenetrePrincipale::FenetrePrincipale(QWidget *parent)
     : QMainWindow(parent)
 {

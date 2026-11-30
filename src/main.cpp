@@ -1,5 +1,6 @@
 #include <QApplication>
 #include "ui/fenetre_principale.h"
+
 int main(int argc, char *argv[])
 {
     QApplication application(argc, argv);
