@@ -22,3 +22,8 @@ qrc_*.cpp
 # Executables et bases locales
 *.exe
 *.db
+
+# Fichiers annexes crees par SQLite a cote de la base (.db-journal, .db-wal, .db-shm)
+*.db-journal
+*.db-wal
+*.db-shm

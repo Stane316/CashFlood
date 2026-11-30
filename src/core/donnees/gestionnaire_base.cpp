@@ -104,27 +104,40 @@ Resultat GestionnaireBase::ouvrir(const QString &chemin)
         return Resultat::erreur(tr("Impossible d'ouvrir la base de données : %1").arg(detail));
     }
 
-    // Les cles etrangeres sont DESACTIVEES par defaut dans SQLite, a chaque ouverture, et
-    // l'ordre est sans effet a l'interieur d'une transaction : on le donne donc ici, avant tout.
-    QSqlQuery pragma(m_base);
-    if (!pragma.exec(QStringLiteral("PRAGMA foreign_keys = ON"))) {
-        const QString detail = pragma.lastError().text();
-        qWarning() << "Activation des cles etrangeres impossible :" << detail;
-        pragma.finish();
+    // preparer_base() ne laisse aucune QSqlQuery vivante en sortie : fermer() peut donc etre
+    // appele ici sans risquer l'avertissement "connection still in use" de Qt.
+    const Resultat preparation = preparer_base();
+    if (!preparation.est_succes()) {
         fermer();
-        return Resultat::erreur(tr("Impossible de préparer la base de données : %1").arg(detail));
+        return preparation;
     }
 
-    // Base neuve (version 0) : on cree le schema. Base deja prete : on ne recree RIEN,
-    // sinon chaque lancement tenterait de recreer les tables.
-    if (version_schema() < VERSION_SCHEMA_ACTUELLE) {
-        const Resultat creation = creer_schema_v1();
-        if (!creation.est_succes()) {
-            pragma.finish();
-            fermer();
-            return creation;
+    return Resultat::ok();
+}
+
+Resultat GestionnaireBase::preparer_base()
+{
+    {
+        // Les cles etrangeres sont DESACTIVEES par defaut dans SQLite, a chaque ouverture, et
+        // l'ordre est sans effet a l'interieur d'une transaction : on le donne donc ici, avant tout.
+        QSqlQuery pragma(m_base);
+        if (!pragma.exec(QStringLiteral("PRAGMA foreign_keys = ON"))) {
+            const QString detail = pragma.lastError().text();
+            qWarning() << "Activation des cles etrangeres impossible :" << detail;
+            return Resultat::erreur(tr("Impossible de préparer la base de données : %1").arg(detail));
         }
     }
+
+    // 0 = base neuve ; 1 et plus = schema deja en place. Une valeur negative signifie que la
+    // lecture a echoue : ce n'est PAS une base neuve. Confondre les deux ferait recreer un schema
+    // par-dessus une base existante et masquerait l'erreur reelle (Dossier 02, 4.6).
+    const int version = version_schema();
+    if (version < 0)
+        return Resultat::erreur(tr("Impossible de lire la version du schéma de la base de données."));
+
+    // Base deja prete : on ne recree RIEN, sinon chaque lancement tenterait de recreer les tables.
+    if (version < VERSION_SCHEMA_ACTUELLE)
+        return creer_schema_v1();
 
     return Resultat::ok();
 }

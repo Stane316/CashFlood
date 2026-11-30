@@ -6,7 +6,11 @@ COMPILER ET LANCER
 3. Choisir le kit "Desktop Qt 5.12.12 MinGW", puis "Configurer le projet".
 4. Ctrl+B pour compiler, Ctrl+R pour lancer.
 
-La base de donnees est creee automatiquement au premier lancement.
+ETAT DU SOCLE M0/M1
+Le code de la base existe (GestionnaireBase, schema v1, 9 categories par defaut) et il
+est couvert par les tests, mais main.cpp n'ouvre PAS encore la base : le raccordement
+au demarrage fait partie du module M8 (assemblage). Aucun fichier .db n'est donc cree
+par l'application a ce stade.
 Aucun module Qt optionnel n'est requis (modules : core gui widgets sql).
 
 TESTS (facultatif, projet separe)

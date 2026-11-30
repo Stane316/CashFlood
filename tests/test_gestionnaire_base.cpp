@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QFile>
 #include <QTemporaryDir>
 #include "core/donnees/gestionnaire_base.h"
 #include "registre_tests.h"
@@ -279,7 +280,28 @@ private slots:
         QVERIFY(!resultat.message().isEmpty());
     }
 
-        // --- Extension : vider_donnees() ---
+    void ouvrir_un_fichier_non_sqlite_renvoie_une_erreur()
+    {
+        QTemporaryDir dossier;
+        QVERIFY(dossier.isValid());
+        const QString chemin = dossier.filePath(QStringLiteral("pas_une_base.db"));
+
+        // Un fichier texte porte l'extension .db : SQLite l'accepte a l'ouverture mais echoue
+        // a la premiere lecture. L'erreur doit remonter, sans tentative de creation de schema
+        // par-dessus un fichier qu'on ne sait pas lire.
+        {
+            QFile fichier(chemin);
+            QVERIFY(fichier.open(QIODevice::WriteOnly));
+            fichier.write("ceci n'est pas une base SQLite");
+        }
+
+        GestionnaireBase gestionnaire;
+        const Resultat resultat = gestionnaire.ouvrir(chemin);
+        QVERIFY(!resultat.est_succes());
+        QVERIFY(!resultat.message().isEmpty());
+    }
+
+    // --- Extension : vider_donnees() ---
 
     void vider_donnees_remet_la_base_a_neuf_et_garde_les_parametres()
     {

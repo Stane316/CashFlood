@@ -39,6 +39,10 @@ public:
     Resultat vider_donnees();
 
 private:
+    // Prepare une base fraichement ouverte : cles etrangeres puis schema si la base est
+    // neuve. Toutes les requetes internes sont detruites avant le retour, de sorte que
+    // l'appelant peut fermer() sans risque de "connection still in use".
+    Resultat preparer_base();
     Resultat creer_schema_v1();
     Resultat inserer_categories_par_defaut();
 
