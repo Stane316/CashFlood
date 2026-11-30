@@ -238,3 +238,43 @@ Resultat GestionnaireBase::inserer_categories_par_defaut()
 
     return Resultat::ok();
 }
+
+Resultat GestionnaireBase::vider_donnees()
+{
+    if (!commencer())
+        return Resultat::erreur(tr("Impossible de démarrer la réinitialisation."));
+
+    // Ordre impose par les cles etrangeres : supprimer les categories AVANT les transactions
+    // violerait la contrainte RESTRICT. "parametres" n'est volontairement pas touchee.
+    const QStringList ordres = QStringList()
+        << QStringLiteral("DELETE FROM transactions")
+        << QStringLiteral("DELETE FROM budget_categories")
+        << QStringLiteral("DELETE FROM budgets")
+        << QStringLiteral("DELETE FROM comptes")
+        << QStringLiteral("DELETE FROM categories");
+
+    QSqlQuery requete(m_base);
+    for (const QString &ordre : ordres) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Reinitialisation impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            return Resultat::erreur(tr("Impossible de réinitialiser les données : %1").arg(detail));
+        }
+    }
+    requete.finish();
+
+    const Resultat categories = inserer_categories_par_defaut();
+    if (!categories.est_succes()) {
+        annuler();
+        return categories;
+    }
+
+    if (!valider()) {
+        annuler();
+        return Resultat::erreur(tr("Impossible de terminer la réinitialisation."));
+    }
+
+    return Resultat::ok();
+}

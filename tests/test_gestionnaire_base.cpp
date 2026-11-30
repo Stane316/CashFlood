@@ -279,6 +279,35 @@ private slots:
         QVERIFY(!resultat.message().isEmpty());
     }
 
+        // --- Extension : vider_donnees() ---
+
+    void vider_donnees_remet_la_base_a_neuf_et_garde_les_parametres()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+        const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
+        const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 500));
+
+        {
+            QSqlQuery requete(gestionnaire.base());
+            QVERIFY(requete.exec(QStringLiteral("INSERT INTO parametres (cle, valeur) VALUES ('jour_debut_mois', '25')")));
+            QVERIFY(requete.exec(QStringLiteral("INSERT INTO budgets (nom, plafond) VALUES ('Transport', 10000)")));
+        }
+
+        QVERIFY(gestionnaire.vider_donnees().est_succes());
+
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")), qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM budgets")), qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM categories")), qint64(9));
+        QCOMPARE(compter(gestionnaire.base(),
+                         QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
+                 qint64(1));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")), qint64(1));
+        QCOMPARE(gestionnaire.version_schema(), 1);
+    }
+
 };
 
 DECLARER_TEST(TestGestionnaireBase)
