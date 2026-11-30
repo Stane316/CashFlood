@@ -1,0 +1,16 @@
+#ifndef BUDGET_H
+#define BUDGET_H
+
+#include <QList>
+#include <QString>
+
+// Un plafond de depenses sur une ou plusieurs categories.
+struct Budget
+{
+    int id = 0;
+    QString nom;
+    qint64 plafond = 0;
+    QList<int> categories_ids; // une liste, car un budget peut couvrir plusieurs categories
+};
+
+#endif // BUDGET_H

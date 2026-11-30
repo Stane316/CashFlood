@@ -7,3 +7,10 @@
 
 HEADERS += $$PWD/modele/resultat.h
 SOURCES += $$PWD/modele/resultat.cpp
+
+HEADERS += \
+    $$PWD/modele/type_transaction.h \
+    $$PWD/modele/compte.h \
+    $$PWD/modele/categorie.h \
+    $$PWD/modele/transaction.h \
+    $$PWD/modele/budget.h
