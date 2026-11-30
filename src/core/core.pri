@@ -2,21 +2,26 @@
 # Ce fichier est inclus par Cashflood.pro ET par tests/tests.pro, afin que le code teste
 # soit exactement le code livre.
 #
-# Vide au jalon M0 : chaque module y ajoutera ses fichiers, une fois ceux-ci ecrits.
 # Regle : ne lister que des fichiers qui existent deja (sinon : "No rule to make target").
 
-HEADERS += $$PWD/modele/resultat.h
-SOURCES += $$PWD/modele/resultat.cpp
-
+# --- Modele (M1) ---
 HEADERS += \
+    $$PWD/modele/resultat.h \
     $$PWD/modele/type_transaction.h \
     $$PWD/modele/compte.h \
     $$PWD/modele/categorie.h \
     $$PWD/modele/transaction.h \
-    $$PWD/modele/budget.h
+    $$PWD/modele/budget.h \
+    $$PWD/modele/filtre_transactions.h \
+    $$PWD/modele/periode_budgetaire.h \
+    $$PWD/modele/progression_budget.h
 
-HEADERS += $$PWD/modele/filtre_transactions.h
-SOURCES += $$PWD/modele/filtre_transactions.cpp
+SOURCES += \
+    $$PWD/modele/resultat.cpp \
+    $$PWD/modele/filtre_transactions.cpp \
+    $$PWD/modele/periode_budgetaire.cpp \
+    $$PWD/modele/progression_budget.cpp
 
+# --- Donnees (M1) ---
 HEADERS += $$PWD/donnees/gestionnaire_base.h
 SOURCES += $$PWD/donnees/gestionnaire_base.cpp
