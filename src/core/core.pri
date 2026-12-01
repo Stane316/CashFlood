@@ -25,3 +25,7 @@ SOURCES += \
 # --- Donnees (M1) ---
 HEADERS += $$PWD/donnees/gestionnaire_base.h
 SOURCES += $$PWD/donnees/gestionnaire_base.cpp
+
+# --- Donnees (M3) : depot des categories ---
+HEADERS += $$PWD/donnees/depot_categorie.h
+SOURCES += $$PWD/donnees/depot_categorie.cpp
