@@ -37,9 +37,27 @@ SOURCES += $$PWD/donnees/depot_categorie.cpp
 # --- Reinitialisation / parametres (M5) ---
 HEADERS += $$PWD/donnees/depot_parametre.h
 SOURCES += $$PWD/donnees/depot_parametre.cpp
-HEADERS += $$PWD/services/service_parametres.h
-SOURCES += $$PWD/services/service_parametres.cpp
 
 # --- Services (M5) : reglages et regles ---
 HEADERS += $$PWD/services/service_parametres.h
 SOURCES += $$PWD/services/service_parametres.cpp
+
+# --- Donnees (M2) : depot des comptes ---
+HEADERS += $$PWD/donnees/depot_compte.h
+SOURCES += $$PWD/donnees/depot_compte.cpp
+
+# --- Services (M2) : comptes ---
+HEADERS += $$PWD/services/service_compte.h
+SOURCES += $$PWD/services/service_compte.cpp
+
+# --- Donnees (M4) : depot des transactions ---
+HEADERS += $$PWD/donnees/depot_transaction.h
+SOURCES += $$PWD/donnees/depot_transaction.cpp
+
+# --- Services (M3) : regles des categories ---
+HEADERS += $$PWD/services/service_categorie.h
+SOURCES += $$PWD/services/service_categorie.cpp
+
+# --- Socle : comparaison des noms (casse et accents ignores) ---
+HEADERS += $$PWD/texte.h
+SOURCES += $$PWD/texte.cpp
