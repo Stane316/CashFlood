@@ -22,6 +22,10 @@ SOURCES += \
     $$PWD/modele/periode_budgetaire.cpp \
     $$PWD/modele/progression_budget.cpp
 
+# --- Outils partages (M2, etape U0) : mise en forme des montants (RT-02, E4) ---
+HEADERS += $$PWD/formatage_montant.h
+SOURCES += $$PWD/formatage_montant.cpp
+
 # --- Donnees (M1) ---
 HEADERS += $$PWD/donnees/gestionnaire_base.h
 SOURCES += $$PWD/donnees/gestionnaire_base.cpp
@@ -30,6 +34,9 @@ SOURCES += $$PWD/donnees/gestionnaire_base.cpp
 HEADERS += $$PWD/donnees/depot_categorie.h
 SOURCES += $$PWD/donnees/depot_categorie.cpp
 
+# --- Services (M2) : comptes ---
+HEADERS += $$PWD/services/service_compte.h
+SOURCES += $$PWD/services/service_compte.cpp
 # --- Donnees (M4) : depot des transactions ---
 HEADERS += $$PWD/donnees/depot_transaction.h
 SOURCES += $$PWD/donnees/depot_transaction.cpp
