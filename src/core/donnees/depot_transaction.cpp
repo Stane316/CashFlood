@@ -175,6 +175,14 @@ int DepotTransaction::inserer(const Transaction &transaction)
     if (m_base == nullptr)
         return 0;
 
+    // RM-T2 : une transaction a toujours une date valide. Sans ce refus, date_vers_texte()
+    // ecrirait une chaine vide et la ligne deviendrait invisible aux filtres de periode
+    // (M5) sans qu'aucune erreur n'apparaisse : corruption silencieuse.
+    if (!transaction.date_operation.isValid()) {
+        qWarning() << "Insertion refusee : la date de la transaction n'est pas valide.";
+        return 0;
+    }
+
     QSqlQuery requete(m_base->base());
     if (!requete.prepare(QStringLiteral(
             "INSERT INTO transactions (compte_id, categorie_id, type, montant, "
@@ -207,6 +215,12 @@ bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
 {
     if (m_base == nullptr || transaction.id <= 0)
         return false;
+
+    // Meme raison qu'a l'insertion : on ne remplace pas une date valide par une chaine vide.
+    if (!transaction.date_operation.isValid()) {
+        qWarning() << "Mise a jour refusee : la date de la transaction n'est pas valide.";
+        return false;
+    }
 
     QSqlQuery requete(m_base->base());
     // cree_le n'est volontairement pas dans la requête : seule la date de
