@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DialogueCompte</class>
+ <widget class="QDialog" name="DialogueCompte">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>400</width>
+    <height>240</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>360</width>
+    <height>220</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Nouveau compte</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QDialog#DialogueCompte {
+    background-color: #FFFFFF;
+    font-family: 'Segoe UI';
+    font-size: 10pt;
+    color: #1F2A44;
+}
+QLabel {
+    color: #1F2A44;
+}
+QLabel#etiquette_erreur {
+    color: #C0392B;
+    font-weight: 600;
+}
+QLineEdit {
+    background-color: #FFFFFF;
+    color: #1F2A44;
+    border: 1px solid #8FA6C4;
+    border-radius: 4px;
+    padding: 5px 8px;
+    selection-background-color: #CFE0F9;
+    selection-color: #102A4C;
+}
+QLineEdit:focus {
+    border: 1px solid #2F6FD0;
+}
+QPushButton {
+    background-color: #FFFFFF;
+    color: #1F2A44;
+    border: 1px solid #6F8BB3;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: 600;
+}
+QPushButton:hover {
+    background-color: #E3EDFB;
+}
+QPushButton:pressed {
+    background-color: #CFE0F9;
+}
+QPushButton#bouton_valider {
+    background-color: #2F6FD0;
+    color: #FFFFFF;
+    border: 1px solid #2F6FD0;
+}
+QPushButton#bouton_valider:hover {
+    background-color: #3B7DE0;
+}
+QPushButton#bouton_valider:pressed {
+    background-color: #255DB0;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="disposition_principale">
+   <property name="spacing">
+    <number>12</number>
+   </property>
+   <property name="leftMargin">
+    <number>16</number>
+   </property>
+   <property name="topMargin">
+    <number>16</number>
+   </property>
+   <property name="rightMargin">
+    <number>16</number>
+   </property>
+   <property name="bottomMargin">
+    <number>16</number>
+   </property>
+   <item>
+    <layout class="QFormLayout" name="disposition_champs">
+     <property name="horizontalSpacing">
+      <number>12</number>
+     </property>
+     <property name="verticalSpacing">
+      <number>10</number>
+     </property>
+     <item row="0" column="0">
+      <widget class="QLabel" name="etiquette_nom">
+       <property name="text">
+        <string>Nom du compte</string>
+       </property>
+       <property name="buddy">
+        <cstring>champ_nom</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="0" column="1">
+      <widget class="QLineEdit" name="champ_nom">
+       <property name="placeholderText">
+        <string>ex. Mobile Money</string>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="0">
+      <widget class="QLabel" name="etiquette_solde_initial">
+       <property name="text">
+        <string>Solde initial (FCFA)</string>
+       </property>
+       <property name="buddy">
+        <cstring>champ_solde_initial</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="1" column="1">
+      <widget class="QLineEdit" name="champ_solde_initial">
+       <property name="text">
+        <string>0</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="etiquette_erreur">
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <spacer name="espace_avant_boutons">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>20</width>
+       <height>10</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="disposition_boutons">
+     <property name="spacing">
+      <number>8</number>
+     </property>
+     <item>
+      <spacer name="espace_avant_annuler">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_annuler">
+       <property name="minimumSize">
+        <size>
+         <width>90</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>Annuler</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_valider">
+       <property name="minimumSize">
+        <size>
+         <width>90</width>
+         <height>32</height>
+        </size>
+       </property>
+       <property name="text">
+        <string>Valider</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>champ_nom</tabstop>
+  <tabstop>champ_solde_initial</tabstop>
+  <tabstop>bouton_annuler</tabstop>
+  <tabstop>bouton_valider</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>
