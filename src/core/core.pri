@@ -61,3 +61,7 @@ SOURCES += $$PWD/services/service_categorie.cpp
 # --- Socle : comparaison des noms (casse et accents ignores) ---
 HEADERS += $$PWD/texte.h
 SOURCES += $$PWD/texte.cpp
+
+# --- Services (M4) : regles metier des transactions ---
+HEADERS += $$PWD/services/service_transaction.h
+SOURCES += $$PWD/services/service_transaction.cpp
