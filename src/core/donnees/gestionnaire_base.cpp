@@ -9,10 +9,36 @@
 namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
-const int VERSION_SCHEMA_ACTUELLE = 1;
+const int VERSION_SCHEMA_ACTUELLE = 2;
+
+// Une seule definition de la table « transactions » : le schema neuf et la migration v1 -> v2
+// s'en servent. Sans cela, les deux versions du schema divergeraient a la premiere retouche.
+// Le nom de la table est un parametre : la migration construit d'abord une table voisine, car
+// SQLite ne sait pas ajouter une contrainte a une table existante.
+QString ordre_creation_transactions(const QString &nom_table)
+{
+    return QStringLiteral(
+               "CREATE TABLE %1 ("
+               "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+               "  compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE,"
+               "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,"
+               "  type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')),"
+               "  montant INTEGER NOT NULL CHECK (montant > 0),"
+               // Schema v2 : la date doit etre ecrite AAAA-MM-JJ ET exister dans le calendrier.
+               // Sans cette contrainte, une chaine vide ou « 2026-13-45 » entrait dans la base et
+               // rendait la transaction invisible aux filtres de periode, sans aucune erreur
+               // (defaut M4-1).
+               "  date_operation TEXT NOT NULL CHECK ("
+               "      date_operation GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
+               "      AND date(date_operation) IS NOT NULL),"
+               "  description TEXT NOT NULL DEFAULT '',"
+               "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+               "  modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        .arg(nom_table);
+}
 
 // Une entree par ordre SQL : QSqlQuery refuse plusieurs ordres dans un seul exec().
-QStringList ordres_schema_v1()
+QStringList ordres_schema()
 {
     return QStringList()
         << QStringLiteral(
@@ -28,17 +54,7 @@ QStringList ordres_schema_v1()
             "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
             "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
             "  couleur TEXT NOT NULL DEFAULT '')")
-        << QStringLiteral(
-            "CREATE TABLE transactions ("
-            "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            "  compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE,"
-            "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,"
-            "  type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')),"
-            "  montant INTEGER NOT NULL CHECK (montant > 0),"
-            "  date_operation TEXT NOT NULL,"
-            "  description TEXT NOT NULL DEFAULT '',"
-            "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,"
-            "  modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+        << ordre_creation_transactions(QStringLiteral("transactions"))
         << QStringLiteral(
             "CREATE TABLE budgets ("
             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -135,10 +151,25 @@ Resultat GestionnaireBase::preparer_base()
     if (version < 0)
         return Resultat::erreur(tr("Impossible de lire la version du schéma de la base de données."));
 
-    // Base deja prete : on ne recree RIEN, sinon chaque lancement tenterait de recreer les tables.
-    if (version < VERSION_SCHEMA_ACTUELLE)
-        return creer_schema_v1();
+    // Base neuve : on cree directement le schema de la version actuelle.
+    if (version == 0)
+        return creer_schema();
 
+    // Base d'une version anterieure : on la met a niveau, on ne la recree pas (les donnees de
+    // l'utilisateur sont dedans).
+    if (version == 1)
+        return migrer_v1_vers_v2();
+
+    // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
+    // en arriere) : on refuse plutot que de lire un schema qu'on ne connait pas.
+    if (version > VERSION_SCHEMA_ACTUELLE) {
+        return Resultat::erreur(tr("Cette base de données a été créée par une version plus récente "
+                                   "de l'application (schéma %1). Installez la version "
+                                   "correspondante.")
+                                    .arg(version));
+    }
+
+    // Base deja prete : on ne recree RIEN, sinon chaque lancement tenterait de recreer les tables.
     return Resultat::ok();
 }
 
@@ -183,7 +214,7 @@ int GestionnaireBase::version_schema() const
     return requete.value(0).toInt();
 }
 
-Resultat GestionnaireBase::creer_schema_v1()
+Resultat GestionnaireBase::creer_schema()
 {
     // Une seule transaction autour de TOUT : une erreur au milieu ne laisse jamais une base
     // a moitie creee, impossible a rouvrir proprement.
@@ -191,7 +222,7 @@ Resultat GestionnaireBase::creer_schema_v1()
         return Resultat::erreur(tr("Impossible de démarrer la création de la base."));
 
     QSqlQuery requete(m_base);
-    const QStringList ordres = ordres_schema_v1();
+    const QStringList ordres = ordres_schema();
     for (const QString &ordre : ordres) {
         if (!requete.exec(ordre)) {
             const QString detail = requete.lastError().text();
@@ -226,6 +257,95 @@ Resultat GestionnaireBase::creer_schema_v1()
         return Resultat::erreur(tr("Impossible de terminer la création de la base de données."));
     }
 
+    return Resultat::ok();
+}
+
+Resultat GestionnaireBase::migrer_v1_vers_v2()
+{
+    // La seule difference entre v1 et v2 est la contrainte CHECK sur transactions.date_operation.
+    // SQLite ne sait pas ajouter une contrainte a une table existante : on reconstruit la table
+    // (table voisine, copie, suppression, renommage).
+    //
+    // D'abord, on verifie qu'aucune ligne n'a une date inexploitable : elle ne pourrait pas
+    // entrer dans la table v2. On refuse la migration plutot que de supprimer des donnees
+    // financieres en silence ; c'est a l'utilisateur (ou a la reinitialisation, M7) de trancher.
+    {
+        QSqlQuery controle(m_base);
+        if (!controle.exec(QStringLiteral(
+                "SELECT COUNT(*) FROM transactions "
+                "WHERE NOT (date_operation GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+                "AND date(date_operation) IS NOT NULL)"))) {
+            const QString detail = controle.lastError().text();
+            qWarning() << "Lecture des dates invalides impossible :" << detail;
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+        if (controle.next() && controle.value(0).toInt() > 0) {
+            const int nombre = controle.value(0).toInt();
+            qWarning() << "Mise a niveau refusee :" << nombre << "transaction(s) sans date valide";
+            return Resultat::erreur(tr("La base contient %1 transaction(s) sans date valide. "
+                                       "Corrigez-les, ou utilisez la réinitialisation des "
+                                       "données, avant d'ouvrir l'application.")
+                                        .arg(nombre));
+        }
+    }
+
+    // Les cles etrangeres doivent etre coupees AVANT la transaction : la consigne est sans effet
+    // a l'interieur d'une transaction. La table reconstruite garde ses REFERENCES ; on les remet
+    // donc en service a la sortie, quel que soit le chemin pris.
+    {
+        QSqlQuery pause(m_base);
+        if (!pause.exec(QStringLiteral("PRAGMA foreign_keys = OFF"))) {
+            const QString detail = pause.lastError().text();
+            qWarning() << "Suspension des cles etrangeres impossible :" << detail;
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+
+    const auto reactiver_cles = [this]() {
+        QSqlQuery reprise(m_base);
+        reprise.exec(QStringLiteral("PRAGMA foreign_keys = ON"));
+    };
+
+    if (!commencer()) {
+        reactiver_cles();
+        return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
+    }
+
+    QSqlQuery requete(m_base);
+    const QStringList ordres = QStringList()
+        << ordre_creation_transactions(QStringLiteral("transactions_v2"))
+        << QStringLiteral("INSERT INTO transactions_v2 "
+                          "(id, compte_id, categorie_id, type, montant, date_operation, "
+                          " description, cree_le, modifie_le) "
+                          "SELECT id, compte_id, categorie_id, type, montant, date_operation, "
+                          "       description, cree_le, modifie_le FROM transactions")
+        << QStringLiteral("DROP TABLE transactions")
+        << QStringLiteral("ALTER TABLE transactions_v2 RENAME TO transactions")
+        << QStringLiteral("CREATE INDEX idx_transactions_date ON transactions(date_operation)")
+        << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
+        << QStringLiteral("CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
+        // PRAGMA n'accepte pas de valeur liee : le nombre vient du code, jamais d'une saisie.
+        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_ACTUELLE);
+
+    for (const QString &ordre : ordres) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Mise a niveau impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            reactiver_cles();
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+    requete.finish();
+
+    if (!valider()) {
+        annuler();
+        reactiver_cles();
+        return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
+    }
+
+    reactiver_cles();
     return Resultat::ok();
 }
 
