@@ -11,6 +11,19 @@
 
 #include "core/donnees/gestionnaire_base.h"
 
+namespace {
+
+// Une QString « nulle » (QString() par defaut) est liee en NULL par Qt, alors que la colonne
+// « valeur » est NOT NULL : l'ecriture echouerait en silence (definir() renverrait false).
+// On ecrit une chaine vide a la place. C'est une conversion objet -> ligne, donc la
+// responsabilite du depot -- meme traitement que dans DepotCategorie et DepotCompte.
+QString texte_non_nul(const QString &valeur)
+{
+    return valeur.isNull() ? QStringLiteral("") : valeur;
+}
+
+} // namespace
+
 DepotParametre::DepotParametre(GestionnaireBase *gestionnaire)
     : m_gestionnaire(gestionnaire)
 {
@@ -36,8 +49,8 @@ bool DepotParametre::definir(const QString &cle, const QString &valeur)
     // demande une SQLite plus recente que celle de certains kits Qt : on l'evite.)
     QSqlQuery requete(m_gestionnaire->base());
     requete.prepare(QStringLiteral("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES (?, ?)"));
-    requete.addBindValue(cle);
-    requete.addBindValue(valeur);
+    requete.addBindValue(texte_non_nul(cle));
+    requete.addBindValue(texte_non_nul(valeur));
     if (!requete.exec()) {
         qWarning() << "Enregistrement du reglage impossible :" << requete.lastError().text();
         return false;

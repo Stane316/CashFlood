@@ -74,6 +74,22 @@ private slots:
         QVERIFY(depot.definir(QStringLiteral("nom"), QStringLiteral("l'ami")));
         QCOMPARE(depot.valeur(QStringLiteral("nom")), QStringLiteral("l'ami"));
     }
+    void definir_accepte_une_valeur_vide()
+    {
+        // Defaut M5-1 : une QString nulle etait liee en NULL sur une colonne NOT NULL, donc
+        // l'ecriture echouait (definir() renvoyait false) au lieu d'enregistrer une valeur vide.
+        DepotParametre depot(&m_gestionnaire);
+
+        QVERIFY(depot.definir(QStringLiteral("vide"), QString()));
+        QCOMPARE(depot.valeur(QStringLiteral("vide"), QStringLiteral("defaut")), QString());
+
+        QVERIFY(depot.definir(QStringLiteral("vide"), QStringLiteral("rempli")));
+        QCOMPARE(depot.valeur(QStringLiteral("vide")), QStringLiteral("rempli"));
+
+        QVERIFY(depot.definir(QStringLiteral("vide"), QString()));
+        QCOMPARE(depot.valeur(QStringLiteral("vide"), QStringLiteral("defaut")), QString());
+    }
+
 };
 
 DECLARER_TEST(TestDepotParametre)
