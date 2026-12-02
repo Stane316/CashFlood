@@ -14,6 +14,7 @@
 #include <QtDebug>
 
 #include "core/donnees/gestionnaire_base.h"
+#include "core/texte.h"
 
 namespace {
 
@@ -119,6 +120,14 @@ int DepotCategorie::inserer(const Categorie &categorie)
     if (m_base == nullptr)
         return 0;
 
+    // La contrainte UNIQUE de la table ne replie que l'ASCII : « L'Épargne » et
+    // « l'épargne » y passeraient tous les deux. On refuse donc ici, avec la meme regle que
+    // le service, pour que la base ne puisse pas contenir deux fois le meme nom.
+    if (nom_existe(texte_non_nul(categorie.nom))) {
+        qWarning() << "Insertion de categorie refusee : le nom existe deja :" << categorie.nom;
+        return 0;
+    }
+
     QSqlQuery requete(m_base->base());
     // est_systeme est écrit en dur à 0 : même si l'appelant a mis vrai dans la structure,
     // une catégorie créée par l'utilisateur n'est jamais la catégorie système.
@@ -142,6 +151,12 @@ bool DepotCategorie::mettre_a_jour(const Categorie &categorie)
 {
     if (m_base == nullptr || categorie.id <= 0)
         return false;
+
+    // Meme filet qu'a l'insertion : renommer ne doit pas creer de doublon.
+    if (nom_existe(texte_non_nul(categorie.nom), categorie.id)) {
+        qWarning() << "Mise a jour refusee : le nom existe deja :" << categorie.nom;
+        return false;
+    }
 
     QSqlQuery requete(m_base->base());
     // est_systeme n'est volontairement pas dans la requête : cet indicateur ne se modifie
@@ -196,11 +211,13 @@ bool DepotCategorie::nom_existe(const QString &nom, int ignorer_id) const
         return false;
     }
 
-    // Comparaison en C++ et non en SQL : « Éducation » et « éducation » doivent être
-    // reconnus comme identiques (RM-K1), ce que COLLATE NOCASE ne fait pas au-delà de
-    // l'ASCII. QString::compare(..., Qt::CaseInsensitive) applique la table Unicode.
+    // Comparaison en C++ et non en SQL : ni la casse NI les accents ne comptent (decision
+    // de Stane du 02/12/2026). COLLATE NOCASE ne replie que l'ASCII, et
+    // Qt::CaseInsensitive ne replie que la casse : aucune des deux ne convient. C'est
+    // Texte::sans_casse_ni_accents() qui porte la regle, donc elle est la meme partout.
+    const QString cible = Texte::sans_casse_ni_accents(nom);
     while (requete.next()) {
-        if (QString::compare(requete.value(0).toString(), nom, Qt::CaseInsensitive) == 0)
+        if (Texte::sans_casse_ni_accents(requete.value(0).toString()) == cible)
             return true;
     }
 

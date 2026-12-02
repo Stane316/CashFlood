@@ -176,11 +176,15 @@ private slots:
         QVERIFY(m_depot->nom_existe(QStringLiteral("épargne")));
     }
 
-    void nom_existe_garde_la_difference_entre_lettre_accentuee_et_nue()
+    void nom_existe_ignore_les_accents()
     {
-        // La règle ignore la casse, pas les accents : « Epargne » reste un autre nom.
+        // Décision de Stane (02/12/2026) : ni la casse NI les accents ne comptent.
+        // « Épargne », « épargne », « Epargne » et « EPARGNE » sont le même nom.
         m_depot->inserer(creer_compte(QStringLiteral("Épargne"), 0, 1));
-        QVERIFY(!m_depot->nom_existe(QStringLiteral("Epargne")));
+        QVERIFY(m_depot->nom_existe(QStringLiteral("Epargne")));
+        QVERIFY(m_depot->nom_existe(QStringLiteral("EPARGNE")));
+        QVERIFY(m_depot->nom_existe(QStringLiteral("epargne")));
+        QVERIFY(!m_depot->nom_existe(QStringLiteral("Epargnee")));
     }
 
     void nom_existe_exclut_le_compte_indique()

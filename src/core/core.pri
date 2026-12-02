@@ -46,3 +46,7 @@ SOURCES += $$PWD/services/service_categorie.cpp
 # --- Donnees (M2) : depot des comptes ---
 HEADERS += $$PWD/donnees/depot_compte.h
 SOURCES += $$PWD/donnees/depot_compte.cpp
+
+# --- Socle : comparaison des noms (casse et accents ignores) ---
+HEADERS += $$PWD/texte.h
+SOURCES += $$PWD/texte.cpp

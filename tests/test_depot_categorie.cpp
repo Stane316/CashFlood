@@ -365,6 +365,10 @@ private slots:
         // reconnaître : la comparaison se fait donc en C++ (QString::compare).
         QVERIFY(depot.nom_existe(QStringLiteral("éducation")));
         QVERIFY(depot.nom_existe(QStringLiteral("ÉDUCATION")));
+        // Ni casse ni accent : le cas que seul un repliage Unicode attrape.
+        QVERIFY(depot.nom_existe(QStringLiteral("EDUCATION")));
+        QVERIFY(depot.nom_existe(QStringLiteral("education")));
+        QVERIFY(!depot.nom_existe(QStringLiteral("EDUCATIF")));
     }
 
     void nom_existe_ignore_l_identifiant_indique()

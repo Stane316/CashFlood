@@ -12,6 +12,7 @@
 #include <QtDebug>
 
 #include "core/donnees/gestionnaire_base.h"
+#include "core/texte.h"
 
 namespace {
 
@@ -28,6 +29,13 @@ Compte lire_compte(const QSqlQuery &requete)
     compte.solde_initial = requete.value(2).toLongLong(); // qint64 : jamais de double (RT-01)
     compte.ordre = requete.value(3).toInt();
     return compte;
+}
+
+// Une QString « nulle » est liée en NULL par Qt, alors que « nom » est NOT NULL : on écrit
+// une chaîne vide à la place. Conversion objet -> ligne, donc responsabilité du dépôt.
+QString texte_non_nul(const QString &valeur)
+{
+    return valeur.isNull() ? QStringLiteral("") : valeur;
 }
 
 // Journalise l'échec d'une requête (RT-08) : le texte du pilote dit la règle violée.
@@ -95,7 +103,14 @@ int DepotCompte::inserer(const Compte &compte)
         signaler_echec("préparation de l'insertion d'un compte", requete);
         return 0;
     }
-    requete.addBindValue(compte.nom);
+    // La contrainte UNIQUE de la table ne replie que l'ASCII : on refuse donc ici, avec la
+    // règle commune du projet (casse et accents ignorés, cf. core/texte.h).
+    if (nom_existe(texte_non_nul(compte.nom))) {
+        qWarning() << "DepotCompte : insertion refusee, le nom existe deja :" << compte.nom;
+        return 0;
+    }
+
+    requete.addBindValue(texte_non_nul(compte.nom));
     requete.addBindValue(compte.solde_initial);
     requete.addBindValue(compte.ordre);
 
@@ -117,7 +132,13 @@ bool DepotCompte::mettre_a_jour(const Compte &compte)
         signaler_echec("préparation de la modification d'un compte", requete);
         return false;
     }
-    requete.addBindValue(compte.nom);
+    // Même filet qu'à l'insertion : renommer ne doit pas créer de doublon.
+    if (nom_existe(texte_non_nul(compte.nom), compte.id)) {
+        qWarning() << "DepotCompte : mise a jour refusee, le nom existe deja :" << compte.nom;
+        return false;
+    }
+
+    requete.addBindValue(texte_non_nul(compte.nom));
     requete.addBindValue(compte.solde_initial);
     requete.addBindValue(compte.id);
 
@@ -183,9 +204,9 @@ bool DepotCompte::enregistrer_ordre(const QList<int> &ids)
 bool DepotCompte::nom_existe(const QString &nom, int ignorer_id) const
 {
     QSqlQuery requete(m_gestionnaire->base());
-    // On lit tous les noms et on compare en C++ : Qt::CaseInsensitive connaît les lettres
-    // accentuées, alors que le LIKE de SQLite ne les connaît pas (mesuré, Dossier 02 §2.3).
-    // Il y a peu de comptes : relire la liste entière est sans coût.
+    // On lit tous les noms et on compare en C++ : ni la casse NI les accents ne comptent
+    // (décision de Stane du 02/12/2026), ce que ni le LIKE de SQLite ni Qt::CaseInsensitive
+    // ne savent faire seuls. Il y a peu de comptes : relire la liste est sans coût.
     if (!requete.exec(QStringLiteral("SELECT id, nom FROM comptes"))) {
         signaler_echec("vérification d'un nom de compte", requete);
         return false;
@@ -196,7 +217,7 @@ bool DepotCompte::nom_existe(const QString &nom, int ignorer_id) const
         if (id_existant == ignorer_id)
             continue;
 
-        if (requete.value(1).toString().compare(nom, Qt::CaseInsensitive) == 0)
+        if (Texte::egales_sans_casse_ni_accents(requete.value(1).toString(), nom))
             return true;
     }
 
