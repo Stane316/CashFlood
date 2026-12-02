@@ -1,0 +1,77 @@
+// ----------------------------------------------------------------------------
+// depot_transaction.h
+// Rôle    : accès SQL à la table « transactions ».
+// Module  : M4 (transactions)         Exigences : EX-T1 à T5 · EX-R2
+// Auteur  : Fulbert                   Date : 02/12/2026
+// Remarque: aucune règle métier ici (RM-T1 à RM-T4) : elles appartiennent à
+//           ServiceTransaction. Un dépôt n'ouvre JAMAIS de transaction SQL
+//           (règle R-TX) : c'est le service qui groupe les opérations avec
+//           GestionnaireBase::commencer() / valider() / annuler().
+// ----------------------------------------------------------------------------
+#ifndef DEPOT_TRANSACTION_H
+#define DEPOT_TRANSACTION_H
+
+#include <QDate>
+#include <QList>
+
+#include "core/modele/filtre_transactions.h"
+#include "core/modele/transaction.h"
+
+class GestionnaireBase;
+
+// Traduit les objets Transaction en requêtes SQL préparées, et inversement.
+// Toutes les valeurs sont liées (RT-05) : seuls des morceaux fixes de SQL sont
+// assemblés, jamais une valeur issue de l'utilisateur.
+class DepotTransaction
+{
+public:
+    // Le gestionnaire doit déjà être ouvert et vivre plus longtemps que le dépôt.
+    // Injection par le constructeur (Dossier 02, § 1.3) : pas de singleton.
+    explicit DepotTransaction(GestionnaireBase *base);
+
+    // Transactions correspondant au filtre, triées par date décroissante puis
+    // identifiant décroissant. Le texte est ignoré ici : il sera traité en M6.
+    QList<Transaction> lister(const FiltreTransactions &filtre) const;
+
+    // La transaction demandée ; si elle n'existe pas, la valeur renvoyée a id == 0.
+    Transaction trouver(int id) const;
+
+    // Ajoute une transaction et renvoie son identifiant, ou 0 en cas d'échec.
+    // Les valeurs ne sont pas validées ici : la base reste le dernier filet,
+    // mais c'est ServiceTransaction qui produit les messages lisibles (RT-08).
+    int inserer(const Transaction &transaction);
+
+    // Modifie tous les champs éditables et met à jour modifie_le.
+    // Renvoie false si l'identifiant est inconnu.
+    bool mettre_a_jour(const Transaction &transaction);
+
+    // Supprime la transaction. Renvoie false si l'identifiant est inconnu.
+    bool supprimer(int id);
+
+    // Nombre de transactions du compte / de la catégorie (0 si aucun).
+    int compter_par_compte(int compte_id) const;
+    int compter_par_categorie(int categorie_id) const;
+
+    // Change la catégorie de toutes les transactions concernées.
+    // Renvoie true si la requête a réussi, même quand aucune transaction n'était
+    // concernée : c'est le cas normal avant la suppression d'une catégorie vide.
+    // Aucune transaction SQL n'est ouverte ici (R-TX) ; le service appelant groupe
+    // la réaffectation et la suppression dans une seule transaction.
+    bool reaffecter_categorie(int ancienne_categorie_id, int nouvelle_categorie_id);
+
+    // Somme des montants d'un compte pour un type ; 0 (et non NULL) si aucune ligne.
+    qint64 somme(int compte_id, TypeTransaction type) const;
+
+    // Total des dépenses des catégories données, bornes de dates incluses.
+    // Une liste vide renvoie 0 sans interroger la base (attendu par M5).
+    qint64 total_depenses(const QList<int> &categories_ids,
+                          const QDate &debut,
+                          const QDate &fin) const;
+
+private:
+    GestionnaireBase *m_base; // prêté, jamais possédé, jamais nullptr (voir .cpp)
+
+    Q_DISABLE_COPY(DepotTransaction)
+};
+
+#endif // DEPOT_TRANSACTION_H
