@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>BarreFiltres</class>
+ <widget class="QWidget" name="BarreFiltres">
+  <property name="windowTitle">
+   <string>Filtres</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item>
+    <layout class="QHBoxLayout" name="ligne_texte">
+     <item>
+      <widget class="QLabel" name="label_texte">
+       <property name="text">
+        <string>Recherche :</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="champ_texte">
+       <property name="placeholderText">
+        <string>Description, catégorie ou compte (sans tenir compte des accents)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_reinitialiser">
+       <property name="text">
+        <string>Réinitialiser</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ligne_listes">
+     <item>
+      <widget class="QComboBox" name="combo_compte">
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="combo_categorie">
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="combo_type">
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ligne_dates">
+     <item>
+      <widget class="QCheckBox" name="case_date_min">
+       <property name="text">
+        <string>Du</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QDateEdit" name="champ_date_min">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
+       <property name="calendarPopup">
+        <bool>true</bool>
+       </property>
+       <property name="displayFormat">
+        <string>dd/MM/yyyy</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="case_date_max">
+       <property name="text">
+        <string>Au</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QDateEdit" name="champ_date_max">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
+       <property name="calendarPopup">
+        <bool>true</bool>
+       </property>
+       <property name="displayFormat">
+        <string>dd/MM/yyyy</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_ce_mois">
+       <property name="text">
+        <string>Ce mois</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_mois_dernier">
+       <property name="text">
+        <string>Mois dernier</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="espace_dates">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ligne_montants">
+     <item>
+      <widget class="QLabel" name="label_montants">
+       <property name="text">
+        <string>Montant de</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="champ_montant_min">
+       <property name="placeholderText">
+        <string>minimum</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="label_a">
+       <property name="text">
+        <string>à</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="champ_montant_max">
+       <property name="placeholderText">
+        <string>maximum</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="label_fcfa">
+       <property name="text">
+        <string>FCFA</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="espace_montants">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ligne_messages">
+     <item>
+      <widget class="QLabel" name="label_erreur">
+       <property name="text">
+        <string/>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">color: #c0392b;</string>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="label_resume">
+       <property name="text">
+        <string/>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">color: #5f6368;</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignRight|Qt::AlignVCenter</set>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <tabstops>
+  <tabstop>champ_texte</tabstop>
+  <tabstop>combo_compte</tabstop>
+  <tabstop>combo_categorie</tabstop>
+  <tabstop>combo_type</tabstop>
+  <tabstop>case_date_min</tabstop>
+  <tabstop>champ_date_min</tabstop>
+  <tabstop>case_date_max</tabstop>
+  <tabstop>champ_date_max</tabstop>
+  <tabstop>bouton_ce_mois</tabstop>
+  <tabstop>bouton_mois_dernier</tabstop>
+  <tabstop>champ_montant_min</tabstop>
+  <tabstop>champ_montant_max</tabstop>
+  <tabstop>bouton_reinitialiser</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>
