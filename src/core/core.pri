@@ -39,3 +39,7 @@ HEADERS += $$PWD/donnees/depot_parametre.h
 SOURCES += $$PWD/donnees/depot_parametre.cpp
 HEADERS += $$PWD/services/service_parametres.h
 SOURCES += $$PWD/services/service_parametres.cpp
+
+# --- Services (M5) : reglages et regles ---
+HEADERS += $$PWD/services/service_parametres.h
+SOURCES += $$PWD/services/service_parametres.cpp
