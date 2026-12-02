@@ -15,7 +15,7 @@
   </property>
   <property name="styleSheet">
    <string notr="true">QWidget#PageComptes {
-    background-color: #FFFFFF;
+    background-color: #EDF1F7;
     font-family: 'Segoe UI';
     font-size: 10pt;
     color: #1F2A44;
@@ -23,47 +23,64 @@
 QLabel#etiquette_titre {
     font-size: 16pt;
     font-weight: bold;
-    color: #1F2A44;
+    color: #14213D;
 }
 QLabel#etiquette_liste_vide {
-    color: #6B778C;
+    color: #5A6B85;
     font-style: italic;
 }
 QListWidget#liste_comptes {
     background-color: #FFFFFF;
-    border: 1px solid #B9C7DA;
+    alternate-background-color: #F7F9FC;
+    border: 1px solid #8FA6C4;
     border-radius: 6px;
     padding: 4px;
+    color: #1F2A44;
 }
 QListWidget#liste_comptes::item {
     padding: 10px 12px;
-    border-bottom: 1px solid #EDF1F7;
+    border-bottom: 1px solid #E3E9F2;
 }
 QListWidget#liste_comptes::item:selected {
-    background-color: #DCE9FB;
-    color: #1F2A44;
+    background-color: #CFE0F9;
+    color: #102A4C;
 }
 QPushButton {
     background-color: #FFFFFF;
-    border: 1px solid #9DB2CE;
+    color: #1F2A44;
+    border: 1px solid #6F8BB3;
     border-radius: 6px;
     padding: 6px 14px;
+    font-weight: 600;
 }
 QPushButton:hover {
-    background-color: #EEF4FF;
+    background-color: #E3EDFB;
 }
 QPushButton:pressed {
-    background-color: #DCE9FB;
+    background-color: #CFE0F9;
 }
 QPushButton:disabled {
-    color: #A0AAB8;
-    border-color: #D3DBE6;
+    background-color: #F5F7FA;
+    color: #98A5B8;
+    border-color: #C9D3E0;
+}
+QPushButton#bouton_ajouter {
+    background-color: #2F6FD0;
+    color: #FFFFFF;
+    border: 1px solid #2F6FD0;
+}
+QPushButton#bouton_ajouter:hover {
+    background-color: #3B7DE0;
+}
+QPushButton#bouton_ajouter:pressed {
+    background-color: #255DB0;
 }
 QLabel#etiquette_solde_total {
     font-size: 12pt;
     font-weight: bold;
-    color: #1F2A44;
-    padding-top: 4px;
+    color: #14213D;
+    border-top: 1px solid #C9D3E0;
+    padding-top: 8px;
 }</string>
   </property>
   <layout class="QVBoxLayout" name="disposition_principale">
@@ -117,6 +134,9 @@ QLabel#etiquette_solde_total {
        </property>
        <property name="frameShape">
         <enum>QFrame::NoFrame</enum>
+       </property>
+       <property name="alternatingRowColors">
+        <bool>true</bool>
        </property>
        <item>
         <property name="text">
