@@ -3,6 +3,12 @@
 // Role : appliquer les regles metier des comptes, puis deleguer le stockage au depot.
 // Module : M2 (comptes) Exigences : EX-C1, EX-C2, EX-C3, EX-C4, RM-C1, RM-C2, RM-C3
 // Auteur : Flavia Date : 01/12/2026
+//          CORRIGE le 02/12/2026 (audit B3) :
+//          1. QVector -> QList (5 occurrences) : le depot livre renvoie QList<Compte>
+//             et prend const QList<int>& (defaut M2-5, la branche ne compilait pas).
+//          2. creer() : ordre = dernier ordre + 1 au lieu de taille + 1 (defaut M2-8 :
+//             avec des ordres 5 et 6, taille + 1 donnait 3 et le compte passait devant).
+//          Aucune autre ligne n'a change.
 // ----------------------------------------------------------------------------
 #include "service_compte.h"
 
@@ -28,7 +34,7 @@ ServiceCompte::ServiceCompte(DepotCompte *depotCompte,
 {
 }
 
-QVector<Compte> ServiceCompte::lister() const
+QList<Compte> ServiceCompte::lister() const
 {
     return m_depotCompte->lister();
 }
@@ -47,7 +53,12 @@ Resultat ServiceCompte::creer(const QString &nom, qint64 solde_initial)
     Compte compte;
     compte.nom = nom_nettoye;
     compte.solde_initial = solde_initial;       // RM-C2 : entier, negatif autorise
-    compte.ordre = lister().size() + 1;         // RM-C3 : le nouveau compte va en dernier
+
+    // RM-C3 : le nouveau compte va en dernier. On part du DERNIER ordre, pas du nombre de
+    // comptes : si un trou existe (compte supprime par le depot directement, ordre pose a
+    // la main), « taille + 1 » placerait le nouveau compte devant les anciens.
+    const QList<Compte> comptes = lister();
+    compte.ordre = comptes.isEmpty() ? 1 : comptes.last().ordre + 1;
 
     const int id = m_depotCompte->inserer(compte);
     if (id == 0)
@@ -108,8 +119,8 @@ Resultat ServiceCompte::supprimer(int id)
     }
 
     // RM-C3 : les comptes restants reprennent les ordres 1, 2, 3...
-    QVector<int> ids;
-    const QVector<Compte> restants = m_depotCompte->lister();
+    QList<int> ids;
+    const QList<Compte> restants = m_depotCompte->lister();
     ids.reserve(restants.size());
     for (const Compte &compte : restants)
     {
@@ -134,7 +145,7 @@ Resultat ServiceCompte::supprimer(int id)
 
 Resultat ServiceCompte::deplacer(int id, DirectionDeplacement direction)
 {
-    QVector<Compte> comptes = m_depotCompte->lister();
+    QList<Compte> comptes = m_depotCompte->lister();
 
     int position = -1;
     for (int i = 0; i < comptes.size(); ++i)
@@ -162,7 +173,7 @@ Resultat ServiceCompte::deplacer(int id, DirectionDeplacement direction)
     // Echange manuel : swapItemsAt n'existe qu'a partir de Qt 5.13.
     std::swap(comptes[position], comptes[voisin]);
 
-    QVector<int> ids;
+    QList<int> ids;
     ids.reserve(comptes.size());
     for (const Compte &compte : comptes)
     {

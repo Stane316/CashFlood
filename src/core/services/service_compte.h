@@ -3,14 +3,16 @@
 // Role : appliquer les regles metier des comptes (nom valide, ordre, suppression).
 // Module : M2 (comptes) Exigences : EX-C1, EX-C2, EX-C3, EX-C4, RM-C1, RM-C2, RM-C3
 // Auteur : Flavia Date : 01/12/2026
+//          CORRIGE le 02/12/2026 (audit B3) : QVector -> QList (convention du projet,
+//          decision de Stane) et include correspondant. Aucune autre ligne n'a change.
 // Remarque: un service ne connait ni fenetre ni QMessageBox ; il renvoie un Resultat.
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_COMPTE_H
 #define SERVICE_COMPTE_H
 
+#include <QList>
 #include <QObject>
 #include <QString>
-#include <QVector>
 
 #include "core/modele/compte.h"
 #include "core/modele/resultat.h"
@@ -40,7 +42,7 @@ public:
                   QObject *parent = nullptr);
 
     // Delegue au depot : tous les comptes, tries par ordre croissant.
-    QVector<Compte> lister() const;
+    QList<Compte> lister() const;
 
     // Cree un compte : nom nettoye, 1 a 50 caracteres, unique, solde entier
     // (negatif autorise). Le nouveau compte va en dernier. id_cree porte son id.
