@@ -30,6 +30,9 @@ SOURCES += $$PWD/donnees/gestionnaire_base.cpp
 HEADERS += $$PWD/donnees/depot_categorie.h
 SOURCES += $$PWD/donnees/depot_categorie.cpp
 
+# --- Donnees (M4) : depot des transactions ---
+HEADERS += $$PWD/donnees/depot_transaction.h
+SOURCES += $$PWD/donnees/depot_transaction.cpp
 # --- Services (M3) : regles des categories ---
 HEADERS += $$PWD/services/service_categorie.h
 SOURCES += $$PWD/services/service_categorie.cpp
