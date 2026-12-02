@@ -111,6 +111,8 @@ private slots:
     {
         // « éducation » et « Éducation » : SQLite (COLLATE NOCASE) ne saurait pas le voir.
         QVERIFY(!m_service->creer(QStringLiteral("éducation")).est_succes());
+        QVERIFY(!m_service->creer(QStringLiteral("EDUCATION")).est_succes());
+        QVERIFY(!m_service->creer(QStringLiteral("Education")).est_succes());
         QCOMPARE(m_service->lister().size(), 9);
     }
 
