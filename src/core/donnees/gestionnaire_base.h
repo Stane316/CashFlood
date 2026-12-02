@@ -31,7 +31,8 @@ public:
     bool valider();
     bool annuler();
 
-    // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture impossible.
+    // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture
+    // impossible. Version actuelle : 2 (v2 controle le format de la date des transactions).
     int version_schema() const;
 
     // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
@@ -43,7 +44,10 @@ private:
     // neuve. Toutes les requetes internes sont detruites avant le retour, de sorte que
     // l'appelant peut fermer() sans risque de "connection still in use".
     Resultat preparer_base();
-    Resultat creer_schema_v1();
+    Resultat creer_schema();
+    // Met a niveau une base v1 vers v2 : la table transactions est reconstruite pour
+    // gagner sa contrainte CHECK sur date_operation. Refusee si une date est inexploitable.
+    Resultat migrer_v1_vers_v2();
     Resultat inserer_categories_par_defaut();
 
     QString m_nom_connexion;
