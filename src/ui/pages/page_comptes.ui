@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>PageComptes</class>
+ <widget class="QWidget" name="PageComptes">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>640</width>
+    <height>420</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Comptes</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QWidget#PageComptes {
+    background-color: #FFFFFF;
+    font-family: 'Segoe UI';
+    font-size: 10pt;
+    color: #1F2A44;
+}
+QLabel#etiquette_titre {
+    font-size: 16pt;
+    font-weight: bold;
+    color: #1F2A44;
+}
+QLabel#etiquette_liste_vide {
+    color: #6B778C;
+    font-style: italic;
+}
+QListWidget#liste_comptes {
+    background-color: #FFFFFF;
+    border: 1px solid #B9C7DA;
+    border-radius: 6px;
+    padding: 4px;
+}
+QListWidget#liste_comptes::item {
+    padding: 10px 12px;
+    border-bottom: 1px solid #EDF1F7;
+}
+QListWidget#liste_comptes::item:selected {
+    background-color: #DCE9FB;
+    color: #1F2A44;
+}
+QPushButton {
+    background-color: #FFFFFF;
+    border: 1px solid #9DB2CE;
+    border-radius: 6px;
+    padding: 6px 14px;
+}
+QPushButton:hover {
+    background-color: #EEF4FF;
+}
+QPushButton:pressed {
+    background-color: #DCE9FB;
+}
+QPushButton:disabled {
+    color: #A0AAB8;
+    border-color: #D3DBE6;
+}
+QLabel#etiquette_solde_total {
+    font-size: 12pt;
+    font-weight: bold;
+    color: #1F2A44;
+    padding-top: 4px;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="disposition_principale">
+   <property name="spacing">
+    <number>10</number>
+   </property>
+   <property name="leftMargin">
+    <number>16</number>
+   </property>
+   <property name="topMargin">
+    <number>16</number>
+   </property>
+   <property name="rightMargin">
+    <number>16</number>
+   </property>
+   <property name="bottomMargin">
+    <number>16</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="etiquette_titre">
+     <property name="text">
+      <string>Mes comptes</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="etiquette_liste_vide">
+     <property name="visible">
+      <bool>false</bool>
+     </property>
+     <property name="alignment">
+      <set>Qt::AlignCenter</set>
+     </property>
+     <property name="text">
+      <string>Créez votre premier compte</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="disposition_contenu">
+     <property name="spacing">
+      <number>12</number>
+     </property>
+     <item>
+      <widget class="QListWidget" name="liste_comptes">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+         <horstretch>1</horstretch>
+         <verstretch>1</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="frameShape">
+        <enum>QFrame::NoFrame</enum>
+       </property>
+       <item>
+        <property name="text">
+         <string>1. Mobile Money — 45 000 FCFA</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>2. Épargne — 120 000 FCFA</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>3. Portefeuille — -2 500 FCFA</string>
+        </property>
+       </item>
+      </widget>
+     </item>
+     <item>
+      <layout class="QVBoxLayout" name="disposition_boutons">
+       <property name="spacing">
+        <number>8</number>
+       </property>
+       <item>
+        <widget class="QPushButton" name="bouton_ajouter">
+         <property name="minimumSize">
+          <size>
+           <width>180</width>
+           <height>36</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>+ Ajouter</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="bouton_modifier">
+         <property name="minimumSize">
+          <size>
+           <width>180</width>
+           <height>36</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Modifier</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="bouton_supprimer">
+         <property name="minimumSize">
+          <size>
+           <width>180</width>
+           <height>36</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Supprimer</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="espace_avant_deplacement">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeType">
+          <enum>QSizePolicy::Expanding</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QPushButton" name="bouton_monter">
+         <property name="minimumSize">
+          <size>
+           <width>180</width>
+           <height>36</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>▲ Monter</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="bouton_descendre">
+         <property name="minimumSize">
+          <size>
+           <width>180</width>
+           <height>36</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>▼ Descendre</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="etiquette_solde_total">
+     <property name="text">
+      <string>Solde total : 0 FCFA</string>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

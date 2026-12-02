@@ -3,3 +3,6 @@
 
 HEADERS += $$PWD/fenetre_principale.h
 SOURCES += $$PWD/fenetre_principale.cpp
+
+FORMS += \
+    $$PWD/pages/page_comptes.ui
