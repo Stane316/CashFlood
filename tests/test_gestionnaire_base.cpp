@@ -78,11 +78,11 @@ private slots:
                  qint64(4));
     }
 
-    void version_schema_vaut_un()
+    void version_schema_vaut_deux()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 1);
+        QCOMPARE(gestionnaire.version_schema(), 2);
     }
 
     void categories_par_defaut_presentes()
@@ -129,7 +129,7 @@ private slots:
         QVERIFY(second.ouvrir(chemin).est_succes());
         QCOMPARE(compter(second.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
                  qint64(9));
-        QCOMPARE(second.version_schema(), 1);
+        QCOMPARE(second.version_schema(), 2);
     }
 
     void cles_etrangeres_actives()
@@ -269,7 +269,7 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 1);
+        QCOMPARE(gestionnaire.version_schema(), 2);
     }
 
     void ouvrir_un_dossier_inexistant_renvoie_une_erreur()
@@ -327,7 +327,197 @@ private slots:
                          QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
                  qint64(1));
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")), qint64(1));
-        QCOMPARE(gestionnaire.version_schema(), 1);
+        QCOMPARE(gestionnaire.version_schema(), 2);
+    }
+
+    // Fabrique un fichier de base au schema v1 (celui d'avant la contrainte CHECK), avec un
+    // compte, une categorie et une transaction. Le DDL est volontairement recopie ici, fige :
+    // un test de migration doit decrire l'ancien schema, pas suivre le nouveau.
+    static bool creer_base_v1(const QString &chemin, bool avec_date_invalide)
+    {
+        bool ok = true;
+        {
+            QSqlDatabase base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                          QStringLiteral("fabrication_v1"));
+            base.setDatabaseName(chemin);
+            ok = base.open();
+            if (ok) {
+                QSqlQuery requete(base);
+                const QStringList ordres = QStringList()
+                    << QStringLiteral("CREATE TABLE comptes (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                      "nom TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+                                      "solde_initial INTEGER NOT NULL DEFAULT 0, "
+                                      "ordre INTEGER NOT NULL, "
+                                      "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+                    << QStringLiteral("CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                      "nom TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+                                      "est_systeme INTEGER NOT NULL DEFAULT 0, "
+                                      "couleur TEXT NOT NULL DEFAULT '')")
+                    << QStringLiteral("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                      "compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE, "
+                                      "categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT, "
+                                      "type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')), "
+                                      "montant INTEGER NOT NULL CHECK (montant > 0), "
+                                      "date_operation TEXT NOT NULL, "
+                                      "description TEXT NOT NULL DEFAULT '', "
+                                      "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+                                      "modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+                    << QStringLiteral("CREATE TABLE budgets (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                      "nom TEXT NOT NULL, plafond INTEGER NOT NULL CHECK (plafond > 0), "
+                                      "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+                    << QStringLiteral("CREATE TABLE budget_categories (budget_id INTEGER NOT NULL "
+                                      "REFERENCES budgets(id) ON DELETE CASCADE, "
+                                      "categorie_id INTEGER NOT NULL REFERENCES categories(id) "
+                                      "ON DELETE CASCADE, PRIMARY KEY (budget_id, categorie_id))")
+                    << QStringLiteral("CREATE TABLE parametres (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)")
+                    << QStringLiteral("CREATE INDEX idx_transactions_date ON transactions(date_operation)")
+                    << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
+                    << QStringLiteral("CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
+                    << QStringLiteral("CREATE INDEX idx_budget_categories_categorie "
+                                      "ON budget_categories(categorie_id)")
+                    << QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Wave', 1)")
+                    << QStringLiteral("INSERT INTO categories (nom) VALUES ('Transport')")
+                    << QStringLiteral("INSERT INTO transactions (compte_id, categorie_id, type, montant, "
+                                      "date_operation, description) VALUES (1, 1, 'depense', 1500, '%1', 'Courses')")
+                           .arg(avec_date_invalide ? QString()
+                                                   : QStringLiteral("2026-11-20"))
+                    << QStringLiteral("PRAGMA user_version = 1");
+                for (const QString &ordre : ordres) {
+                    if (!requete.exec(ordre)) {
+                        qWarning() << "fabrication v1 :" << ordre << requete.lastError().text();
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            base.close();
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("fabrication_v1"));
+        return ok;
+    }
+
+    // --- Schema v2 : la date des transactions est controlee ---
+
+    void le_schema_refuse_une_date_invalide()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+        const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
+        const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
+
+        const auto essayer = [&](const QString &date) {
+            QSqlQuery requete(gestionnaire.base());
+            requete.prepare(QStringLiteral(
+                "INSERT INTO transactions (compte_id, categorie_id, type, montant, date_operation) "
+                "VALUES (?, ?, 'depense', 500, ?)"));
+            requete.addBindValue(compte);
+            requete.addBindValue(categorie);
+            requete.addBindValue(date);
+            return requete.exec();
+        };
+
+        QVERIFY2(!essayer(QString()), "une chaine vide doit etre refusee (defaut M4-1)");
+        QVERIFY2(!essayer(QStringLiteral("2026-13-45")), "un 45 du mois 13 n'existe pas");
+        QVERIFY2(!essayer(QStringLiteral("20/11/2026")), "le format doit etre AAAA-MM-JJ");
+        QVERIFY2(essayer(QStringLiteral("2026-11-20")), "une date valide doit passer");
+
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
+                 qint64(1));
+    }
+
+    void migration_v1_vers_v2_conserve_les_donnees()
+    {
+        QTemporaryDir dossier;
+        QVERIFY(dossier.isValid());
+        const QString chemin = dossier.filePath(QStringLiteral("v1_saine.db"));
+        QVERIFY(creer_base_v1(chemin, false));
+
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
+        QCOMPARE(gestionnaire.version_schema(), 2);
+
+        // La transaction de la v1 est toujours la, avec sa date et sa description.
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
+                 qint64(1));
+        {
+            QSqlQuery requete(gestionnaire.base());
+            QVERIFY(requete.exec(QStringLiteral(
+                "SELECT date_operation, description, montant FROM transactions")));
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toString(), QStringLiteral("2026-11-20"));
+            QCOMPARE(requete.value(1).toString(), QStringLiteral("Courses"));
+            QCOMPARE(requete.value(2).toLongLong(), qint64(1500));
+        }
+
+        // La contrainte est desormais active.
+        {
+            QSqlQuery requete(gestionnaire.base());
+            requete.prepare(QStringLiteral(
+                "INSERT INTO transactions (compte_id, categorie_id, type, montant, date_operation) "
+                "VALUES (1, 1, 'depense', 500, ?)"));
+            requete.addBindValue(QString());
+            QVERIFY(!requete.exec());
+        }
+
+        // Les trois index de la table reconstruite sont revenus.
+        QCOMPARE(compter(gestionnaire.base(),
+                         QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' "
+                                        "AND name LIKE 'idx_transactions%'")),
+                 qint64(3));
+
+        // Les cles etrangeres ont ete remises en service apres la reconstruction.
+        {
+            QSqlQuery requete(gestionnaire.base());
+            QVERIFY(requete.exec(QStringLiteral("PRAGMA foreign_keys")));
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toInt(), 1);
+        }
+
+        // La numerotation continue apres la ligne existante (pas de reutilisation de l'id 1).
+        {
+            QSqlQuery requete(gestionnaire.base());
+            QVERIFY(requete.exec(QStringLiteral(
+                "INSERT INTO transactions (compte_id, categorie_id, type, montant, date_operation) "
+                "VALUES (1, 1, 'depense', 700, '2026-11-21')")));
+            QCOMPARE(requete.lastInsertId().toInt(), 2);
+        }
+
+        // Et une reouverture ne refait rien.
+        gestionnaire.fermer();
+        QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
+        QCOMPARE(gestionnaire.version_schema(), 2);
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
+                 qint64(2));
+    }
+
+    void migration_refusee_si_une_date_est_invalide()
+    {
+        QTemporaryDir dossier;
+        QVERIFY(dossier.isValid());
+        const QString chemin = dossier.filePath(QStringLiteral("v1_abimee.db"));
+        QVERIFY(creer_base_v1(chemin, true));
+
+        GestionnaireBase gestionnaire;
+        const Resultat resultat = gestionnaire.ouvrir(chemin);
+        QVERIFY2(!resultat.est_succes(), "une base avec une date vide doit etre refusee");
+        QVERIFY(resultat.message().contains(QStringLiteral("sans date valide")));
+
+        // La base n'a pas ete modifiee : elle est toujours en v1, avec sa ligne.
+        {
+            QSqlDatabase base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                          QStringLiteral("verification_v1"));
+            base.setDatabaseName(chemin);
+            QVERIFY(base.open());
+            QSqlQuery requete(base);
+            QVERIFY(requete.exec(QStringLiteral("PRAGMA user_version")));
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toInt(), 1);
+            QVERIFY(requete.exec(QStringLiteral("SELECT COUNT(*) FROM transactions")));
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toInt(), 1);
+            base.close();
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("verification_v1"));
     }
 
 };
