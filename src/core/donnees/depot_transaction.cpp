@@ -1,0 +1,412 @@
+// ----------------------------------------------------------------------------
+// depot_transaction.cpp
+// Rôle    : requêtes SQL de la table « transactions ».
+// Module  : M4 (transactions)         Exigences : EX-T1 à T5 · EX-R2
+// Auteur  : Fulbert                   Date : 02/12/2026
+// Remarque: toutes les valeurs sont liées (RT-05) : aucun texte SQL n'est
+//           construit par concaténation, ce qui protège les descriptions du
+//           type « L'achat d'Élise ».
+// ----------------------------------------------------------------------------
+#include "depot_transaction.h"
+
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QStringList>
+#include <QVariant>
+#include <QtDebug>
+
+#include "core/donnees/gestionnaire_base.h"
+
+namespace {
+
+// Les sept colonnes utiles sont lues dans le même ordre partout : une seule
+// fonction de lecture évite que lister() et trouver() divergent un jour.
+const QString COLONNES_TRANSACTION =
+    QStringLiteral("SELECT id, compte_id, categorie_id, type, montant, "
+                   "date_operation, description FROM transactions");
+
+Transaction lire_transaction(const QSqlQuery &requete)
+{
+    Transaction transaction;
+    transaction.id = requete.value(0).toInt();
+    transaction.compte_id = requete.value(1).toInt();
+    transaction.categorie_id = requete.value(2).toInt();
+
+    const QString type = requete.value(3).toString();
+    transaction.type = (type == QStringLiteral("revenu"))
+                           ? TypeTransaction::revenu
+                           : TypeTransaction::depense;
+
+    transaction.montant = requete.value(4).toLongLong();
+    transaction.date_operation = QDate::fromString(requete.value(5).toString(), Qt::ISODate);
+    transaction.description = requete.value(6).toString();
+    return transaction;
+}
+
+// Une QString « nulle » (QString() par défaut dans une structure vide) est liée
+// en NULL par Qt, alors que les colonnes sont NOT NULL : on écrit une chaîne
+// vide à la place. Ce n'est pas une règle métier (la description est facultative,
+// RM-T3) mais une conversion objet -> ligne, donc la responsabilité du dépôt.
+QString texte_non_nul(const QString &valeur)
+{
+    return valeur.isNull() ? QStringLiteral("") : valeur;
+}
+
+QString type_vers_texte(TypeTransaction type)
+{
+    return (type == TypeTransaction::revenu) ? QStringLiteral("revenu")
+                                             : QStringLiteral("depense");
+}
+
+QString date_vers_texte(const QDate &date)
+{
+    return date.isValid() ? date.toString(Qt::ISODate) : QStringLiteral("");
+}
+
+// Ajoute une condition et sa valeur liée. Les morceaux de SQL sont fixes : la
+// valeur ne devient jamais du texte SQL, même quand elle vient d'une saisie.
+void ajouter_condition(QStringList &conditions,
+                       QList<QVariant> &valeurs,
+                       const QString &condition,
+                       const QVariant &valeur)
+{
+    conditions.append(condition);
+    valeurs.append(valeur);
+}
+
+} // namespace
+
+DepotTransaction::DepotTransaction(GestionnaireBase *base)
+    : m_base(base)
+{
+    // Erreur de câblage dans main.cpp : on la signale, et chaque opération
+    // renverra une valeur d'échec au lieu de faire planter l'application
+    // (RT-07 : pas d'exception).
+    if (m_base == nullptr)
+        qWarning() << "DepotTransaction construit sans GestionnaireBase : toutes les operations echoueront.";
+}
+
+QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre) const
+{
+    QList<Transaction> transactions;
+    if (m_base == nullptr)
+        return transactions;
+
+    QStringList conditions;
+    QList<QVariant> valeurs;
+
+    if (filtre.compte_id > 0)
+        ajouter_condition(conditions, valeurs, QStringLiteral("compte_id = ?"), filtre.compte_id);
+    if (filtre.categorie_id > 0)
+        ajouter_condition(conditions, valeurs, QStringLiteral("categorie_id = ?"), filtre.categorie_id);
+    if (filtre.type != TypeFiltre::tous) {
+        const TypeTransaction type = (filtre.type == TypeFiltre::revenu)
+                                         ? TypeTransaction::revenu
+                                         : TypeTransaction::depense;
+        ajouter_condition(conditions, valeurs, QStringLiteral("type = ?"), type_vers_texte(type));
+    }
+    if (filtre.date_min.isValid())
+        ajouter_condition(conditions, valeurs, QStringLiteral("date_operation >= ?"),
+                          date_vers_texte(filtre.date_min));
+    if (filtre.date_max.isValid())
+        ajouter_condition(conditions, valeurs, QStringLiteral("date_operation <= ?"),
+                          date_vers_texte(filtre.date_max));
+    if (filtre.montant_min > 0)
+        ajouter_condition(conditions, valeurs, QStringLiteral("montant >= ?"), filtre.montant_min);
+    if (filtre.montant_max > 0)
+        ajouter_condition(conditions, valeurs, QStringLiteral("montant <= ?"), filtre.montant_max);
+
+    // Le texte est volontairement ignoré : il relève de M6, pas du socle M4.
+    QString sql = COLONNES_TRANSACTION;
+    if (!conditions.isEmpty())
+        sql += QStringLiteral(" WHERE ") + conditions.join(QStringLiteral(" AND "));
+    sql += QStringLiteral(" ORDER BY date_operation DESC, id DESC");
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(sql)) {
+        qWarning() << "Preparation de la liste des transactions impossible :"
+                   << requete.lastError().text();
+        return transactions;
+    }
+
+    for (const QVariant &valeur : valeurs)
+        requete.addBindValue(valeur);
+
+    if (!requete.exec()) {
+        qWarning() << "Lecture des transactions impossible :" << requete.lastError().text();
+        return transactions;
+    }
+
+    while (requete.next())
+        transactions.append(lire_transaction(requete));
+
+    return transactions;
+}
+
+Transaction DepotTransaction::trouver(int id) const
+{
+    // Convention de la fiche M4 : une transaction absente est signalée par id == 0.
+    Transaction transaction;
+    if (m_base == nullptr || id <= 0)
+        return transaction;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(COLONNES_TRANSACTION + QStringLiteral(" WHERE id = ?"))) {
+        qWarning() << "Preparation de la lecture d'une transaction impossible :"
+                   << requete.lastError().text();
+        return transaction;
+    }
+    requete.addBindValue(id);
+
+    if (!requete.exec()) {
+        qWarning() << "Lecture de la transaction" << id << "impossible :"
+                   << requete.lastError().text();
+        return transaction;
+    }
+
+    if (requete.next())
+        transaction = lire_transaction(requete);
+
+    return transaction;
+}
+
+int DepotTransaction::inserer(const Transaction &transaction)
+{
+    if (m_base == nullptr)
+        return 0;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "INSERT INTO transactions (compte_id, categorie_id, type, montant, "
+            "date_operation, description) VALUES (?, ?, ?, ?, ?, ?)"))) {
+        qWarning() << "Preparation de l'insertion d'une transaction impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+
+    requete.addBindValue(transaction.compte_id);
+    requete.addBindValue(transaction.categorie_id);
+    requete.addBindValue(type_vers_texte(transaction.type));
+    requete.addBindValue(transaction.montant);
+    requete.addBindValue(date_vers_texte(transaction.date_operation));
+    requete.addBindValue(texte_non_nul(transaction.description));
+
+    if (!requete.exec()) {
+        // Cas attendus : compte ou catégorie inexistants, montant nul, type
+        // inconnu. Le service doit avoir vérifié avant pour écrire un message
+        // clair (RT-08) ; la base reste le dernier filet.
+        qWarning() << "Insertion de transaction impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    const QVariant identifiant = requete.lastInsertId();
+    return identifiant.isValid() ? identifiant.toInt() : 0;
+}
+
+bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
+{
+    if (m_base == nullptr || transaction.id <= 0)
+        return false;
+
+    QSqlQuery requete(m_base->base());
+    // cree_le n'est volontairement pas dans la requête : seule la date de
+    // dernière modification change (RM-T4).
+    if (!requete.prepare(QStringLiteral(
+            "UPDATE transactions SET compte_id = ?, categorie_id = ?, type = ?, "
+            "montant = ?, date_operation = ?, description = ?, "
+            "modifie_le = CURRENT_TIMESTAMP WHERE id = ?"))) {
+        qWarning() << "Preparation de la mise a jour d'une transaction impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+
+    requete.addBindValue(transaction.compte_id);
+    requete.addBindValue(transaction.categorie_id);
+    requete.addBindValue(type_vers_texte(transaction.type));
+    requete.addBindValue(transaction.montant);
+    requete.addBindValue(date_vers_texte(transaction.date_operation));
+    requete.addBindValue(texte_non_nul(transaction.description));
+    requete.addBindValue(transaction.id);
+
+    if (!requete.exec()) {
+        qWarning() << "Mise a jour de la transaction" << transaction.id
+                   << "impossible :" << requete.lastError().text();
+        return false;
+    }
+
+    // Aucune ligne touchée = identifiant inconnu (piège 4 de la fiche M4).
+    return requete.numRowsAffected() > 0;
+}
+
+bool DepotTransaction::supprimer(int id)
+{
+    if (m_base == nullptr || id <= 0)
+        return false;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral("DELETE FROM transactions WHERE id = ?"))) {
+        qWarning() << "Preparation de la suppression d'une transaction impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+    requete.addBindValue(id);
+
+    if (!requete.exec()) {
+        qWarning() << "Suppression de la transaction" << id << "impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+
+    return requete.numRowsAffected() > 0;
+}
+
+int DepotTransaction::compter_par_compte(int compte_id) const
+{
+    if (m_base == nullptr || compte_id <= 0)
+        return 0;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "SELECT COUNT(*) FROM transactions WHERE compte_id = ?"))) {
+        qWarning() << "Preparation du comptage par compte impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+    requete.addBindValue(compte_id);
+
+    if (!requete.exec() || !requete.next()) {
+        qWarning() << "Comptage des transactions du compte" << compte_id
+                   << "impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    return requete.value(0).toInt();
+}
+
+int DepotTransaction::compter_par_categorie(int categorie_id) const
+{
+    if (m_base == nullptr || categorie_id <= 0)
+        return 0;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "SELECT COUNT(*) FROM transactions WHERE categorie_id = ?"))) {
+        qWarning() << "Preparation du comptage par categorie impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+    requete.addBindValue(categorie_id);
+
+    if (!requete.exec() || !requete.next()) {
+        qWarning() << "Comptage des transactions de la categorie" << categorie_id
+                   << "impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    return requete.value(0).toInt();
+}
+
+bool DepotTransaction::reaffecter_categorie(int ancienne_categorie_id,
+                                             int nouvelle_categorie_id)
+{
+    if (m_base == nullptr || ancienne_categorie_id <= 0 || nouvelle_categorie_id <= 0)
+        return false;
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "UPDATE transactions SET categorie_id = ? WHERE categorie_id = ?"))) {
+        qWarning() << "Preparation de la reaffectation de categorie impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+    requete.addBindValue(nouvelle_categorie_id);
+    requete.addBindValue(ancienne_categorie_id);
+
+    if (!requete.exec()) {
+        qWarning() << "Reaffectation de la categorie" << ancienne_categorie_id
+                   << "vers" << nouvelle_categorie_id << "impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+
+    // true même si numRowsAffected() == 0 : une catégorie vide doit pouvoir être
+    // supprimée sans que le service croie à un échec (RM-K2).
+    return true;
+}
+
+qint64 DepotTransaction::somme(int compte_id, TypeTransaction type) const
+{
+    if (m_base == nullptr || compte_id <= 0)
+        return 0;
+
+    QSqlQuery requete(m_base->base());
+    // COALESCE évite le NULL renvoyé par SUM sur aucune ligne (piège 3).
+    if (!requete.prepare(QStringLiteral(
+            "SELECT COALESCE(SUM(montant), 0) FROM transactions "
+            "WHERE compte_id = ? AND type = ?"))) {
+        qWarning() << "Preparation de la somme par compte impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+    requete.addBindValue(compte_id);
+    requete.addBindValue(type_vers_texte(type));
+
+    if (!requete.exec() || !requete.next()) {
+        qWarning() << "Somme des transactions du compte" << compte_id
+                   << "impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    return requete.value(0).toLongLong();
+}
+
+qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
+                                        const QDate &debut,
+                                        const QDate &fin) const
+{
+    // Attendu par M5 : une liste vide vaut 0, sans requête inutile.
+    if (m_base == nullptr || categories_ids.isEmpty())
+        return 0;
+
+    QStringList placeholders;
+    QList<QVariant> valeurs;
+    for (int i = 0; i < categories_ids.size(); ++i) {
+        placeholders.append(QStringLiteral("?"));
+        valeurs.append(categories_ids.at(i));
+    }
+
+    QString sql = QStringLiteral(
+        "SELECT COALESCE(SUM(montant), 0) FROM transactions "
+        "WHERE type = ? AND categorie_id IN (") +
+        placeholders.join(QStringLiteral(", ")) + QStringLiteral(")");
+    valeurs.prepend(type_vers_texte(TypeTransaction::depense));
+
+    // Les dates invalides sont traitées comme des bornes absentes, comme dans
+    // lister() : le service M5 fournit normalement une période valide.
+    if (debut.isValid()) {
+        sql += QStringLiteral(" AND date_operation >= ?");
+        valeurs.append(date_vers_texte(debut));
+    }
+    if (fin.isValid()) {
+        sql += QStringLiteral(" AND date_operation <= ?");
+        valeurs.append(date_vers_texte(fin));
+    }
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(sql)) {
+        qWarning() << "Preparation du total des depenses impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+
+    for (const QVariant &valeur : valeurs)
+        requete.addBindValue(valeur);
+
+    if (!requete.exec() || !requete.next()) {
+        qWarning() << "Calcul du total des depenses impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+
+    return requete.value(0).toLongLong();
+}
