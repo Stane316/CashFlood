@@ -1,19 +1,19 @@
 // ----------------------------------------------------------------------------
 // proxy_transactions.h
-// Role : l'intermediaire entre le modele et la vue (fiche M4, 2.4) : il trie et il
-//        filtre par texte, SANS toucher au modele.
-// Module : M4 (transactions), etape U2 de la fiche   Date : 03/12/2026
-// Remarque : les criteres STRUCTURES (compte, categorie, type, dates, montants) ne
-//            passent pas par ici : ils descendent jusqu'au SQL par le service
-//            (FiltreTransactions). Ce proxy ne porte que la recherche par texte, qui
-//            n'est pas encore dans le depot (elle arrive avec M6-T1). Quand elle y sera,
-//            cette classe perdra sa raison d'etre et disparaitra.
+// Role : l'intermediaire entre le modele et la vue : il TRIE sans toucher au modele
+//        (fiche M4, 2.4).
+// Module : M4 (transactions) et M6 (recherche)   Date : 03/12/2026 (lot L7)
+// Remarque : ce proxy portait aussi la recherche par texte, « en attendant M6-T1 ».
+//            M6-T1 est arrive (lot L6) et la page passe desormais par le service : le
+//            texte rentre dans FiltreTransactions et c'est ServiceTransaction::rechercher
+//            qui l'applique, en C++ (S1). Deux recherches auraient fini par ne plus dire
+//            la meme chose (defaut M6-3) : la recherche texte a donc ete RETIREE d'ici,
+//            et il ne reste que le tri, qui est bien sa raison d'etre.
 // ----------------------------------------------------------------------------
 #ifndef PROXY_TRANSACTIONS_H
 #define PROXY_TRANSACTIONS_H
 
 #include <QSortFilterProxyModel>
-#include <QString>
 
 class ProxyTransactions : public QSortFilterProxyModel
 {
@@ -21,20 +21,6 @@ class ProxyTransactions : public QSortFilterProxyModel
 
 public:
     explicit ProxyTransactions(QObject *parent = nullptr);
-
-    // Texte cherche, compare sans casse et sans accents (regle unique du projet,
-    // core/texte.h). Une chaine vide ne filtre rien.
-    void definir_texte(const QString &texte);
-    QString texte() const;
-
-    // Nombre de lignes qui passent le filtre : ce que la page affiche vraiment.
-    int nombre_visible() const;
-
-protected:
-    bool filterAcceptsRow(int source_row, const QModelIndex &source_parent) const override;
-
-private:
-    QString m_texte_replie;
 };
 
 #endif // PROXY_TRANSACTIONS_H
