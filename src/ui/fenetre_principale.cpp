@@ -25,6 +25,7 @@
 #include "ui/composants.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
+#include "ui/pages/page_categories.h"
 #include "ui/pages/page_comptes.h"
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
@@ -104,6 +105,26 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_pages->removeWidget(provisoire_transactions);
         provisoire_transactions->deleteLater();
         m_pages->setCurrentIndex(0);
+
+        // M3-U1 a U6 (lot L5) : la page des categories remplace la page provisoire de
+        // l'index 3. Meme precaution que pour les deux autres : on insere a la place, puis
+        // on retire la provisoire, sinon les pages suivantes se decalent d'un cran.
+        m_page_categories = new PageCategories(m_service_categories);
+
+        // Renommer une categorie change son nom dans la liste des operations (recette R8 de
+        // la fiche M3), et supprimer une categorie deplace ses operations vers « Divers » :
+        // les deux doivent se voir sans quitter l'ecran. Le troisieme signal de la fiche M4
+        // etait deja prevu pour cela.
+        connect(m_service_categories, &ServiceCategorie::categories_modifiees,
+                m_page_transactions, &PageTransactions::rafraichir);
+        // Et la page des comptes ne bouge pas : seuls les soldes y sont, or aucune operation
+        // ne change de compte ici. La ligne est volontairement absente, pas oubliee.
+
+        QWidget *provisoire_categories = m_pages->widget(3);
+        m_pages->insertWidget(3, m_page_categories);
+        m_pages->removeWidget(provisoire_categories);
+        provisoire_categories->deleteLater();
+        m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
     afficher_page(0);
@@ -165,7 +186,7 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
         { "Comptes", 0, true, Icones::Nom::Comptes },
         { "Transactions", 1, false, Icones::Nom::Transactions },
         { "Budgets", 2, false, Icones::Nom::Budgets },
-        { "Catégories", 3, false, Icones::Nom::Categories },
+        { "Catégories", 3, true, Icones::Nom::Categories },
         { "Réglages", 4, false, Icones::Nom::Reglages },
     };
 
@@ -274,10 +295,6 @@ void FenetrePrincipale::construire_interface()
         tr("Module à venir"),
         tr("Les budgets et leur progression arrivent avec le module M5. Le réglage du jour de "
            "début du mois est déjà en place.")));
-    m_pages->addWidget(construire_page_a_venir(
-        tr("Module à venir"),
-        tr("La gestion des catégories arrive avec le module M3-U. Les neuf catégories par "
-           "défaut sont déjà créées au premier lancement.")));
     m_pages->addWidget(construire_page_a_venir(
         tr("Module à venir"),
         tr("Les réglages arrivent avec le module M5-U. Le service qui les gouverne "

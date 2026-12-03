@@ -77,7 +77,9 @@ private slots:
         QCOMPARE(categories.last().nom, QStringLiteral("Divers"));
     }
 
-    void lister_trie_par_identifiant_donc_par_ordre_de_creation()
+    // Schema v3 (lot L5) : la liste suit le RANG, puis l'identifiant. Une categorie creee en
+    // dernier se place avant « Divers », qui garde son rang reserve et reste la derniere.
+    void lister_suit_le_rang_puis_l_identifiant()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
@@ -85,16 +87,81 @@ private slots:
 
         Categorie nouvelle;
         nouvelle.nom = QStringLiteral("Abonnements");
-        QVERIFY(depot.inserer(nouvelle) > 0);
+        const int creee = depot.inserer(nouvelle);
+        QVERIFY(creee > 0);
 
         const QList<Categorie> categories = depot.lister();
         QCOMPARE(categories.size(), 10);
-        // « Abonnements » commence comme « Alimentation », mais la liste suit l'identifiant :
-        // une catégorie créée en dernier arrive en dernière position.
-        QCOMPARE(categories.last().nom, QStringLiteral("Abonnements"));
+        QCOMPARE(categories.at(8).nom, QStringLiteral("Abonnements"));
+        QCOMPARE(categories.last().nom, QStringLiteral("Divers"));
+        QVERIFY(categories.last().est_systeme);
 
         for (int i = 1; i < categories.size(); ++i)
-            QVERIFY(categories.at(i - 1).id < categories.at(i).id);
+            QVERIFY(categories.at(i - 1).ordre <= categories.at(i).ordre);
+
+        // Le rang de la nouvelle categorie est le dernier rang des categories de l'utilisateur
+        // plus un : 9, juste avant le rang reserve de « Divers ».
+        QCOMPARE(categories.at(8).ordre, 9);
+    }
+
+    void inserer_donne_toujours_le_rang_suivant()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+        DepotCategorie depot(&gestionnaire);
+
+        for (int rang = 9; rang <= 12; ++rang) {
+            Categorie nouvelle;
+            nouvelle.nom = QStringLiteral("Categorie %1").arg(rang);
+            QVERIFY(depot.inserer(nouvelle) > 0);
+            const QList<Categorie> liste = depot.lister();
+            QCOMPARE(liste.last().est_systeme, true);            // « Divers » reste derniere
+            QCOMPARE(liste.at(liste.size() - 2).ordre, rang);
+        }
+    }
+
+    void enregistrer_ordre_reecrit_les_rangs_dans_l_ordre_donne()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+        DepotCategorie depot(&gestionnaire);
+
+        const QList<Categorie> avant = depot.lister();
+        QList<int> ordre_inverse;
+        for (int i = avant.size() - 1; i >= 0; --i) {
+            if (!avant.at(i).est_systeme)
+                ordre_inverse.append(avant.at(i).id);
+        }
+
+        QVERIFY(depot.enregistrer_ordre(ordre_inverse));
+
+        const QList<Categorie> apres = depot.lister();
+        QCOMPARE(apres.size(), 9);
+        int rang = 0;
+        for (const Categorie &categorie : apres) {
+            if (categorie.est_systeme) {
+                QCOMPARE(categorie.nom, QStringLiteral("Divers"));
+                continue;
+            }
+            ++rang;
+            QCOMPARE(categorie.id, ordre_inverse.at(rang - 1));
+            QCOMPARE(categorie.ordre, rang);
+        }
+    }
+
+    void enregistrer_ordre_ignore_un_identifiant_inconnu()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+        DepotCategorie depot(&gestionnaire);
+
+        // 9999 n'existe pas : aucune ligne touchee, et ce n'est pas une erreur — une
+        // categorie a pu disparaitre entre la lecture et l'ecriture.
+        QVERIFY(depot.enregistrer_ordre(QList<int>() << 9999 << 2 << 1));
+        QCOMPARE(depot.trouver(2).ordre, 2);
+        QCOMPARE(depot.trouver(1).ordre, 3);
+        // Une liste vide n'est pas un echec non plus.
+        QVERIFY(depot.enregistrer_ordre(QList<int>()));
     }
 
     void trouver_renvoie_la_categorie_demandee()

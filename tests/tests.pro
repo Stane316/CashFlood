@@ -20,6 +20,11 @@ include($$PWD/../src/core/core.pri)
 HEADERS += $$PWD/registre_tests.h
 SOURCES += $$PWD/main_tests.cpp
 
+# Le modele de la page des categories (lot L5) vit dans la couche ui, mais il ne dépend que
+# de QtCore : on le compile ici pour le tester sans fenetre, comme le modele des operations.
+HEADERS += $$PWD/../src/ui/modeles/modele_categories.h
+SOURCES += $$PWD/../src/ui/modeles/modele_categories.cpp
+
 # Tous les fichiers test_*.cpp sont pris automatiquement : personne n'a de ligne a ajouter.
 # Apres avoir cree un NOUVEAU fichier de test : Construire -> Executer qmake.
 SOURCES += $$files($$PWD/test_*.cpp)

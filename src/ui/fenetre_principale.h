@@ -21,6 +21,7 @@ class ServiceCategorie;
 class ServiceTransaction;
 class PageComptes;
 class PageTransactions;
+class PageCategories;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
@@ -58,6 +59,8 @@ private:
 
     PageComptes *m_page_comptes = nullptr;
     PageTransactions *m_page_transactions = nullptr;
+    // M3-U : la page des categories (lot L5).
+    PageCategories *m_page_categories = nullptr;
     QStackedWidget *m_pages = nullptr;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;

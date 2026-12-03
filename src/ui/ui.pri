@@ -21,6 +21,9 @@ HEADERS += $$PWD/pages/page_comptes.h
 SOURCES += $$PWD/pages/page_comptes.cpp
 HEADERS += $$PWD/pages/page_transactions.h
 SOURCES += $$PWD/pages/page_transactions.cpp
+# --- Page des categories (M3-U1 a U6, lot L5) ---------------------------
+HEADERS += $$PWD/pages/page_categories.h
+SOURCES += $$PWD/pages/page_categories.cpp
 
 # --- Modeles et filtres (M4-U5/U6, lot L3) ------------------------------
 HEADERS += $$PWD/modeles/modele_transactions.h
@@ -30,6 +33,10 @@ SOURCES += $$PWD/modeles/proxy_transactions.cpp
 HEADERS += $$PWD/widgets/barre_filtres.h
 SOURCES += $$PWD/widgets/barre_filtres.cpp
 
+# --- Modele de la liste des categories (lot L5) -------------------------
+HEADERS += $$PWD/modeles/modele_categories.h
+SOURCES += $$PWD/modeles/modele_categories.cpp
+
 # --- Dialogues ---
 HEADERS += $$PWD/dialogues/dialogue_compte.h
 SOURCES += $$PWD/dialogues/dialogue_compte.cpp
@@ -37,12 +44,19 @@ HEADERS += $$PWD/dialogues/dialogue_suppression_compte.h
 SOURCES += $$PWD/dialogues/dialogue_suppression_compte.cpp
 HEADERS += $$PWD/dialogues/dialogue_transaction.h
 SOURCES += $$PWD/dialogues/dialogue_transaction.cpp
+HEADERS += $$PWD/dialogues/dialogue_categorie.h
+SOURCES += $$PWD/dialogues/dialogue_categorie.cpp
+HEADERS += $$PWD/dialogues/dialogue_suppression_categorie.h
+SOURCES += $$PWD/dialogues/dialogue_suppression_categorie.cpp
 
 FORMS += \
     $$PWD/dialogues/dialogue_suppression_compte.ui \
     $$PWD/dialogues/dialogue_compte.ui \
     $$PWD/dialogues/dialogue_transaction.ui \
-    $$PWD/pages/page_comptes.ui
+    $$PWD/pages/page_comptes.ui \
+    $$PWD/pages/page_categories.ui \
+    $$PWD/dialogues/dialogue_categorie.ui \
+    $$PWD/dialogues/dialogue_suppression_categorie.ui
 # --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
 # HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
 FORMS += $$PWD/widgets/barre_filtres.ui
