@@ -1,0 +1,55 @@
+# ---------------------------------------------------------------------------
+# .gitattributes — files binaires et fins de ligne (defaut T1 du registre)
+#
+# Ecrit le 03/12/2026, apres la revue de la PR #15. But : ne plus jamais
+# decider deux fois la meme chose.
+#
+# Ce fichier ne convertit AUCUN fichier existant. Il fixe deux regles pour la
+# suite et laisse volontairement le reste en l'etat, pour une raison mesuree :
+# le depot contient aujourd'hui 47 fichiers .cpp/.h en CRLF et 36 en LF (etat
+# constate le 03/12). Declarer « text eol=lf » des maintenant re-ecrirait ces
+# 47 fichiers d'un coup, ce qui rendrait illisible la prochaine revue et
+# remplirait de conflits les branches de Fulbert et de Kyrielle en cours. La
+# normalisation complete se fera en une seule fois, a la fin de la vague, avec
+# la commande notee en bas de ce fichier.
+# ---------------------------------------------------------------------------
+
+# --- 1. Binaires : jamais convertis, jamais compares ligne a ligne ----------
+# Une conversion de fins de ligne sur une base SQLite ou un PDF le corrompt.
+*.pdf     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.db      binary
+*.sqlite  binary
+*.docx    binary
+*.xlsx    binary
+*.zip     binary
+
+# --- 2. Fichiers a ne jamais convertir -------------------------------------
+# core.pri et ui.pri sont en CRLF depuis le premier commit et le restent, sur
+# toute machine et quel que soit core.autocrlf. Un .pri reconverti a deja
+# provoque deux incidents (28/11 et 03/12) : ce fichier les rend impossibles.
+*.pri      -text
+*.pro      -text
+
+# Fichiers locaux de Qt Creator : ils ne doivent jamais entrer dans le depot,
+# et s'ils y entrent un jour, ils ne doivent pas etre convertis ni affiches en
+# diff (ce sont des etats de session, pas du code).
+*.pro.user -text -diff
+*.autosave -text -diff
+
+# --- 3. Convention cible pour le code (fichiers nouveaux seulement) ---------
+# Les fichiers .cpp, .h et .ui ecrits a partir d'aujourd'hui sont en LF, en
+# UTF-8, avec un saut de ligne final. Cette regle est portee par .editorconfig
+# (que Qt Creator lit nativement) et non par une conversion Git, pour la raison
+# expliquee en tete de fichier. Quand un ancien fichier CRLF sera modifie, il
+# sera converti a ce moment-la, sans commit de masse.
+#
+# --- 4. Normalisation complete, une seule fois, a la fin de la vague --------
+#   git add --renormalize .
+#   git status --short          # attendu : uniquement des fins de ligne
+#   git commit -m "chore : normalisation des fins de ligne (aucun changement de code)"
+# A ne PAS lancer avant la fusion des branches en cours.
