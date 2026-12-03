@@ -1,9 +1,293 @@
+// ----------------------------------------------------------------------------
+// fenetre_principale.cpp
+// Role : implementation de fenetre_principale.h.
+// Module : assemblage (M8)   Date : 02/12/2026
+// ----------------------------------------------------------------------------
 #include "fenetre_principale.h"
 
-FenetrePrincipale::FenetrePrincipale(QWidget *parent)
+#include <QCoreApplication>
+#include <QDir>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QStackedWidget>
+#include <QStatusBar>
+#include <QVBoxLayout>
+
+#include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_transaction.h"
+#include "core/services/service_compte.h"
+#include "ui/pages/page_comptes.h"
+#include "ui/theme.h"
+
+namespace
+{
+// Dossier de donnees de l'utilisateur, cree au besoin. C'est le seul chemin que
+// l'application invente : il vient de QStandardPaths, donc il est correct sur Windows,
+// Linux et macOS sans une seule ligne specifique a un systeme.
+QString chemin_par_defaut()
+{
+    QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (dossier.isEmpty())
+        dossier = QDir::homePath() + QStringLiteral("/.cashflood");
+    QDir().mkpath(dossier);
+    return dossier + QStringLiteral("/cashflood.db");
+}
+}
+
+FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent)
     : QMainWindow(parent)
 {
-    // tr() : le titre reste traduisible si l'on ajoute une langue plus tard (RT-12).
-    setWindowTitle(tr("Ca$hfl00d"));
-    resize(900, 600);
+    setWindowTitle(tr("Ca$hfl00d — gestion de budget"));
+    resize(1100, 700);
+    setMinimumSize(880, 560);
+
+    const bool base_ouverte = ouvrir_base(chemin_base.isEmpty() ? chemin_par_defaut() : chemin_base);
+
+    if (base_ouverte) {
+        m_depot_comptes = new DepotCompte(&m_gestionnaire);
+        m_depot_transactions = new DepotTransaction(&m_gestionnaire);
+        m_depot_categories = new DepotCategorie(&m_gestionnaire);
+        m_service_comptes = new ServiceCompte(m_depot_comptes, m_depot_transactions, &m_gestionnaire);
+    }
+
+    construire_interface();
+
+    if (base_ouverte) {
+        m_page_comptes = new PageComptes(m_service_comptes, m_depot_transactions);
+        // La page 0 a ete posee provisoirement par construire_interface() (« Chargement… ») :
+        // on la RETIRE au lieu de la laisser dans la pile. Un simple insertWidget() la
+        // decalait d'un cran, et « Transactions » affichait alors « Comptes — Chargement… »
+        // (constate a l'ecran le 02/12/2026). Chaque entree de navigation doit tomber sur
+        // exactement une page, dans le meme ordre que la barre laterale.
+        QWidget *provisoire = m_pages->widget(0);
+        m_pages->insertWidget(0, m_page_comptes);
+        m_pages->removeWidget(provisoire);
+        provisoire->deleteLater();
+        m_pages->setCurrentIndex(0);
+        connect(m_service_comptes, &ServiceCompte::comptes_modifies,
+                this, &FenetrePrincipale::rafraichir_barre_etat);
+    }
+    rafraichir_barre_etat();
+    afficher_page(0);
+}
+
+FenetrePrincipale::~FenetrePrincipale()
+{
+    // Ordre impose : les services tiennent des pointeurs vers les depots, qui tiennent un
+    // pointeur vers le gestionnaire. On les detruit donc avant lui.
+    delete m_service_comptes;
+    delete m_depot_categories;
+    delete m_depot_transactions;
+    delete m_depot_comptes;
+    m_gestionnaire.fermer();
+}
+
+bool FenetrePrincipale::ouvrir_base(const QString &chemin)
+{
+    m_chemin_base = chemin;
+    const Resultat resultat = m_gestionnaire.ouvrir(chemin);
+    return resultat.est_succes();
+}
+
+QWidget *FenetrePrincipale::construire_barre_laterale()
+{
+    auto *laterale = new QFrame;
+    laterale->setObjectName(QStringLiteral("barreLaterale"));
+    laterale->setFixedWidth(232);
+
+    auto *disposition = new QVBoxLayout(laterale);
+    disposition->setContentsMargins(0, 0, 0, 0);
+    disposition->setSpacing(0);
+
+    auto *nom = new QLabel(QStringLiteral("Ca$hfl00d"));
+    nom->setObjectName(QStringLiteral("nomApplication"));
+
+    auto *sous_titre = new QLabel(tr("GESTION DE BUDGET"));
+    sous_titre->setObjectName(QStringLiteral("sousTitreApplication"));
+
+    disposition->addWidget(nom);
+    disposition->addWidget(sous_titre);
+
+    // Le titre de la carte d'une page « a venir » est « Module a venir » : repeter le nom de
+    // la section ferait doublon avec l'en-tete, qui l'affiche deja en grand.
+    // Une entree par module du logiciel. Les cinq entrees sont cliquables : un module non
+    // encore branche ouvre une page qui dit ce qui arrive et quand. Une entree grisee laissait
+    // croire que l'application n'avait qu'un seul ecran (constat de Stane, 02/12/2026) ; une
+    // page d'explication est plus utile et tout aussi honnete.
+    struct Entree { const char *texte; int page; bool branchee; };
+    const Entree entrees[] = {
+        { "Comptes", 0, true },
+        { "Transactions", 1, false },
+        { "Budgets", 2, false },
+        { "Catégories", 3, false },
+        { "Réglages", 4, false },
+    };
+
+    for (const Entree &entree : entrees) {
+        QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte), entree.page);
+        if (!entree.branchee)
+            bouton->setToolTip(tr("Module à venir : cliquez pour voir ce qui est prévu."));
+        disposition->addWidget(bouton);
+    }
+
+    disposition->addStretch();
+
+    auto *pied = new QLabel(tr("Version 0.6 — MVP"));
+    pied->setObjectName(QStringLiteral("piedLaterale"));
+    disposition->addWidget(pied);
+
+    return laterale;
+}
+
+QPushButton *FenetrePrincipale::ajouter_navigation(QWidget *parent, const QString &texte, int page)
+{
+    auto *bouton = new QPushButton(texte, parent);
+    bouton->setObjectName(QStringLiteral("boutonNavigation"));
+    bouton->setCheckable(true);
+    bouton->setCursor(Qt::PointingHandCursor);
+    connect(bouton, &QPushButton::clicked, this, [this, page]() { afficher_page(page); });
+    m_boutons_navigation.append(bouton);
+    return bouton;
+}
+
+QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre, const QString &explication)
+{
+    auto *page = new QWidget;
+    auto *disposition = new QVBoxLayout(page);
+    disposition->setContentsMargins(40, 40, 40, 40);
+    disposition->setSpacing(12);
+
+    auto *carte = new QFrame;
+    carte->setObjectName(QStringLiteral("carte"));
+    auto *interieur = new QVBoxLayout(carte);
+    interieur->setContentsMargins(32, 32, 32, 32);
+    interieur->setSpacing(10);
+
+    auto *titre_label = new QLabel(titre);
+    titre_label->setObjectName(QStringLiteral("titrePage"));
+
+    auto *texte = new QLabel(explication);
+    texte->setObjectName(QStringLiteral("sousTitrePage"));
+    texte->setWordWrap(true);
+
+    interieur->addWidget(titre_label);
+    interieur->addWidget(texte);
+    interieur->addStretch();
+
+    disposition->addWidget(carte);
+    return page;
+}
+
+void FenetrePrincipale::construire_interface()
+{
+    auto *centrale = new QWidget;
+    centrale->setObjectName(QStringLiteral("zoneCentrale"));
+
+    auto *disposition = new QHBoxLayout(centrale);
+    disposition->setContentsMargins(0, 0, 0, 0);
+    disposition->setSpacing(0);
+    disposition->addWidget(construire_barre_laterale());
+
+    // Colonne de droite : en-tete fixe + pages interchangeables.
+    auto *colonne = new QWidget;
+    auto *colonne_disposition = new QVBoxLayout(colonne);
+    colonne_disposition->setContentsMargins(32, 26, 32, 24);
+    colonne_disposition->setSpacing(18);
+
+    m_titre_page = new QLabel(tr("Mes comptes"));
+    m_titre_page->setObjectName(QStringLiteral("titrePage"));
+    m_sous_titre_page = new QLabel(tr("Suivez le solde de chacun de vos comptes."));
+    m_sous_titre_page->setObjectName(QStringLiteral("sousTitrePage"));
+
+    colonne_disposition->addWidget(m_titre_page);
+    colonne_disposition->addWidget(m_sous_titre_page);
+
+    m_pages = new QStackedWidget;
+
+    if (!m_depot_comptes) {
+        // La base n'a pas pu s'ouvrir : on le dit a l'ecran, on ne laisse pas une fenetre vide.
+        m_pages->addWidget(construire_page_a_venir(
+            tr("La base de données n'a pas pu être ouverte"),
+            tr("Chemin essayé : %1\n\nVérifiez que le dossier existe et qu'il est accessible en "
+               "écriture, puis relancez l'application.").arg(m_chemin_base)));
+    } else {
+        m_pages->addWidget(construire_page_a_venir(
+            tr("Comptes"), tr("Chargement…")));          // remplace par la vraie page ensuite
+    }
+
+    m_pages->addWidget(construire_page_a_venir(
+        tr("Module à venir"),
+        tr("L'écran des transactions (saisie, filtres, recherche) arrive avec le module M4-U "
+           "et la recherche M6. Les données sont déjà en base : rien ne sera à reprendre.")));
+    m_pages->addWidget(construire_page_a_venir(
+        tr("Module à venir"),
+        tr("Les budgets et leur progression arrivent avec le module M5. Le réglage du jour de "
+           "début du mois est déjà en place.")));
+    m_pages->addWidget(construire_page_a_venir(
+        tr("Module à venir"),
+        tr("La gestion des catégories arrive avec le module M3-U. Les neuf catégories par "
+           "défaut sont déjà créées au premier lancement.")));
+    m_pages->addWidget(construire_page_a_venir(
+        tr("Module à venir"),
+        tr("Les réglages arrivent avec le module M5-U. Le service qui les gouverne "
+           "(jour de début du mois, de 1 à 28) est déjà écrit et testé.")));
+
+    colonne_disposition->addWidget(m_pages, 1);
+
+    disposition->addWidget(colonne, 1);
+    setCentralWidget(centrale);
+
+    m_etiquette_etat = new QLabel;
+    statusBar()->addPermanentWidget(m_etiquette_etat);
+}
+
+void FenetrePrincipale::afficher_page(int index)
+{
+    if (index < 0 || index >= m_pages->count())
+        return;
+
+    m_pages->setCurrentIndex(index);
+
+    for (int i = 0; i < m_boutons_navigation.size(); ++i)
+        m_boutons_navigation.at(i)->setChecked(i == index);
+
+    // L'en-tete suit la page : un seul titre pour l'ecran, pas un titre par page.
+    static const char *const titres[] = {
+        QT_TR_NOOP("Mes comptes"), QT_TR_NOOP("Transactions"), QT_TR_NOOP("Budgets"),
+        QT_TR_NOOP("Catégories"), QT_TR_NOOP("Réglages")
+    };
+    static const char *const sous_titres[] = {
+        QT_TR_NOOP("Suivez le solde de chacun de vos comptes."),
+        QT_TR_NOOP("Retrouvez, filtrez et recherchez vos opérations."),
+        QT_TR_NOOP("Fixez un plafond par catégorie et suivez sa progression."),
+        QT_TR_NOOP("Organisez vos dépenses et vos revenus."),
+        QT_TR_NOOP("Adaptez le logiciel à votre façon de compter."),
+    };
+
+    if (index >= 0 && index < 5) {
+        m_titre_page->setText(tr(titres[index]));
+        m_sous_titre_page->setText(tr(sous_titres[index]));
+    }
+}
+
+void FenetrePrincipale::rafraichir_barre_etat()
+{
+    if (!m_etiquette_etat)
+        return;
+
+    if (!m_depot_comptes) {
+        m_etiquette_etat->setText(tr("Base indisponible — %1").arg(m_chemin_base));
+        return;
+    }
+
+    const int comptes = m_service_comptes ? m_service_comptes->lister().size() : 0;
+    m_etiquette_etat->setText(
+        tr("Base : %1  ·  schéma v%2  ·  %3 compte(s)")
+            .arg(QDir::toNativeSeparators(m_chemin_base))
+            .arg(m_gestionnaire.version_schema())
+            .arg(comptes));
 }

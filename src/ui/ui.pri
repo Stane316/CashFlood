@@ -1,8 +1,21 @@
 # Liste des fichiers de l'interface graphique (couche "ui").
 # Chaque module ajoute ici ses pages et ses dialogues.
 
+# --- Assemblage (M8) : la fenetre et le theme ---
+HEADERS += $$PWD/theme.h
+SOURCES += $$PWD/theme.cpp
 HEADERS += $$PWD/fenetre_principale.h
 SOURCES += $$PWD/fenetre_principale.cpp
+
+# --- Pages ---
+HEADERS += $$PWD/pages/page_comptes.h
+SOURCES += $$PWD/pages/page_comptes.cpp
+
+# --- Dialogues ---
+HEADERS += $$PWD/dialogues/dialogue_compte.h
+SOURCES += $$PWD/dialogues/dialogue_compte.cpp
+HEADERS += $$PWD/dialogues/dialogue_suppression_compte.h
+SOURCES += $$PWD/dialogues/dialogue_suppression_compte.cpp
 
 FORMS += \
     $$PWD/dialogues/dialogue_suppression_compte.ui \

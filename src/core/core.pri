@@ -1,67 +1,82 @@
-# Liste des fichiers de la couche "core" : tout ce qui fonctionne SANS interface graphique.
-# Ce fichier est inclus par Cashflood.pro ET par tests/tests.pro, afin que le code teste
-# soit exactement le code livre.
+# ---------------------------------------------------------------------------
+# core.pri — la couche « core » : tout ce qui fonctionne SANS interface.
+# Inclus par Cashflood.pro ET par tests/tests.pro : le code teste est donc
+# exactement le code livre.
 #
-# Regle : ne lister que des fichiers qui existent deja (sinon : "No rule to make target").
+# Quatre regles, apprises le 02/12/2026 (27 erreurs de liaison en une passe) :
+#   1. Un fichier n'apparait qu'UNE seule fois. Deux fois => « multiple
+#      definition of ... » a l'edition de liens, et « overriding recipe for
+#      target moc_xxx.cpp » au moment de la generation du Makefile.
+#   2. Un fichier ABSENT de cette liste => « undefined reference to ... » dans
+#      tous les fichiers qui l'appellent. La liste doit correspondre exactement
+#      aux fichiers du disque.
+#   3. Ne lister que des fichiers qui existent deja, sinon :
+#      « No rule to make target ... ».
+#   4. Une entree par ligne, sans caractere de continuation a la fin : une ligne
+#      oubliee se voit a l'oeil, et un conflit Git se resout ligne par ligne au
+#      lieu de casser silencieusement toute la suite de la liste.
+#
+# Controle automatique : tools/verifier_pri.ps1 (doublons / manquants / oublis).
+# ---------------------------------------------------------------------------
 
-# --- Modele (M1) ---
-HEADERS += \
-    $$PWD/modele/resultat.h \
-    $$PWD/modele/type_transaction.h \
-    $$PWD/modele/compte.h \
-    $$PWD/modele/categorie.h \
-    $$PWD/modele/transaction.h \
-    $$PWD/modele/budget.h \
-    $$PWD/modele/filtre_transactions.h \
-    $$PWD/modele/periode_budgetaire.h \
-    $$PWD/modele/progression_budget.h
+# --- M1 : modele (structures pures) -----------------------------------------
+HEADERS += $$PWD/modele/resultat.h
+HEADERS += $$PWD/modele/type_transaction.h
+HEADERS += $$PWD/modele/compte.h
+HEADERS += $$PWD/modele/categorie.h
+HEADERS += $$PWD/modele/transaction.h
+HEADERS += $$PWD/modele/budget.h
+HEADERS += $$PWD/modele/filtre_transactions.h
+HEADERS += $$PWD/modele/periode_budgetaire.h
+HEADERS += $$PWD/modele/progression_budget.h
 
-SOURCES += \
-    $$PWD/modele/resultat.cpp \
-    $$PWD/modele/filtre_transactions.cpp \
-    $$PWD/modele/periode_budgetaire.cpp \
-    $$PWD/modele/progression_budget.cpp
+SOURCES += $$PWD/modele/resultat.cpp
+SOURCES += $$PWD/modele/filtre_transactions.cpp
+SOURCES += $$PWD/modele/periode_budgetaire.cpp
+SOURCES += $$PWD/modele/progression_budget.cpp
 
-# --- Outils partages (M2, etape U0) : mise en forme des montants (RT-02, E4) ---
+# --- M2-U0 : outil partage, mise en forme des montants (RT-02, E4) ----------
 HEADERS += $$PWD/formatage_montant.h
 SOURCES += $$PWD/formatage_montant.cpp
 
-# --- Donnees (M1) ---
-HEADERS += $$PWD/donnees/gestionnaire_base.h
-SOURCES += $$PWD/donnees/gestionnaire_base.cpp
-
-# --- Donnees (M3) : depot des categories ---
-HEADERS += $$PWD/donnees/depot_categorie.h
-SOURCES += $$PWD/donnees/depot_categorie.cpp
-
-# --- Reinitialisation / parametres (M5) ---
-HEADERS += $$PWD/donnees/depot_parametre.h
-SOURCES += $$PWD/donnees/depot_parametre.cpp
-
-# --- Services (M5) : reglages et regles ---
-HEADERS += $$PWD/services/service_parametres.h
-SOURCES += $$PWD/services/service_parametres.cpp
-
-# --- Donnees (M2) : depot des comptes ---
-HEADERS += $$PWD/donnees/depot_compte.h
-SOURCES += $$PWD/donnees/depot_compte.cpp
-
-# --- Services (M2) : comptes ---
-HEADERS += $$PWD/services/service_compte.h
-SOURCES += $$PWD/services/service_compte.cpp
-
-# --- Donnees (M4) : depot des transactions ---
-HEADERS += $$PWD/donnees/depot_transaction.h
-SOURCES += $$PWD/donnees/depot_transaction.cpp
-
-# --- Services (M3) : regles des categories ---
-HEADERS += $$PWD/services/service_categorie.h
-SOURCES += $$PWD/services/service_categorie.cpp
-
-# --- Socle : comparaison des noms (casse et accents ignores) ---
+# --- M2 / M3 : comparaison des noms, casse et accents ignores ---------------
 HEADERS += $$PWD/texte.h
 SOURCES += $$PWD/texte.cpp
 
-# --- Services (M4) : regles metier des transactions ---
-HEADERS += $$PWD/services/service_transaction.h
-SOURCES += $$PWD/services/service_transaction.cpp
+# --- M1 : acces a la base (une seule connexion, RT-13) ----------------------
+HEADERS += $$PWD/donnees/gestionnaire_base.h
+SOURCES += $$PWD/donnees/gestionnaire_base.cpp
+
+# --- M2-D : depot des comptes ----------------------------------------------
+HEADERS += $$PWD/donnees/depot_compte.h
+SOURCES += $$PWD/donnees/depot_compte.cpp
+
+# --- M3-D : depot des categories -------------------------------------------
+HEADERS += $$PWD/donnees/depot_categorie.h
+SOURCES += $$PWD/donnees/depot_categorie.cpp
+
+# --- M4-D : depot des transactions -----------------------------------------
+HEADERS += $$PWD/donnees/depot_transaction.h
+SOURCES += $$PWD/donnees/depot_transaction.cpp
+
+# --- M5-R : depot des reglages ---------------------------------------------
+HEADERS += $$PWD/donnees/depot_parametre.h
+SOURCES += $$PWD/donnees/depot_parametre.cpp
+
+# --- M2-S : service des comptes --------------------------------------------
+HEADERS += $$PWD/services/service_compte.h
+SOURCES += $$PWD/services/service_compte.cpp
+
+# --- M3-S : service des categories -----------------------------------------
+HEADERS += $$PWD/services/service_categorie.h
+SOURCES += $$PWD/services/service_categorie.cpp
+
+# --- M5-R : service des reglages -------------------------------------------
+HEADERS += $$PWD/services/service_parametres.h
+SOURCES += $$PWD/services/service_parametres.cpp
+
+# --- A ajouter ici, une seule fois, quand ils existeront --------------------
+#   HEADERS += $$PWD/donnees/depot_budget.h
+#   SOURCES += $$PWD/donnees/depot_budget.cpp
+#   HEADERS += $$PWD/services/service_budget.h
+#   SOURCES += $$PWD/services/service_budget.cpp

@@ -19,58 +19,6 @@
   <property name="windowTitle">
    <string>Nouveau compte</string>
   </property>
-  <property name="styleSheet">
-   <string notr="true">QDialog#DialogueCompte {
-    background-color: #FFFFFF;
-    font-family: 'Segoe UI';
-    font-size: 10pt;
-    color: #1F2A44;
-}
-QLabel {
-    color: #1F2A44;
-}
-QLabel#etiquette_erreur {
-    color: #C0392B;
-    font-weight: 600;
-}
-QLineEdit {
-    background-color: #FFFFFF;
-    color: #1F2A44;
-    border: 1px solid #8FA6C4;
-    border-radius: 4px;
-    padding: 5px 8px;
-    selection-background-color: #CFE0F9;
-    selection-color: #102A4C;
-}
-QLineEdit:focus {
-    border: 1px solid #2F6FD0;
-}
-QPushButton {
-    background-color: #FFFFFF;
-    color: #1F2A44;
-    border: 1px solid #6F8BB3;
-    border-radius: 6px;
-    padding: 6px 16px;
-    font-weight: 600;
-}
-QPushButton:hover {
-    background-color: #E3EDFB;
-}
-QPushButton:pressed {
-    background-color: #CFE0F9;
-}
-QPushButton#bouton_valider {
-    background-color: #2F6FD0;
-    color: #FFFFFF;
-    border: 1px solid #2F6FD0;
-}
-QPushButton#bouton_valider:hover {
-    background-color: #3B7DE0;
-}
-QPushButton#bouton_valider:pressed {
-    background-color: #255DB0;
-}</string>
-  </property>
   <layout class="QVBoxLayout" name="disposition_principale">
    <property name="spacing">
     <number>12</number>
