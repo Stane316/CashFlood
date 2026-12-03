@@ -32,9 +32,19 @@ public:
                        DepotCategorie *depotCategorie,
                        QObject *parent = nullptr);
 
-    // Delegue au depot : transactions correspondant au filtre, triees par date
-    // decroissante puis identifiant decroissant. Le texte sera traite en M6.
+    // M6 (S1) : DEUX etapes. 1) le depot applique les criteres STRUCTURES (compte, categorie,
+    // type, dates, montants) et ignore le texte (E6). 2) le texte est traite ICI, en C++,
+    // parce que SQLite ne sait comparer sans casse que l'ASCII : « cafe » n'y trouverait
+    // jamais « Café ». Une transaction reste si sa description, le nom de sa categorie ou le
+    // nom de son compte contient TOUS les mots cherches, dans n'importe quel ordre.
+    // Sans texte, le resultat est celui du depot, dans son ordre (date decroissante).
     QList<Transaction> rechercher(const FiltreTransactions &filtre) const;
+
+    // M6 (S1) : verifie la COHERENCE d'un filtre avant de l'appliquer (RM-R1). L'interface
+    // appelait deja ce controle sans qu'il existe ; il vaut mieux qu'il soit ici, teste, que
+    // recopie dans une barre de filtres. 0 veut dire « pas de borne » : un montant maximum
+    // seul n'est donc jamais compare a 0.
+    Resultat valider_filtre(const FiltreTransactions &filtre) const;
 
     // Valide (RM-T1 a RM-T3), enregistre, puis renvoie l'identifiant cree.
     Resultat ajouter(const Transaction &transaction);

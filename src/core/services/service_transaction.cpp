@@ -6,9 +6,12 @@
 // ----------------------------------------------------------------------------
 #include "service_transaction.h"
 
+#include <QHash>
+
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
+#include "core/texte_recherche.h"
 
 namespace
 {
@@ -32,7 +35,79 @@ ServiceTransaction::ServiceTransaction(DepotTransaction *depotTransaction,
 
 QList<Transaction> ServiceTransaction::rechercher(const FiltreTransactions &filtre) const
 {
-    return m_depotTransaction->lister(filtre);
+    // Etape 1 : SQL. Le depot applique les criteres STRUCTURES et ignore le texte (E6) : il
+    // retire donc deja le plus gros, et l'ordre de la fiche M4 (date decroissante) est celui
+    // de la liste rendue.
+    const QList<Transaction> candidates = m_depotTransaction->lister(filtre);
+
+    // Etape 2 : le texte, en C++. SQLite ne compare sans casse que l'ASCII (COLLATE NOCASE) :
+    // « cafe » n'y trouverait jamais « Café ». C'est la normalisation partagee qui decide,
+    // des deux cotes de la comparaison.
+    const QStringList mots = mots_de_recherche(filtre.texte);
+    if (mots.isEmpty())
+        return candidates;   // pas de texte : rien a retirer, l'ordre du depot est conserve
+
+    // Les noms sont lus UNE fois pour toute la recherche, puis consultes par identifiant :
+    // sans cela, on interrogerait la base une fois par transaction candidate (piege du N+1,
+    // le meme que celui documente dans ServiceBudget).
+    QHash<int, QString> noms_comptes;
+    const QList<Compte> comptes = m_depotCompte->lister();
+    for (const Compte &compte : comptes)
+        noms_comptes.insert(compte.id, normaliser_pour_recherche(compte.nom));
+
+    QHash<int, QString> noms_categories;
+    const QList<Categorie> categories = m_depotCategorie->lister();
+    for (const Categorie &categorie : categories)
+        noms_categories.insert(categorie.id, normaliser_pour_recherche(categorie.nom));
+
+    QList<Transaction> trouvees;
+    trouvees.reserve(candidates.size());
+    for (const Transaction &transaction : candidates) {
+        // Un seul texte regroupe les trois champs cherches : « nocturne transport » peut donc
+        // prendre un mot dans la description et l'autre dans la categorie. value() sur un
+        // identifiant inconnu rend un texte vide : aucun plantage possible.
+        const QString texte_parcouru =
+            normaliser_pour_recherche(transaction.description) + QLatin1Char(' ')
+            + noms_categories.value(transaction.categorie_id) + QLatin1Char(' ')
+            + noms_comptes.value(transaction.compte_id);
+
+        // Tous les mots doivent apparaitre (ET), dans n'importe quel ordre. Un mot peut
+        // n'etre qu'un morceau : « caf » trouve « cafe », « lectri » trouve « electricite ».
+        bool tous_presents = true;
+        for (const QString &mot : mots) {
+            if (!texte_parcouru.contains(mot)) {
+                tous_presents = false;
+                break;
+            }
+        }
+        if (tous_presents)
+            trouvees.append(transaction);
+    }
+
+    return trouvees;
+}
+
+Resultat ServiceTransaction::valider_filtre(const FiltreTransactions &filtre) const
+{
+    // RM-R1. L'ordre des controles est celui de la fiche M6 (2.4) : les montants d'abord
+    // (c'est la saisie la plus fautee), puis les dates, puis la comparaison des deux bornes.
+    if (filtre.montant_min < 0 || filtre.montant_max < 0)
+        return Resultat::erreur(tr("Les montants doivent être positifs."));
+
+    // Une date invalide veut dire « pas de borne » : une seule date ne peut donc jamais etre
+    // incoherente (recette : « Du 06/11 » tout seul est un filtre parfaitement valide).
+    if (filtre.date_min.isValid() && filtre.date_max.isValid() && filtre.date_min > filtre.date_max)
+        return Resultat::erreur(tr("La date de début doit précéder la date de fin."));
+
+    // 0 veut dire « pas de borne » : on ne compare que si les DEUX bornes sont utilisees.
+    // Sans cette precaution, un montant maximum de 1 000 serait compare a 0 et refuse.
+    if (filtre.montant_min != 0 && filtre.montant_max != 0
+        && filtre.montant_min > filtre.montant_max) {
+        return Resultat::erreur(
+            tr("Le montant minimum ne peut pas dépasser le montant maximum."));
+    }
+
+    return Resultat::ok();
 }
 
 Resultat ServiceTransaction::ajouter(const Transaction &transaction)
