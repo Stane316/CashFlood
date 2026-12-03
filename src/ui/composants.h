@@ -56,6 +56,16 @@ QTableWidgetItem *cellule(const QString &texte, Qt::Alignment alignement = Qt::A
 
 // Une cellule de montant : alignee a droite, en vert si positif, en rouge si negatif.
 QTableWidgetItem *cellule_montant(const QString &texte, bool negatif);
+
+// C10 : les deux boites du produit. Les boutons standards de Qt s'affichent en anglais
+// tant qu'aucun fichier de traduction n'est charge (« Yes », « No », « OK ») : on nomme
+// donc les notres, en francais, et on les habille comme le reste.
+// Renvoie vrai si l'utilisateur confirme.
+bool confirmer(QWidget *parent, const QString &titre, const QString &texte,
+               const QString &verbe, bool danger = false);
+
+// Informe et attend le clic sur « Compris ».
+void informer(QWidget *parent, const QString &titre, const QString &texte);
 }
 
 #endif // COMPOSANTS_H

@@ -11,6 +11,7 @@
 #include <QTimer>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -19,7 +20,9 @@
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
 #include "core/formatage_montant.h"
+#include "core/services/service_compte.h"
 #include "core/services/service_transaction.h"
+#include "ui/dialogues/dialogue_transaction.h"
 #include "ui/composants.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
@@ -55,11 +58,13 @@ QString libelle_date(const QDate &date)
 }
 
 PageTransactions::PageTransactions(ServiceTransaction *service,
+                                   ServiceCompte *serviceComptes,
                                    DepotCompte *comptes,
                                    DepotCategorie *categories,
                                    QWidget *parent)
     : QWidget(parent)
     , m_service(service)
+    , m_service_comptes(serviceComptes)
     , m_comptes(comptes)
     , m_categories(categories)
 {
@@ -104,7 +109,41 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     m_tableau->horizontalHeader()->setSectionResizeMode(ColonneMontant, QHeaderView::Fixed);
     m_tableau->setColumnWidth(ColonneMontant, 150);
     m_tableau->horizontalHeader()->setStretchLastSection(false);
+    // --- Barre d'actions (fiche M4, maquette 1) ---------------------------
+    // « Modifier » et « Supprimer » sont grises sans selection : on ne peut pas agir
+    // sur une ligne qu'on n'a pas choisie.
+    auto *barre_actions = new QHBoxLayout();
+    barre_actions->setSpacing(Jetons::Espace::s);
+
+    m_bouton_ajouter = new QPushButton(tr("Ajouter"), this);
+    Composants::habiller_bouton(m_bouton_ajouter, Composants::Variante::Principal,
+                                Icones::Nom::Ajouter);
+    m_bouton_modifier = new QPushButton(tr("Modifier"), this);
+    Composants::habiller_bouton(m_bouton_modifier, Composants::Variante::Secondaire,
+                                Icones::Nom::Modifier);
+    m_bouton_supprimer = new QPushButton(tr("Supprimer"), this);
+    Composants::habiller_bouton(m_bouton_supprimer, Composants::Variante::Danger,
+                                Icones::Nom::Supprimer);
+
+    barre_actions->addWidget(m_bouton_ajouter);
+    barre_actions->addWidget(m_bouton_modifier);
+    barre_actions->addWidget(m_bouton_supprimer);
+    barre_actions->addStretch(1);
+    disposition->addLayout(barre_actions);
+
     disposition->addWidget(m_tableau, 1);
+
+    connect(m_bouton_ajouter, &QPushButton::clicked, this, &PageTransactions::ajouter);
+    connect(m_bouton_modifier, &QPushButton::clicked, this,
+            &PageTransactions::modifier_selection);
+    connect(m_bouton_supprimer, &QPushButton::clicked, this,
+            &PageTransactions::supprimer_selection);
+    connect(m_tableau, &QTableWidget::itemSelectionChanged, this,
+            &PageTransactions::mise_a_jour_boutons);
+    // Double-clic sur une ligne = modifier (fiche M4, maquette 1).
+    connect(m_tableau, &QTableWidget::cellDoubleClicked, this,
+            [this](int, int) { modifier_selection(); });
+    mise_a_jour_boutons();
 
     // --- Etat vide (C6) ----------------------------------------------------
     m_etat_vide = new EtatVide(
@@ -114,17 +153,22 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
         tr("Ajouter une opération"),
         Icones::Nom::Transactions,
         this);
-    // L'action de l'etat vide ouvre la saisie : elle arrive avec le lot U3. En attendant,
-    // le bouton est present mais inactif, et il le dit.
+    // L'action de l'etat vide ouvre la saisie (lot M4-U3).
     if (auto *bouton = m_etat_vide->findChild<QPushButton *>()) {
-        bouton->setEnabled(false);
-        bouton->setToolTip(tr("La saisie des opérations arrive avec le lot M4-U3."));
+        connect(bouton, &QPushButton::clicked, this, &PageTransactions::ajouter);
     }
     disposition->addWidget(m_etat_vide, 1);
 
     // Le service previent quand quelque chose change : la page se redessine d'elle-meme.
     if (m_service != nullptr) {
         connect(m_service, &ServiceTransaction::transactions_modifiees,
+                this, &PageTransactions::rafraichir);
+    }
+    // Renommer un compte doit changer son nom DANS le tableau (recette R9). La page
+    // s'abonne donc aussi aux comptes. Les categories suivront quand la page Categories
+    // existera (lot L5) : aucun signal n'est encore emis aujourd'hui.
+    if (m_service_comptes != nullptr) {
+        connect(m_service_comptes, &ServiceCompte::comptes_modifies,
                 this, &PageTransactions::rafraichir);
     }
 
@@ -187,8 +231,9 @@ void PageTransactions::remplir_tableau(const QList<Transaction> &transactions)
     for (int ligne = 0; ligne < transactions.size(); ++ligne) {
         const Transaction &transaction = transactions.at(ligne);
 
-        m_tableau->setItem(ligne, ColonneDate,
-                           Composants::cellule(libelle_date(transaction.date_operation)));
+        QTableWidgetItem *case_date = Composants::cellule(libelle_date(transaction.date_operation));
+        case_date->setData(Qt::UserRole, transaction.id);
+        m_tableau->setItem(ligne, ColonneDate, case_date);
         m_tableau->setItem(ligne, ColonneDescription,
                            Composants::cellule(transaction.description.isEmpty()
                                                    ? tr("(sans description)")
@@ -307,6 +352,117 @@ void PageTransactions::ajuster_colonnes()
     m_tableau->setColumnWidth(ColonneDescription, qMax(minimum_description, reste));
     m_tableau->setColumnHidden(ColonneType, masquer_type);
     m_tableau->setColumnHidden(ColonneCategorie, masquer_categorie);
+}
+
+int PageTransactions::identifiant_ligne(int ligne) const
+{
+    const QTableWidgetItem *element = m_tableau->item(ligne, ColonneDate);
+    return element == nullptr ? 0 : element->data(Qt::UserRole).toInt();
+}
+
+int PageTransactions::ligne_selectionnee() const
+{
+    const QList<QTableWidgetItem *> choix = m_tableau->selectedItems();
+    if (choix.isEmpty())
+        return -1;
+    return choix.first()->row();
+}
+
+void PageTransactions::mise_a_jour_boutons()
+{
+    const bool actif = ligne_selectionnee() >= 0;
+    m_bouton_modifier->setEnabled(actif);
+    m_bouton_supprimer->setEnabled(actif);
+}
+
+void PageTransactions::ajouter()
+{
+    // Recette R1 de la fiche M4 : sans compte, il n'y a rien a saisir, et on le dit
+    // avant d'ouvrir une fenetre vide.
+    if (m_comptes != nullptr && m_comptes->lister().isEmpty()) {
+        Composants::informer(this, tr("Aucun compte"),
+                             tr("Créez d'abord un compte : une opération se rattache "
+                                "toujours à un compte."));
+        return;
+    }
+
+    DialogueTransaction dialogue(m_service, m_comptes, m_categories, Transaction(), this);
+    if (dialogue.exec() == QDialog::Accepted) {
+        rafraichir();
+        // On selectionne la ligne de l'operation creee : l'utilisateur voit ce qu'il vient
+        // d'enregistrer au lieu de le chercher dans la liste.
+        const int identifiant = dialogue.id_enregistre();
+        for (int ligne = 0; ligne < m_tableau->rowCount(); ++ligne) {
+            if (identifiant_ligne(ligne) == identifiant) {
+                m_tableau->selectRow(ligne);
+                m_tableau->scrollToItem(m_tableau->item(ligne, ColonneDate));
+                break;
+            }
+        }
+    }
+}
+
+void PageTransactions::modifier_selection()
+{
+    const int ligne = ligne_selectionnee();
+    if (ligne < 0 || m_service == nullptr)
+        return;
+
+    const int identifiant = identifiant_ligne(ligne);
+    // L'operation est relue dans la base : le tableau peut etre en retard sur une
+    // modification faite ailleurs, et on ne corrige jamais une copie perimee.
+    const QList<Transaction> transactions = m_service->rechercher(FiltreTransactions());
+    Transaction existante;
+    bool trouvee = false;
+    for (const Transaction &transaction : transactions) {
+        if (transaction.id == identifiant) {
+            existante = transaction;
+            trouvee = true;
+            break;
+        }
+    }
+    if (!trouvee)
+        return;
+
+    DialogueTransaction dialogue(m_service, m_comptes, m_categories, existante, this);
+    if (dialogue.exec() == QDialog::Accepted)
+        rafraichir();
+}
+
+void PageTransactions::supprimer_selection()
+{
+    const int ligne = ligne_selectionnee();
+    if (ligne < 0 || m_service == nullptr)
+        return;
+
+    const int identifiant = identifiant_ligne(ligne);
+    // Confirmation qui RAPPELLE la ligne (fiche M4, maquette 1) : on ne demande pas
+    // « voulez-vous supprimer ? » sans dire quoi.
+    const QString date = m_tableau->item(ligne, ColonneDate) != nullptr
+                             ? m_tableau->item(ligne, ColonneDate)->text()
+                             : QString();
+    const QString description = m_tableau->item(ligne, ColonneDescription) != nullptr
+                                    ? m_tableau->item(ligne, ColonneDescription)->text()
+                                    : QString();
+    const QString montant = m_tableau->item(ligne, ColonneMontant) != nullptr
+                                ? m_tableau->item(ligne, ColonneMontant)->text()
+                                : QString();
+
+    const bool confirme = Composants::confirmer(
+        this, tr("Supprimer l'opération"),
+        tr("Supprimer cette opération ?\n\n%1 — %2 — %3\n\nLe solde du compte sera "
+           "recalculé. Cette action est définitive.")
+            .arg(date, description, montant),
+        tr("Supprimer"), true);
+    if (!confirme)
+        return;
+
+    const Resultat resultat = m_service->supprimer(identifiant);
+    if (!resultat.est_succes()) {
+        Composants::informer(this, tr("Suppression impossible"), resultat.message());
+        return;
+    }
+    rafraichir();
 }
 
 QString PageTransactions::nom_compte(int identifiant) const

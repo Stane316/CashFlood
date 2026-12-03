@@ -17,10 +17,12 @@ class QResizeEvent;
 #include "core/modele/transaction.h"
 
 class ServiceTransaction;
+class ServiceCompte;
 class DepotCompte;
 class DepotCategorie;
 class QTableWidget;
 class QLabel;
+class QPushButton;
 
 class PageTransactions : public QWidget
 {
@@ -28,6 +30,7 @@ class PageTransactions : public QWidget
 
 public:
     PageTransactions(ServiceTransaction *service,
+                     ServiceCompte *serviceComptes,
                      DepotCompte *comptes,
                      DepotCategorie *categories,
                      QWidget *parent = nullptr);
@@ -42,7 +45,17 @@ protected:
     // alors la colonne « Type » (le signe et la couleur du montant la disent deja).
     void resizeEvent(QResizeEvent *evenement) override;
 
+private slots:
+    void ajouter();
+    void modifier_selection();
+    void supprimer_selection();
+    void mise_a_jour_boutons();
+
 private:
+    // La ligne affichee ne porte aucun identifiant visible : l'identifiant de l'operation
+    // est range dans Qt::UserRole de la case de la date. On ne relit jamais le texte.
+    int identifiant_ligne(int ligne) const;
+    int ligne_selectionnee() const;
     void remplir_tableau(const QList<Transaction> &transactions);
     void mise_a_jour_resume(const QList<Transaction> &transactions);
     void mise_a_jour_etat_vide(int nombre);
@@ -55,10 +68,14 @@ private:
     QString nom_categorie(int identifiant) const;
 
     ServiceTransaction *m_service = nullptr;
+    ServiceCompte *m_service_comptes = nullptr;
     DepotCompte *m_comptes = nullptr;
     DepotCategorie *m_categories = nullptr;
 
     QTableWidget *m_tableau = nullptr;
+    QPushButton *m_bouton_ajouter = nullptr;
+    QPushButton *m_bouton_modifier = nullptr;
+    QPushButton *m_bouton_supprimer = nullptr;
     QWidget *m_etat_vide = nullptr;
     QLabel *m_nombre = nullptr;
     QLabel *m_revenus = nullptr;

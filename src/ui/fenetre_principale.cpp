@@ -82,8 +82,15 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // M4-U1 : la page des operations remplace la page provisoire « Module a venir »
         // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
         // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
-        m_page_transactions = new PageTransactions(m_service_transactions, m_depot_comptes,
-                                                   m_depot_categories);
+        m_page_transactions = new PageTransactions(m_service_transactions, m_service_comptes,
+                                                   m_depot_comptes, m_depot_categories);
+
+        // Un ajout, une modification ou une suppression d'operation change le SOLDE du
+        // compte (solde initial + revenus - depenses). La page des comptes doit donc se
+        // redessiner : sans cette ligne, la recette R5 de la fiche M4 echoue (le solde
+        // reste celui d'avant la suppression jusqu'au redemarrage).
+        connect(m_service_transactions, &ServiceTransaction::transactions_modifiees,
+                m_page_comptes, &PageComptes::rafraichir);
         QWidget *provisoire_transactions = m_pages->widget(1);
         m_pages->insertWidget(1, m_page_transactions);
         m_pages->removeWidget(provisoire_transactions);
