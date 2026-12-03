@@ -1,0 +1,38 @@
+# ---------------------------------------------------------------------------
+# .editorconfig — la convention de frappe, pour les editeurs
+#
+# Qt Creator lit ce fichier nativement (outils > options > editeur) : un
+# fichier cree ou enregistre depuis l'IDE respecte ces regles sans que
+# personne n'ait a y penser. C'est le complement de .gitattributes : Git
+# protege l'existant (binaires, .pri, .pro), l'editeur fabrique le neuf.
+# ---------------------------------------------------------------------------
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+indent_style = space
+indent_size = 4
+
+# Les fichiers qmake restent en CRLF : c'est leur etat d'origine, et
+# .gitattributes interdit de les convertir.
+[*.{pri,pro}]
+end_of_line = crlf
+
+# Un .ui est du XML : Qt Designer l'ecrit en LF, Qt Creator le relit sans mal.
+[*.ui]
+end_of_line = lf
+indent_size = 4
+
+# Les fichiers de recette, de documentation et les captures ne sont pas du code.
+[*.md]
+trim_trailing_whitespace = true
+
+[*.txt]
+trim_trailing_whitespace = true
+
+[Makefile]
+indent_style = tab

@@ -1,0 +1,210 @@
+// ----------------------------------------------------------------------------
+// service_budget.cpp
+// Rôle    : appliquer les règles des budgets, puis déléguer le stockage au dépôt.
+// Module  : M5 (budgets et réglages)   Exigences : EX-B2 à EX-B5 · RM-B1 · RM-B2
+// Auteur  : Fulbert                     Date : 03/12/2026
+// Remarque: le service est le contrôleur du MVC : il reçoit la saisie de la vue, la
+//           contrôle, ouvre la transaction SQL et renvoie un Résultat affichable.
+// ----------------------------------------------------------------------------
+#include "service_budget.h"
+
+#include <QSet>
+
+#include "core/donnees/depot_budget.h"
+#include "core/donnees/depot_transaction.h"
+#include "core/donnees/gestionnaire_base.h"
+#include "core/services/service_parametres.h"
+
+ServiceBudget::ServiceBudget(DepotBudget *depot_budget,
+                             DepotTransaction *depot_transaction,
+                             ServiceParametres *parametres,
+                             GestionnaireBase *gestionnaire,
+                             QObject *parent)
+    : QObject(parent)
+    , m_depot_budget(depot_budget)
+    , m_depot_transaction(depot_transaction)
+    , m_parametres(parametres)
+    , m_gestionnaire(gestionnaire)
+{
+}
+
+bool ServiceBudget::est_pret() const
+{
+    return m_depot_budget != nullptr && m_depot_transaction != nullptr
+           && m_parametres != nullptr && m_gestionnaire != nullptr;
+}
+
+QList<Budget> ServiceBudget::lister() const
+{
+    // Rien à lire sans dépôt : une liste vide, pas un plantage.
+    if (!est_pret())
+        return QList<Budget>();
+
+    return m_depot_budget->lister();
+}
+
+Resultat ServiceBudget::creer(const QString &nom, qint64 plafond,
+                              const QList<int> &categories_ids)
+{
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
+    Budget budget;
+    budget.nom = nom;
+    budget.plafond = plafond;
+    budget.categories_ids = categories_ids;
+
+    const Resultat validation = valider(&budget.nom, budget.plafond, &budget.categories_ids);
+    if (!validation.est_succes())
+        return validation;
+
+    return enregistrer_en_transaction(budget, true);
+}
+
+Resultat ServiceBudget::modifier(const Budget &budget)
+{
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
+    Budget propre = budget;
+    const Resultat validation = valider(&propre.nom, propre.plafond, &propre.categories_ids);
+    if (!validation.est_succes())
+        return validation;
+
+    // Vérifier l'existence ICI donne un message clair (« n'existe plus »), au lieu d'un
+    // échec générique venu de la base.
+    if (propre.id <= 0 || m_depot_budget->trouver(propre.id).id == 0)
+        return Resultat::erreur(tr("Ce budget n'existe plus."));
+
+    return enregistrer_en_transaction(propre, false);
+}
+
+Resultat ServiceBudget::supprimer(int id)
+{
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
+    // Une seule instruction SQL (les liaisons partent par cascade) : pas de transaction à
+    // ouvrir. Un identifiant invalide ne doit jamais atteindre la base.
+    if (id <= 0 || !m_depot_budget->supprimer(id))
+        return Resultat::erreur(tr("Ce budget n'existe plus."));
+
+    emit budgets_modifies();
+    return Resultat::ok();
+}
+
+PeriodeBudgetaire ServiceBudget::periode_courante(const QDate &date_reference) const
+{
+    // Sans le réglage du jour de début, il n'y a pas de période à calculer : on renvoie la
+    // période invalide, que les appelants savent déjà traiter.
+    if (!est_pret())
+        return PeriodeBudgetaire();
+
+    return PeriodeBudgetaire::contenant(date_reference, m_parametres->jour_debut_mois());
+}
+
+QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference) const
+{
+    if (!est_pret())
+        return QList<ProgressionBudget>();
+
+    // Une date invalide ne doit JAMAIS être transmise au dépôt : total_depenses() ignore
+    // alors les bornes et additionnerait toutes les transactions de l'histoire du compte.
+    // On renvoie une liste vide, comme s'il n'y avait rien à suivre pour cette date.
+    if (!date_reference.isValid())
+        return QList<ProgressionBudget>();
+
+    // La période est la MÊME pour tous les budgets (le jour de début est un réglage global,
+    // PQ-8) : on la calcule une fois.
+    const PeriodeBudgetaire periode = periode_courante(date_reference);
+    if (!periode.est_valide())
+        return QList<ProgressionBudget>();
+
+    QList<ProgressionBudget> resultats;
+    const QList<Budget> budgets = m_depot_budget->lister();
+    for (const Budget &budget : budgets) {
+        ProgressionBudget progression;
+        progression.budget = budget;
+        progression.periode = periode;
+        progression.depense = m_depot_transaction->total_depenses(
+            budget.categories_ids, periode.debut(), periode.fin());
+        resultats.append(progression);
+    }
+    return resultats;
+}
+
+Resultat ServiceBudget::valider(QString *nom, qint64 plafond,
+                                QList<int> *categories_ids) const
+{
+    // RM-B1 : les espaces de début et de fin sont retirés AVANT toute autre vérification.
+    *nom = nom->trimmed();
+    if (nom->isEmpty())
+        return Resultat::erreur(tr("Le nom du budget est obligatoire."));
+
+    if (nom->length() > NOM_LONGUEUR_MAX) {
+        return Resultat::erreur(
+            tr("Le nom du budget ne peut pas dépasser %1 caractères.")
+                .arg(int(NOM_LONGUEUR_MAX)));
+    }
+
+    if (plafond <= 0)
+        return Resultat::erreur(tr("Le plafond doit être supérieur à zéro."));
+
+    if (plafond > plafond_max())
+        return Resultat::erreur(tr("Le plafond est trop grand."));
+
+    // Une même catégorie cochée deux fois n'a pas de sens, et la base la refuserait (clé
+    // primaire de la table de liaison) : on retire les doublons en gardant l'ordre.
+    QList<int> sans_doublons;
+    QSet<int> deja_vues;
+    for (int id : *categories_ids) {
+        // Un identifiant qui n'existe pas (999, 0 ou négatif) n'est pas refusé ici : la base
+        // le refuse, la transaction annule, et c'est le message 6 de la fiche qui sort. Un
+        // seul cas d'erreur, un seul message — c'est ce que la fiche demande.
+        if (!deja_vues.contains(id)) {
+            deja_vues.insert(id);
+            sans_doublons.append(id);
+        }
+    }
+    if (sans_doublons.isEmpty())
+        return Resultat::erreur(tr("Choisissez au moins une catégorie."));
+
+    *categories_ids = sans_doublons;
+    return Resultat::ok();
+}
+
+Resultat ServiceBudget::enregistrer_en_transaction(const Budget &budget, bool est_creation)
+{
+    const Resultat echec = Resultat::erreur(
+        tr("Impossible d'enregistrer le budget. Vérifiez que les catégories choisies "
+           "existent encore."));
+
+    if (!m_gestionnaire->commencer())
+        return Resultat::erreur(tr("Impossible de démarrer l'enregistrement."));
+
+    int id = budget.id;
+    bool reussi = false;
+    if (est_creation) {
+        id = m_depot_budget->inserer(budget);
+        reussi = (id != 0);
+    } else {
+        reussi = m_depot_budget->mettre_a_jour(budget);
+    }
+
+    // Au premier échec on ANNULE : un budget écrit sans ses catégories ne doit jamais
+    // rester en base.
+    if (!reussi) {
+        m_gestionnaire->annuler();
+        return echec;
+    }
+
+    if (!m_gestionnaire->valider()) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible de terminer l'enregistrement."));
+    }
+
+    // Le signal part APRÈS valider() : les pages qui se rechargent voient les données
+    // définitives (RT-17).
+    emit budgets_modifies();
+    return Resultat::ok(id);
+}
