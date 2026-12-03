@@ -11,6 +11,7 @@
 #include "core/modele/compte.h"
 
 class ServiceCompte;
+class QLabel;
 
 namespace Ui { class DialogueCompte; }
 
@@ -27,9 +28,15 @@ private slots:
     void valider();
 
 private:
+    // C3 (lot U-2) : un message d'erreur par champ, sous le champ concerne.
+    void montrer_erreur(QLabel *etiquette, const QString &message);
+    void effacer_erreurs();
+
     Ui::DialogueCompte *m_ui;
     ServiceCompte *m_service;
     Compte m_existant;
+    QLabel *m_erreur_nom = nullptr;
+    QLabel *m_erreur_solde = nullptr;
 };
 
 #endif // DIALOGUE_COMPTE_H

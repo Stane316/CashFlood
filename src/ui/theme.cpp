@@ -2,97 +2,242 @@
 // theme.cpp
 // Role : la feuille de style de l'application (voir theme.h).
 // Module : UI (assemblage M8)   Date : 02/12/2026
+//          Refonte M8-U lot U-1 le 03/12/2026 : plus aucun nombre ni aucune
+//          couleur ecrits dans les regles. Tout passe par des jetons nommes
+//          (@espace-s, @typo-titre, @accent...), resolus par substituer_jetons().
 // ----------------------------------------------------------------------------
 #include "theme.h"
 
+#include <QStringList>
+#include <QVector>
+
+#include <algorithm>
 #include <QStyle>
 #include <QWidget>
 
+#include "ui/jetons.h"
+
+// --- Palette : definitions (la seule liste de couleurs du produit) ----------
+QString Theme::fondApplication()   { return QStringLiteral("#f4f6fb"); }
+QString Theme::fondSurface()   { return QStringLiteral("#ffffff"); }
+QString Theme::fondLaterale()   { return QStringLiteral("#151a23"); }
+QString Theme::textePrincipal()   { return QStringLiteral("#111827"); }
+// Mesure du 03/12/2026 (critere 5) : #6b7280 sur #f4f6fb donne 4,47:1, sous le
+// seuil de 4,5:1 ; #6b7280 sur #eef2ff donne 4,32:1. #575f6b donne 5,97:1 et 5,77:1.
+// C'est pour cela, et pour cela seulement, que la teinte a change.
+QString Theme::texteSecondaire()   { return QStringLiteral("#575f6b"); }
+QString Theme::texteSurLaterale()   { return QStringLiteral("#e5e7eb"); }
+QString Theme::texteSurFondPlein()   { return QStringLiteral("#ffffff"); }
+QString Theme::accent()   { return QStringLiteral("#4f46e5"); }
+QString Theme::accentClair()   { return QStringLiteral("#eef2ff"); }
+QString Theme::positif()   { return QStringLiteral("#047857"); }
+QString Theme::negatif()   { return QStringLiteral("#b91c1c"); }
+QString Theme::bordure()   { return QStringLiteral("#e5e7eb"); }
+QString Theme::accentSurvol()   { return QStringLiteral("#4338ca"); }
+QString Theme::fondLateraleSurvol()   { return QStringLiteral("#1f2632"); }
+QString Theme::texteSurLateraleFaible()   { return QStringLiteral("#b6bec9"); }
+// Mesure du 03/12/2026 (critere 5) : #6b7280 sur #151a23 ne donne que 3,61:1,
+// insuffisant pour du texte reel (pied de barre laterale). #8b95a5 donne 5,76:1.
+QString Theme::texteSurLateraleEteint()   { return QStringLiteral("#8b95a5"); }
+QString Theme::avertissement()   { return QStringLiteral("#92400e"); }
+
+namespace
+{
+// Table unique des substitutions : c'est le seul endroit ou un jeton devient une
+// valeur. Ajouter un jeton = ajouter une ligne ici, et une dans jetons.h.
+QString substituer_jetons(QString modele)
+{
+    struct Substitution
+    {
+        const char *jeton;
+        QString valeur;
+    };
+
+    const Substitution table[] = {
+        // --- Espacement (grille de 4 px) ---
+        { "@espace-xs", Jetons::px(Jetons::Espace::xs) },
+        { "@espace-s", Jetons::px(Jetons::Espace::s) },
+        { "@espace-m", Jetons::px(Jetons::Espace::m) },
+        { "@espace-l", Jetons::px(Jetons::Espace::l) },
+        { "@espace-xl", Jetons::px(Jetons::Espace::xl) },
+        { "@espace-xxl", Jetons::px(Jetons::Espace::xxl) },
+        // --- Rayons ---
+        { "@rayon-bouton", Jetons::px(Jetons::Rayon::bouton) },
+        { "@rayon-champ", Jetons::px(Jetons::Rayon::champ) },
+        { "@rayon-carte", Jetons::px(Jetons::Rayon::carte) },
+        // --- Typographie ---
+        { "@typo-micro", Jetons::px(Jetons::Typo::micro) },
+        { "@typo-petit", Jetons::px(Jetons::Typo::petit) },
+        { "@typo-base", Jetons::px(Jetons::Typo::base) },
+        { "@typo-sous-titre", Jetons::px(Jetons::Typo::sous_titre) },
+        { "@typo-titre", Jetons::px(Jetons::Typo::titre) },
+        { "@typo-grand-titre", Jetons::px(Jetons::Typo::grand_titre) },
+        { "@graisse-normale", QString::number(Jetons::Typo::normale) },
+        { "@graisse-moyenne", QString::number(Jetons::Typo::moyen) },
+        { "@graisse-forte", QString::number(Jetons::Typo::fort) },
+        // --- Focus ---
+        { "@focus-anneau", Jetons::px(Jetons::Focus::anneau) },
+        // --- Couleurs (roles) ---
+        { "@fond-application", Theme::fondApplication() },
+        { "@fond-surface", Theme::fondSurface() },
+        { "@fond-laterale", Theme::fondLaterale() },
+        { "@fond-laterale-survol", Theme::fondLateraleSurvol() },
+        { "@texte-principal", Theme::textePrincipal() },
+        { "@texte-secondaire", Theme::texteSecondaire() },
+        { "@texte-sur-laterale", Theme::texteSurLaterale() },
+        { "@texte-laterale-faible", Theme::texteSurLateraleFaible() },
+        { "@texte-laterale-eteint", Theme::texteSurLateraleEteint() },
+        { "@accent", Theme::accent() },
+        { "@accent-survol", Theme::accentSurvol() },
+        { "@accent-clair", Theme::accentClair() },
+        { "@positif", Theme::positif() },
+        { "@negatif", Theme::negatif() },
+        { "@avertissement", Theme::avertissement() },
+        { "@bordure", Theme::bordure() },
+    };
+
+    // Piege mesure le 03/12/2026 : « @accent » est un prefixe de « @accent-clair ».
+    // En remplacant dans l'ordre du tableau, @accent-clair devenait « #4f46e5-clair »
+    // et Qt refusait la couleur (QCssParser::parseHexColor: Unknown color name).
+    // On remplace donc TOUJOURS le jeton le plus long d'abord.
+    QVector<Substitution> ordonnees;
+    const int nombre = int(sizeof(table) / sizeof(table[0]));
+    for (int i = 0; i < nombre; ++i)
+        ordonnees.append(table[i]);
+
+    std::sort(ordonnees.begin(), ordonnees.end(),
+              [](const Substitution &gauche, const Substitution &droite) {
+                  return qstrlen(gauche.jeton) > qstrlen(droite.jeton);
+              });
+
+    for (const Substitution &substitution : ordonnees)
+        modele.replace(QLatin1String(substitution.jeton), substitution.valeur);
+
+    return modele;
+}
+}
+
 QString Theme::feuille_de_style()
 {
-    return QStringLiteral(R"(
+    return substituer_jetons(QStringLiteral(R"(
 /* --- Base --------------------------------------------------------------- */
 QWidget {
-    color: #111827;
+    color: @texte-principal;
     font-family: "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
-    font-size: 14px;
+    font-size: @typo-base;
 }
 
-QMainWindow, QWidget#zoneCentrale, QWidget#PageComptes { background: #f4f6fb; }
+QMainWindow, QWidget#zoneCentrale, QWidget#PageComptes { background: @fond-application; }
 
 /* --- Barre laterale ----------------------------------------------------- */
-QFrame#barreLaterale { background: #151a23; border: none; }
+QFrame#barreLaterale { background: @fond-laterale; border: none; }
 
 QLabel#nomApplication {
-    color: #ffffff; font-size: 20px; font-weight: 700;
-    padding: 22px 20px 4px 20px;
+    color: @fond-surface; font-size: @typo-titre; font-weight: @graisse-forte;
+    padding: @espace-xl @espace-xl @espace-xs @espace-xl;
 }
 QLabel#sousTitreApplication {
-    color: #8b95a5; font-size: 11px; letter-spacing: 1px;
-    padding: 0 20px 18px 20px;
+    color: @texte-laterale-faible; font-size: @typo-micro; letter-spacing: 1px;
+    padding: 0 @espace-xl @espace-l @espace-xl;
 }
 
 QPushButton#boutonNavigation {
-    background: transparent; border: none; border-radius: 8px;
-    color: #b6bec9; text-align: left; padding: 11px 16px; margin: 2px 12px;
-    font-size: 14px;
+    background: transparent; border: none; border-radius: @rayon-bouton;
+    color: @texte-laterale-faible; text-align: left;
+    padding: @espace-s @espace-l; margin: 2px @espace-m;
+    font-size: @typo-base;
 }
-QPushButton#boutonNavigation:hover { background: #1f2632; color: #ffffff; }
+QPushButton#boutonNavigation:hover { background: @fond-laterale-survol; color: @fond-surface; }
 QPushButton#boutonNavigation:checked {
-    background: #4f46e5; color: #ffffff; font-weight: 600;
+    background: @accent; color: @fond-surface; font-weight: @graisse-moyenne;
 }
-QPushButton#boutonNavigation:disabled { color: #4b5563; }
+QPushButton#boutonNavigation:disabled { color: @texte-laterale-eteint; }
+/* Focus clavier visible aussi sur la barre laterale (critere 6). */
+QPushButton#boutonNavigation:focus {
+    border: @focus-anneau solid @accent-clair;
+}
 
-QLabel#piedLaterale { color: #6b7280; font-size: 11px; padding: 12px 20px 18px 20px; }
+QLabel#piedLaterale {
+    color: @texte-laterale-eteint; font-size: @typo-micro;
+    padding: @espace-m @espace-xl @espace-l @espace-xl;
+}
 
 /* --- En-tete de page ----------------------------------------------------- */
-QLabel#titrePage   { font-size: 24px; font-weight: 700; color: #111827; }
-QLabel#sousTitrePage { font-size: 13px; color: #6b7280; }
+QLabel#titrePage   { font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }
+QLabel#sousTitrePage { font-size: @typo-petit; color: @texte-secondaire; }
 
 /* --- Dialogues ---------------------------------------------------------- */
-QDialog { background: #f4f6fb; }
-QLabel { color: #111827; }
-QLabel#etiquetteErreur { color: #b91c1c; font-size: 13px; font-weight: 600; }
+QDialog { background: @fond-application; }
+QLabel { color: @texte-principal; }
+QLabel#etiquetteErreur { color: @negatif; font-size: @typo-petit; font-weight: @graisse-moyenne; }
+/* Erreur placee SOUS le champ concerne (C3, lot U-2) : discrete mais lisible. */
+QLabel#erreurChamp { color: @negatif; font-size: @typo-petit; padding-top: @espace-xs; }
+QLabel#aideChamp   { color: @texte-secondaire; font-size: @typo-petit; padding-top: @espace-xs; }
 
 /* --- Cartes ------------------------------------------------------------- */
 QFrame#carte {
-    background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
 }
 
+/* --- Etat vide (C6, lot U-4) -------------------------------------------- */
+QWidget#etatVide {
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
+}
+QLabel#titreEtatVide {
+    font-size: @typo-sous-titre; font-weight: @graisse-moyenne; color: @texte-principal;
+}
+QLabel#explicationEtatVide {
+    font-size: @typo-petit; color: @texte-secondaire;
+}
+
+/* --- Message d'action (C5, lot U-4) ------------------------------------- */
+QFrame#messageAction { border-radius: @rayon-bouton; border: 1px solid transparent; }
+QLabel#messageActionTexte { font-size: @typo-petit; }
+
 /* --- Page comptes ------------------------------------------------------- */
-/* La liste des comptes et les boutons a variante sont styles par
-   Theme::appliquer_variante() : une feuille posee sur QApplication n'est pas
-   reprise de facon fiable pour ces widgets (mesure : la liste restait blanche
-   et le bouton principal sans fond). Les couleurs restent definies ici. */
-QLabel#nomCompte    { font-size: 15px; font-weight: 600; color: #111827; }
-QLabel#soldeCompte  { font-size: 15px; font-weight: 700; }
-QLabel#soldeTotal   { font-size: 22px; font-weight: 700; color: #111827; }
-QLabel#etiquetteSecondaire { font-size: 12px; color: #6b7280; }
-QLabel#etiquetteListeVide  { font-size: 13px; color: #6b7280; }
+QLabel#nomCompte    { font-size: @typo-sous-titre; font-weight: @graisse-moyenne; color: @texte-principal; }
+QLabel#soldeCompte  { font-size: @typo-sous-titre; font-weight: @graisse-forte; }
+QLabel#soldeTotal   { font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }
+QLabel#etiquetteSecondaire { font-size: @typo-petit; color: @texte-secondaire; }
+QLabel#etiquetteListeVide  { font-size: @typo-petit; color: @texte-secondaire; }
 
 /* --- Boutons ------------------------------------------------------------ */
 QPushButton {
-    background: #ffffff; border: 1px solid #d1d5db; border-radius: 8px;
-    padding: 8px 16px; color: #111827;
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-bouton;
+    padding: @espace-s @espace-l; color: @texte-principal;
 }
-QPushButton:hover  { background: #f9fafb; border-color: #9ca3af; }
-QPushButton:pressed { background: #f3f4f6; }
-QPushButton:disabled { color: #9ca3af; border-color: #e5e7eb; background: #f9fafb; }
+QPushButton:hover   { background: @accent-clair; border-color: @accent; }
+QPushButton:pressed { background: @accent-clair; }
+QPushButton:disabled { color: @texte-secondaire; border-color: @bordure; background: @fond-application; }
+/* Anneau de focus : 2 px d'accent, sans changer la geometrie du bouton
+   (le rembourrage perd exactement l'epaisseur gagnee par la bordure). */
+QPushButton:focus {
+    border: @focus-anneau solid @accent;
+    padding: @espace-xs @espace-m;
+}
 
 /* --- Champs ------------------------------------------------------------- */
 QLineEdit, QSpinBox, QComboBox, QDateEdit {
-    background: #ffffff; border: 1px solid #d1d5db; border-radius: 8px;
-    padding: 8px 10px; selection-background-color: #4f46e5;
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-champ;
+    padding: @espace-s @espace-m; selection-background-color: @accent;
+    selection-color: @fond-surface;
 }
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QDateEdit:focus {
-    border: 1px solid #4f46e5;
+    border: @focus-anneau solid @accent;
+    padding: @espace-xs @espace-m;
 }
-QLabel#etiquetteErreur { color: #b91c1c; font-size: 13px; }
+QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QDateEdit:disabled {
+    background: @fond-application; color: @texte-secondaire;
+}
+
+/* --- Listes ------------------------------------------------------------- */
+QListWidget { outline: 0; }
+QListWidget:focus { border: @focus-anneau solid @accent; border-radius: @rayon-carte; }
 
 /* --- Barre d'etat ------------------------------------------------------- */
-QStatusBar { background: #ffffff; border-top: 1px solid #e5e7eb; color: #6b7280; }
+QStatusBar { background: @fond-surface; border-top: 1px solid @bordure; color: @texte-secondaire; }
 QStatusBar::item { border: none; }
-)");
+)"));
 }
 
 void Theme::appliquer_variante(QWidget *widget, const QString &variante)
@@ -103,47 +248,76 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
     QString feuille;
     if (variante == QLatin1String("boutonPrincipal")) {
         feuille = QStringLiteral(
-                      "QPushButton { background: %1; border: 1px solid %1; border-radius: 8px;"
-                      " color: #ffffff; font-weight: 600; padding: 8px 16px; }"
-                      "QPushButton:hover { background: #4338ca; border-color: #4338ca; }"
-                      "QPushButton:disabled { background: #c7d2fe; border-color: #c7d2fe;"
-                      " color: #ffffff; }")
-                      .arg(accent());
+                      "QPushButton { background: @accent; border: 1px solid @accent;"
+                      " border-radius: @rayon-bouton; color: @fond-surface;"
+                      " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
+                      "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
+                      "QPushButton:pressed { background: @accent-survol; }"
+                      "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
+                      "QPushButton:disabled { background: @accent-clair; border-color: @accent-clair;"
+                      " color: @fond-surface; }");
     } else if (variante == QLatin1String("boutonDanger")) {
         feuille = QStringLiteral(
-                      "QPushButton { background: %1; border: 1px solid %1; border-radius: 8px;"
-                      " color: #ffffff; font-weight: 600; padding: 8px 16px; }"
-                      "QPushButton:hover { background: #991b1b; border-color: #991b1b; }"
-                      "QPushButton:disabled { background: #fecaca; border-color: #fecaca;"
-                      " color: #ffffff; }")
-                      .arg(negatif());
+                      "QPushButton { background: @negatif; border: 1px solid @negatif;"
+                      " border-radius: @rayon-bouton; color: @fond-surface;"
+                      " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
+                      "QPushButton:hover { background: @negatif; border-color: @texte-principal; }"
+                      "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
+                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+                      " color: @texte-secondaire; }");
+    } else if (variante == QLatin1String("boutonSecondaire")) {
+        feuille = QStringLiteral(
+                      "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
+                      " border-radius: @rayon-bouton; color: @texte-principal;"
+                      " padding: @espace-s @espace-l; }"
+                      "QPushButton:hover { background: @accent-clair; border-color: @accent; }"
+                      "QPushButton:focus { border: @focus-anneau solid @accent; }"
+                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+                      " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("soldeTotal")) {
         feuille = QStringLiteral(
-                      "QLabel { background: %1; border: 1px solid %2; border-radius: 10px;"
-                      " padding: 14px 18px; font-size: 20px; font-weight: 700; color: %3; }")
-                      .arg(fondSurface(), bordure(), textePrincipal());
+                      "QLabel { background: @fond-surface; border: 1px solid @bordure;"
+                      " border-radius: @rayon-carte; padding: @espace-l @espace-xl;"
+                      " font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }");
     } else if (variante == QLatin1String("listeCartes")) {
         // Chaque compte est une carte : fond blanc, bord discret, coins arrondis,
         // survol et selection discrets. La liste elle-meme laisse voir la page.
         feuille = QStringLiteral(
                       "QListWidget { background: transparent; border: none; outline: 0;"
                       " padding: 2px 0; }"
-                      "QListWidget::item { background: %1; border: 1px solid %2;"
-                      " border-radius: 10px; margin: 3px 2px; }"
-                      "QListWidget::item:hover { border: 1px solid #c7d2fe; }"
-                      "QListWidget::item:selected { background: #eef2ff; border: 1px solid %3; }")
-                      .arg(fondSurface(), bordure(), accent());
+                      "QListWidget:focus { border: @focus-anneau solid @accent;"
+                      " border-radius: @rayon-carte; padding: 2px 0; }"
+                      "QListWidget::item { background: @fond-surface; border: 1px solid @bordure;"
+                      " border-radius: @rayon-carte; margin: 3px 2px; }"
+                      "QListWidget::item:hover { border: 1px solid @accent; }"
+                      "QListWidget::item:selected { background: @accent-clair;"
+                      " border: 1px solid @accent; }");
     } else if (variante == QLatin1String("soldePositif")) {
-        feuille = QStringLiteral("QLabel { color: %1; font-size: 15px; font-weight: 700; }")
-                      .arg(positif());
+        feuille = QStringLiteral("QLabel { color: @positif; font-size: @typo-sous-titre;"
+                                 " font-weight: @graisse-forte; }");
     } else if (variante == QLatin1String("soldeNegatif")) {
-        feuille = QStringLiteral("QLabel { color: %1; font-size: 15px; font-weight: 700; }")
-                      .arg(negatif());
+        feuille = QStringLiteral("QLabel { color: @negatif; font-size: @typo-sous-titre;"
+                                 " font-weight: @graisse-forte; }");
     } else if (variante == QLatin1String("etiquetteSecondaire")) {
-        feuille = QStringLiteral("QLabel { color: %1; font-size: 12px; }").arg(texteSecondaire());
+        feuille = QStringLiteral("QLabel { color: @texte-secondaire; font-size: @typo-petit; }");
     } else if (variante == QLatin1String("etiquetteErreur")) {
-        feuille = QStringLiteral("QLabel { color: %1; font-size: 13px; }").arg(negatif());
+        feuille = QStringLiteral("QLabel { color: @negatif; font-size: @typo-petit; }");
+    } else if (variante == QLatin1String("messageSucces")) {
+        feuille = QStringLiteral(
+            "QFrame#messageAction { background: @accent-clair; border: 1px solid @accent;"
+            " border-radius: @rayon-bouton; }"
+            "QFrame#messageAction QLabel { color: @texte-principal; font-size: @typo-petit; }");
+    } else if (variante == QLatin1String("messageAvertissement")) {
+        feuille = QStringLiteral(
+            "QFrame#messageAction { background: @fond-surface; border: 1px solid @avertissement;"
+            " border-radius: @rayon-bouton; }"
+            "QFrame#messageAction QLabel { color: @avertissement; font-size: @typo-petit; }");
+    } else if (variante == QLatin1String("messageErreur")) {
+        feuille = QStringLiteral(
+            "QFrame#messageAction { background: @fond-surface; border: 1px solid @negatif;"
+            " border-radius: @rayon-bouton; }"
+            "QFrame#messageAction QLabel { color: @negatif; font-size: @typo-petit; }");
     }
 
-    widget->setStyleSheet(feuille);
+    widget->setStyleSheet(substituer_jetons(feuille));
 }

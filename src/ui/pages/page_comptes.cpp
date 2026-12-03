@@ -10,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QSet>
 #include <QPushButton>
 
 #include "core/donnees/depot_transaction.h"
@@ -17,6 +18,10 @@
 #include "core/services/service_compte.h"
 #include "ui/dialogues/dialogue_compte.h"
 #include "ui/dialogues/dialogue_suppression_compte.h"
+#include "ui/composants.h"
+#include "ui/icones.h"
+#include "ui/jetons.h"
+#include "ui/retours.h"
 #include "ui/theme.h"
 
 namespace
@@ -58,10 +63,45 @@ PageComptes::PageComptes(ServiceCompte *service, DepotTransaction *transactions,
     // plutot que de le dupliquer a l'ecran.
     m_ui->etiquette_titre->setVisible(false);
 
-    Theme::appliquer_variante(m_ui->bouton_ajouter, QStringLiteral("boutonPrincipal"));
+    // C2 : les cinq boutons passent par le composant unique. Plus aucun ecran ne
+    // compose son bouton a la main (lot U-2).
+    Composants::habiller_bouton(m_ui->bouton_ajouter, Composants::Variante::Principal,
+                                Icones::Nom::Ajouter);
+    Composants::habiller_bouton(m_ui->bouton_modifier, Composants::Variante::Secondaire,
+                                Icones::Nom::Modifier);
+    Composants::habiller_bouton(m_ui->bouton_supprimer, Composants::Variante::Danger,
+                                Icones::Nom::Supprimer);
+    Composants::habiller_bouton(m_ui->bouton_monter, Composants::Variante::Secondaire,
+                                Icones::Nom::Monter);
+    Composants::habiller_bouton(m_ui->bouton_descendre, Composants::Variante::Secondaire,
+                                Icones::Nom::Descendre);
     Theme::appliquer_variante(m_ui->etiquette_solde_total, QStringLiteral("soldeTotal"));
 
+    // C6 : l'etat vide est un frere de la liste, pas un element de la liste. Place
+    // DANS la liste, son texte se brisait en colonne etroite et sa hauteur etait
+    // imposee par QListWidget (mesure du 03/12) : il n'y a plus de liste du tout
+    // quand il n'y a rien a lister.
+    m_etat_vide = new EtatVide(
+        tr("Aucun compte pour l'instant"),
+        tr("Créez votre premier compte pour commencer à suivre vos soldes. Il apparaîtra ici, "
+           "avec son solde calculé à partir de vos transactions."),
+        tr("Créer un compte"),
+        Icones::Nom::Comptes,
+        this);
+    connect(m_etat_vide, &EtatVide::action_demandee, this, &PageComptes::ajouter);
+    // Ordre de lecture impose : actions, puis contenu (liste OU invitation), puis total.
+    const int rang_total = m_ui->disposition_principale->indexOf(m_ui->etiquette_solde_total);
+    m_ui->disposition_principale->insertWidget(rang_total, m_etat_vide);
+
+    // C5 : la bande de confirmation, en bas de page, creee une seule fois.
+    m_message = new MessageAction(this);
+    m_ui->disposition_principale->addWidget(m_message);
+
     rafraichir();
+
+    // Le clavier commence sur la liste : c'est la que se fait la selection, donc
+    // le point de depart de toutes les actions (critere 6).
+    m_ui->liste_comptes->setFocus();
 }
 
 PageComptes::~PageComptes()
@@ -120,20 +160,11 @@ void PageComptes::rafraichir()
     // boutons et casserait la mise en page) et on y place une carte d'invitation. Le libelle
     // prevu par la maquette pour cela reste donc cache : il faisait doublon avec cette carte.
     m_ui->etiquette_liste_vide->setVisible(false);
-    if (comptes.isEmpty())
-    {
-        auto *invitation = new QLabel(
-            QStringLiteral("Aucun compte pour l'instant.\n"
-                           "Utilisez « + Ajouter » pour créer votre premier compte."));
-        invitation->setObjectName(QStringLiteral("etiquetteListeVide"));
-        invitation->setAlignment(Qt::AlignCenter);
-        invitation->setWordWrap(true);
-
-        auto *element = new QListWidgetItem(m_ui->liste_comptes);
-        element->setFlags(Qt::NoItemFlags);  // carte d'information : ni selectionnable ni cliquable
-        element->setSizeHint(QSize(0, 132));
-        m_ui->liste_comptes->setItemWidget(element, invitation);
-    }
+    // C6 : soit la liste, soit l'invitation — jamais les deux, jamais l'une dans l'autre.
+    const bool vide = comptes.isEmpty();
+    m_ui->liste_comptes->setVisible(!vide);
+    if (m_etat_vide != nullptr)
+        m_etat_vide->setVisible(vide);
 
     m_ui->etiquette_solde_total->setText(
         QStringLiteral("Solde total : %1").arg(formater_montant(total)));
@@ -167,9 +198,29 @@ void PageComptes::mettre_a_jour_boutons()
 
 void PageComptes::ajouter()
 {
+    // On retient les identifiants presents avant, pour pouvoir nommer le compte
+    // cree dans le message de confirmation (C5).
+    QSet<int> avant;
+    const QList<Compte> comptes_avant = m_service->lister();
+    for (const Compte &compte : comptes_avant)
+        avant.insert(compte.id);
+
     DialogueCompte dialogue(m_service, Compte(), this);
-    if (dialogue.exec() == QDialog::Accepted)
-        rafraichir();
+    if (dialogue.exec() != QDialog::Accepted)
+        return;
+
+    rafraichir();
+    if (m_message == nullptr)
+        return;
+
+    const QList<Compte> comptes_apres = m_service->lister();
+    for (const Compte &compte : comptes_apres) {
+        if (!avant.contains(compte.id)) {
+            m_message->afficher(tr("Compte « %1 » créé.").arg(compte.nom));
+            return;
+        }
+    }
+    m_message->afficher(tr("Compte créé."));
 }
 
 void PageComptes::modifier()
@@ -179,8 +230,12 @@ void PageComptes::modifier()
         return;
 
     DialogueCompte dialogue(m_service, compte, this);
-    if (dialogue.exec() == QDialog::Accepted)
-        rafraichir();
+    if (dialogue.exec() != QDialog::Accepted)
+        return;
+
+    rafraichir();
+    if (m_message != nullptr)
+        m_message->afficher(tr("Compte « %1 » enregistré.").arg(compte.nom));
 }
 
 void PageComptes::supprimer()
@@ -190,20 +245,32 @@ void PageComptes::supprimer()
         return;
 
     DialogueSuppressionCompte dialogue(m_service, m_transactions, compte, this);
-    if (dialogue.exec() == QDialog::Accepted)
-        rafraichir();
+    if (dialogue.exec() != QDialog::Accepted)
+        return;
+
+    rafraichir();
+    if (m_message != nullptr)
+        m_message->afficher(tr("Compte « %1 » supprimé.").arg(compte.nom));
 }
 
 void PageComptes::monter()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id != 0)
-        m_service->deplacer(compte.id, haut);
+    if (compte.id == 0)
+        return;
+
+    m_service->deplacer(compte.id, haut);
+    if (m_message != nullptr)
+        m_message->afficher(tr("« %1 » est monté d'un rang.").arg(compte.nom));
 }
 
 void PageComptes::descendre()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id != 0)
-        m_service->deplacer(compte.id, bas);
+    if (compte.id == 0)
+        return;
+
+    m_service->deplacer(compte.id, bas);
+    if (m_message != nullptr)
+        m_message->afficher(tr("« %1 » est descendu d'un rang.").arg(compte.nom));
 }

@@ -1,6 +1,15 @@
 # Liste des fichiers de l'interface graphique (couche "ui").
 # Chaque module ajoute ici ses pages et ses dialogues.
 
+# --- Socle visuel (M8-U) : jetons, composants, icones, retours ---
+HEADERS += $$PWD/jetons.h
+HEADERS += $$PWD/icones.h
+SOURCES += $$PWD/icones.cpp
+HEADERS += $$PWD/composants.h
+SOURCES += $$PWD/composants.cpp
+HEADERS += $$PWD/retours.h
+SOURCES += $$PWD/retours.cpp
+
 # --- Assemblage (M8) : la fenetre et le theme ---
 HEADERS += $$PWD/theme.h
 SOURCES += $$PWD/theme.cpp

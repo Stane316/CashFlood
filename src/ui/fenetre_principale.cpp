@@ -20,6 +20,9 @@
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/services/service_compte.h"
+#include "ui/composants.h"
+#include "ui/icones.h"
+#include "ui/jetons.h"
 #include "ui/pages/page_comptes.h"
 #include "ui/theme.h"
 
@@ -118,17 +121,24 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
     // encore branche ouvre une page qui dit ce qui arrive et quand. Une entree grisee laissait
     // croire que l'application n'avait qu'un seul ecran (constat de Stane, 02/12/2026) ; une
     // page d'explication est plus utile et tout aussi honnete.
-    struct Entree { const char *texte; int page; bool branchee; };
+    struct Entree
+    {
+        const char *texte;
+        int page;
+        bool branchee;
+        Icones::Nom icone;
+    };
     const Entree entrees[] = {
-        { "Comptes", 0, true },
-        { "Transactions", 1, false },
-        { "Budgets", 2, false },
-        { "Catégories", 3, false },
-        { "Réglages", 4, false },
+        { "Comptes", 0, true, Icones::Nom::Comptes },
+        { "Transactions", 1, false, Icones::Nom::Transactions },
+        { "Budgets", 2, false, Icones::Nom::Budgets },
+        { "Catégories", 3, false, Icones::Nom::Categories },
+        { "Réglages", 4, false, Icones::Nom::Reglages },
     };
 
     for (const Entree &entree : entrees) {
-        QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte), entree.page);
+        QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte),
+                                                 entree.page, entree.icone);
         if (!entree.branchee)
             bouton->setToolTip(tr("Module à venir : cliquez pour voir ce qui est prévu."));
         disposition->addWidget(bouton);
@@ -143,12 +153,12 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
     return laterale;
 }
 
-QPushButton *FenetrePrincipale::ajouter_navigation(QWidget *parent, const QString &texte, int page)
+QPushButton *FenetrePrincipale::ajouter_navigation(QWidget *parent, const QString &texte,
+                                                     int page, Icones::Nom icone)
 {
-    auto *bouton = new QPushButton(texte, parent);
-    bouton->setObjectName(QStringLiteral("boutonNavigation"));
-    bouton->setCheckable(true);
-    bouton->setCursor(Qt::PointingHandCursor);
+    // C2 bis : un bouton de navigation vient du composant commun (icone de la
+    // famille U-3, focus clavier, etat coche gere par la feuille du theme).
+    QPushButton *bouton = Composants::bouton_navigation(texte, icone, parent);
     connect(bouton, &QPushButton::clicked, this, [this, page]() { afficher_page(page); });
     m_boutons_navigation.append(bouton);
     return bouton;
@@ -158,14 +168,16 @@ QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre, const 
 {
     auto *page = new QWidget;
     auto *disposition = new QVBoxLayout(page);
-    disposition->setContentsMargins(40, 40, 40, 40);
-    disposition->setSpacing(12);
+    disposition->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::xxl,
+                                    Jetons::Espace::xxl, Jetons::Espace::xxl);
+    disposition->setSpacing(Jetons::Espace::m);
 
     auto *carte = new QFrame;
     carte->setObjectName(QStringLiteral("carte"));
     auto *interieur = new QVBoxLayout(carte);
-    interieur->setContentsMargins(32, 32, 32, 32);
-    interieur->setSpacing(10);
+    interieur->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::xxl,
+                                  Jetons::Espace::xxl, Jetons::Espace::xxl);
+    interieur->setSpacing(Jetons::Espace::s);
 
     auto *titre_label = new QLabel(titre);
     titre_label->setObjectName(QStringLiteral("titrePage"));
@@ -195,8 +207,10 @@ void FenetrePrincipale::construire_interface()
     // Colonne de droite : en-tete fixe + pages interchangeables.
     auto *colonne = new QWidget;
     auto *colonne_disposition = new QVBoxLayout(colonne);
-    colonne_disposition->setContentsMargins(32, 26, 32, 24);
-    colonne_disposition->setSpacing(18);
+    // Grille de 4 px (jeton) : plus aucune marge inventee dans l'ecran.
+    colonne_disposition->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::xl,
+                                            Jetons::Espace::xxl, Jetons::Espace::xl);
+    colonne_disposition->setSpacing(Jetons::Espace::l);
 
     m_titre_page = new QLabel(tr("Mes comptes"));
     m_titre_page->setObjectName(QStringLiteral("titrePage"));

@@ -6,10 +6,14 @@
 #include "dialogue_compte.h"
 #include "ui_dialogue_compte.h"
 
+#include <QFormLayout>
+#include <QVBoxLayout>
+#include <QLabel>
 #include <QPushButton>
 
 #include "core/formatage_montant.h"
 #include "core/services/service_compte.h"
+#include "ui/composants.h"
 #include "ui/theme.h"
 
 DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, QWidget *parent)
@@ -26,9 +30,42 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     const bool creation = m_existant.id == 0;
     setWindowTitle(creation ? tr("Nouveau compte") : tr("Modifier le compte"));
     m_ui->bouton_valider->setText(creation ? tr("Créer") : tr("Enregistrer"));
-    Theme::appliquer_variante(m_ui->bouton_valider, QStringLiteral("boutonPrincipal"));
+    Composants::habiller_bouton(m_ui->bouton_valider, Composants::Variante::Principal);
+    Composants::habiller_bouton(m_ui->bouton_annuler, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     m_ui->etiquette_erreur->clear();
+
+    // C3 : deux messages d'erreur, places SOUS leur champ. L'etiquette globale de la
+    // maquette reste en place mais ne sert plus (on ne dit plus « erreur » sans dire ou).
+    m_ui->etiquette_erreur->setVisible(false);
+    m_erreur_nom = new QLabel(this);
+    m_erreur_nom->setObjectName(QStringLiteral("erreurChamp"));
+    m_erreur_nom->setWordWrap(true);
+    m_erreur_nom->setVisible(false);
+    m_erreur_solde = new QLabel(this);
+    m_erreur_solde->setObjectName(QStringLiteral("erreurChamp"));
+    m_erreur_solde->setWordWrap(true);
+    m_erreur_solde->setVisible(false);
+    // Chaque champ est enveloppe avec SON message : le message occupe exactement la
+    // place necessaire, sous la valeur, et disparait sans laisser de trou. Une ligne
+    // de formulaire vide laissait un blanc de 30 px (constate a la capture du 03/12).
+    auto *conteneur_nom = new QWidget(this);
+    auto *disposition_nom = new QVBoxLayout(conteneur_nom);
+    disposition_nom->setContentsMargins(0, 0, 0, 0);
+    disposition_nom->setSpacing(0);
+    m_ui->disposition_champs->removeWidget(m_ui->champ_nom);
+    disposition_nom->addWidget(m_ui->champ_nom);
+    disposition_nom->addWidget(m_erreur_nom);
+    m_ui->disposition_champs->setWidget(0, QFormLayout::FieldRole, conteneur_nom);
+
+    auto *conteneur_solde = new QWidget(this);
+    auto *disposition_solde = new QVBoxLayout(conteneur_solde);
+    disposition_solde->setContentsMargins(0, 0, 0, 0);
+    disposition_solde->setSpacing(0);
+    m_ui->disposition_champs->removeWidget(m_ui->champ_solde_initial);
+    disposition_solde->addWidget(m_ui->champ_solde_initial);
+    disposition_solde->addWidget(m_erreur_solde);
+    m_ui->disposition_champs->setWidget(1, QFormLayout::FieldRole, conteneur_solde);
 
     if (!creation) {
         m_ui->champ_nom->setText(m_existant.nom);
@@ -53,12 +90,36 @@ DialogueCompte::~DialogueCompte()
     delete m_ui;
 }
 
+void DialogueCompte::effacer_erreurs()
+{
+    if (m_erreur_nom != nullptr) {
+        m_erreur_nom->clear();
+        m_erreur_nom->setVisible(false);
+    }
+    if (m_erreur_solde != nullptr) {
+        m_erreur_solde->clear();
+        m_erreur_solde->setVisible(false);
+    }
+}
+
+void DialogueCompte::montrer_erreur(QLabel *etiquette, const QString &message)
+{
+    if (etiquette == nullptr)
+        return;
+
+    etiquette->setText(message);
+    etiquette->setVisible(true);
+}
+
 void DialogueCompte::valider()
 {
+    effacer_erreurs();
+
     bool lisible = false;
     const qint64 solde = lire_montant(m_ui->champ_solde_initial->text(), &lisible);
     if (!lisible) {
-        m_ui->etiquette_erreur->setText(tr("Le solde initial doit être un montant valide."));
+        // Le message est sous LE champ fautif, pas sous le formulaire (C3).
+        montrer_erreur(m_erreur_solde, tr("Le solde initial doit être un montant valide."));
         m_ui->champ_solde_initial->setFocus();
         m_ui->champ_solde_initial->selectAll();
         return;
@@ -76,7 +137,9 @@ void DialogueCompte::valider()
 
     if (!resultat.est_succes()) {
         // Le message vient du service : l'interface ne reecrit aucune regle metier.
-        m_ui->etiquette_erreur->setText(resultat.message());
+        // Toutes les regles de RM-C1 a RM-C3 portent sur le NOM (obligatoire, 50
+        // caracteres, pas de doublon) : le message va donc sous le champ du nom.
+        montrer_erreur(m_erreur_nom, resultat.message());
         m_ui->champ_nom->setFocus();
         m_ui->champ_nom->selectAll();
         return;
