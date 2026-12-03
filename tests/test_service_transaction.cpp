@@ -285,6 +285,55 @@ private slots:
         QVERIFY(!m_service->supprimer(999).est_succes());
         QCOMPARE(espion.count(), 0);
     }
+    // ---- Durcissement demande par la revue du 03/12 ----
+
+    void l_ordre_des_controles_commence_par_le_montant()
+    {
+        Transaction transaction = transaction_valide();
+        transaction.montant = 0;
+        transaction.date_operation = QDate();            // date invalide en plus du montant
+
+        const Resultat resultat = m_service->ajouter(transaction);
+        QVERIFY(!resultat.est_succes());
+        QCOMPARE(resultat.message(), QStringLiteral("Le montant doit être strictement positif."));
+        QCOMPARE(nombre_transactions(), 0);
+    }
+
+    void l_ordre_des_controles_va_du_compte_a_la_categorie()
+    {
+        Transaction transaction = transaction_valide();
+        transaction.compte_id = 999;
+        transaction.categorie_id = 999;
+
+        const Resultat resultat = m_service->ajouter(transaction);
+        QVERIFY(!resultat.est_succes());
+        QCOMPARE(resultat.message(), QStringLiteral("Choisissez un compte existant."));
+        QCOMPARE(nombre_transactions(), 0);
+    }
+
+    void modifier_refuse_un_montant_invalide_sans_toucher_la_base()
+    {
+        const Resultat creation = m_service->ajouter(transaction_valide());
+        QVERIFY(creation.est_succes());
+        const int id = int(creation.id_cree());
+
+        Transaction transaction = m_depotTransaction->trouver(id);
+        transaction.montant = 0;
+        QVERIFY(!m_service->modifier(transaction).est_succes());
+        QCOMPARE(m_depotTransaction->trouver(id).montant, qint64(1500));
+    }
+
+    void modifier_refuse_un_compte_inexistant_sans_toucher_la_base()
+    {
+        const Resultat creation = m_service->ajouter(transaction_valide());
+        QVERIFY(creation.est_succes());
+        const int id = int(creation.id_cree());
+
+        Transaction transaction = m_depotTransaction->trouver(id);
+        transaction.compte_id = 999;
+        QVERIFY(!m_service->modifier(transaction).est_succes());
+        QCOMPARE(m_depotTransaction->trouver(id).compte_id, m_compte_id);
+    }
 };
 
 DECLARER_TEST(TestServiceTransaction)
