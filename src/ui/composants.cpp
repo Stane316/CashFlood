@@ -5,7 +5,10 @@
 // ----------------------------------------------------------------------------
 #include "composants.h"
 
+#include <QHeaderView>
 #include <QPushButton>
+#include <QTableWidget>
+#include <QTableWidgetItem>
 
 #include "ui/jetons.h"
 #include "ui/theme.h"
@@ -64,4 +67,45 @@ QPushButton *Composants::bouton_navigation(const QString &texte, Icones::Nom ico
                                        QColor(Theme::texteSurFondPlein())));
     bouton->setIconSize(QSize(Jetons::Icone::grande, Jetons::Icone::grande));
     return bouton;
+}
+
+QTableWidget *Composants::tableau(const QStringList &entetes, QWidget *parent)
+{
+    auto *tableau = new QTableWidget(0, entetes.size(), parent);
+    tableau->setHorizontalHeaderLabels(entetes);
+
+    // Le tableau du produit : pas de grille, une ligne sur deux teintee, selection par
+    // ligne entiere, aucune case modifiable a la main.
+    tableau->setShowGrid(false);
+    tableau->setAlternatingRowColors(true);
+    tableau->setSelectionBehavior(QAbstractItemView::SelectRows);
+    tableau->setSelectionMode(QAbstractItemView::SingleSelection);
+    tableau->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tableau->setWordWrap(false);
+    tableau->verticalHeader()->setVisible(false);
+    tableau->verticalHeader()->setDefaultSectionSize(Jetons::Espace::xxl + Jetons::Espace::l); // 48 px
+    tableau->horizontalHeader()->setHighlightSections(false);
+    tableau->horizontalHeader()->setSectionsClickable(false);
+    tableau->setFrameShape(QFrame::NoFrame);
+    tableau->setFocusPolicy(Qt::StrongFocus);
+    return tableau;
+}
+
+QTableWidgetItem *Composants::cellule(const QString &texte, Qt::Alignment alignement)
+{
+    auto *element = new QTableWidgetItem(texte);
+    element->setTextAlignment(alignement);
+    element->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+    return element;
+}
+
+QTableWidgetItem *Composants::cellule_montant(const QString &texte, bool negatif)
+{
+    auto *element = cellule(texte, Qt::AlignRight | Qt::AlignVCenter);
+    // La couleur vient du theme, jamais d'une valeur ecrite ici (critere 1 de M8-U).
+    element->setForeground(QColor(negatif ? Theme::negatif() : Theme::positif()));
+    QFont police = element->font();
+    police.setWeight(QFont::DemiBold);
+    element->setFont(police);
+    return element;
 }
