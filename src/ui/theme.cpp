@@ -234,23 +234,25 @@ QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QDateEdit:disabled {
     background: @fond-application; color: @texte-secondaire;
 }
 
-/* --- Tableau (C8, lot L1 / M4-U2) --------------------------------------- */
-QTableWidget {
+/* --- Tableau (C8 lot L1, C9 lot L3) --------------------------------------
+   Les regles visent QTableView, donc aussi QTableWidget (qui en herite) : un seul
+   style pour les deux composants, c'est ce qui garantit qu'ils ne divergent pas. */
+QTableView {
     background: @fond-surface; border: 1px solid @bordure;
     border-radius: @rayon-carte; outline: 0;
     alternate-background-color: @fond-application;
     selection-background-color: @selection;
     selection-color: @texte-principal;
 }
-QTableWidget::item { padding: @espace-s @espace-m; border: none; }
-QTableWidget::item:selected { background: @selection; color: @texte-principal; }
+QTableView::item { padding: @espace-s @espace-m; border: none; }
+QTableView::item:selected { background: @selection; color: @texte-principal; }
 QHeaderView::section {
     background: @fond-application; color: @texte-secondaire;
     font-size: @typo-petit; font-weight: @graisse-moyenne;
     padding: @espace-s @espace-m; border: none;
     border-bottom: 1px solid @bordure;
 }
-QTableWidget:focus { border: @focus-anneau solid @accent; }
+QTableView:focus { border: @focus-anneau solid @accent; }
 
 /* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
    variante soldePositif / soldeNegatif, appliquee par le code). */

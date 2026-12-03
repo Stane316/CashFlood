@@ -19,6 +19,7 @@
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
+#include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
@@ -58,6 +59,9 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_depot_categories = new DepotCategorie(&m_gestionnaire);
         m_service_comptes = new ServiceCompte(m_depot_comptes, m_depot_transactions, &m_gestionnaire);
         // M4-S : le service des operations, construit comme les autres (injection, RT-13).
+        // M3-S : les categories, pour que renommer une categorie change son nom dans la
+        // liste des operations (troisieme signal de la fiche M4, etape U6).
+        m_service_categories = new ServiceCategorie(m_depot_categories);
         m_service_transactions = new ServiceTransaction(m_depot_transactions, m_depot_comptes,
                                                         m_depot_categories);
     }
@@ -83,7 +87,8 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
         // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
         m_page_transactions = new PageTransactions(m_service_transactions, m_service_comptes,
-                                                   m_depot_comptes, m_depot_categories);
+                                                   m_service_categories, m_depot_comptes,
+                                                   m_depot_categories);
 
         // Un ajout, une modification ou une suppression d'operation change le SOLDE du
         // compte (solde initial + revenus - depenses). La page des comptes doit donc se
@@ -106,6 +111,7 @@ FenetrePrincipale::~FenetrePrincipale()
     // Ordre impose : les services tiennent des pointeurs vers les depots, qui tiennent un
     // pointeur vers le gestionnaire. On les detruit donc avant lui.
     delete m_service_transactions;
+    delete m_service_categories;
     delete m_service_comptes;
     delete m_depot_categories;
     delete m_depot_transactions;

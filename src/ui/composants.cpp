@@ -8,6 +8,7 @@
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QTableView>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
@@ -141,4 +142,26 @@ void Composants::informer(QWidget *parent, const QString &titre, const QString &
     habiller_bouton(compris, Variante::Principal);
     boite.setDefaultButton(compris);
     boite.exec();
+}
+
+QTableView *Composants::vue_tableau(QWidget *parent)
+{
+    auto *vue = new QTableView(parent);
+    vue->setShowGrid(false);
+    vue->setAlternatingRowColors(true);
+    vue->setSelectionBehavior(QAbstractItemView::SelectRows);
+    vue->setSelectionMode(QAbstractItemView::SingleSelection);
+    vue->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    vue->setWordWrap(false);
+    vue->verticalHeader()->setVisible(false);
+    vue->verticalHeader()->setDefaultSectionSize(Jetons::Espace::xxl + Jetons::Espace::l); // 48 px
+    vue->horizontalHeader()->setHighlightSections(false);
+    // Les en-tetes sont cliquables : c'est le tri de la fiche M4 (R7).
+    vue->horizontalHeader()->setSectionsClickable(true);
+    vue->horizontalHeader()->setSortIndicatorShown(true);
+    vue->setFrameShape(QFrame::NoFrame);
+    vue->setFocusPolicy(Qt::StrongFocus);
+    // Tri par la valeur (Qt::UserRole) : c'est le proxy qui la declare, la vue s'y range.
+    vue->setSortingEnabled(false);
+    return vue;
 }
