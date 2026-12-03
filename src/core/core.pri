@@ -35,6 +35,10 @@ SOURCES += $$PWD/modele/filtre_transactions.cpp
 SOURCES += $$PWD/modele/periode_budgetaire.cpp
 SOURCES += $$PWD/modele/progression_budget.cpp
 
+# --- M6-T1 : outil partage de la recherche par texte (EX-R1, PQ-1) --------
+HEADERS += $$PWD/texte_recherche.h
+SOURCES += $$PWD/texte_recherche.cpp
+
 # --- M2-U0 : outil partage, mise en forme des montants (RT-02, E4) ----------
 HEADERS += $$PWD/formatage_montant.h
 SOURCES += $$PWD/formatage_montant.cpp
