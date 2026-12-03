@@ -209,6 +209,7 @@ void PageTransactions::rafraichir()
 {
     if (m_service == nullptr) {
         m_modele->definir_transactions(QList<Transaction>());
+        m_total_base = 0;
         mise_a_jour_resume();
         mise_a_jour_etat_vide();
         return;
@@ -224,6 +225,14 @@ void PageTransactions::rafraichir()
     // LE point de l'etape U6 : le filtre courant est conserve et repasse a chaque
     // rechargement. Un ajout ne fait donc pas disparaitre les filtres (EX-R4).
     m_modele->definir_transactions(m_service->rechercher(m_filtre_courant));
+
+    // Le « sur N » du resume. Sans filtre, le modele porte toute la base : inutile de la
+    // relire. Avec un filtre, le modele ne porte QUE les lignes retenues : la page doit
+    // donc demander le total, une fois par rechargement (mesure : voir RAPPORT_VALIDATION).
+    if (m_filtre_courant.est_vide())
+        m_total_base = m_modele->rowCount();
+    else
+        m_total_base = m_service->rechercher(FiltreTransactions()).size();
 
     mise_a_jour_resume();
     mise_a_jour_etat_vide();
@@ -242,18 +251,29 @@ void PageTransactions::rafraichir()
 
 void PageTransactions::appliquer_filtres()
 {
-    // Le texte ne demande pas de requete : le proxy le traite. Les criteres structures,
-    // eux, descendent jusqu'au SQL par le service. On recharge donc dans tous les cas :
-    // c'est simple, et une requete SQLite locale ne se sent pas.
-    m_proxy->definir_texte(m_barre_filtres->texte());
-    m_filtre_courant = m_barre_filtres->filtre();
+    if (m_barre_filtres == nullptr)
+        return;
 
-    if (m_service != nullptr)
-        m_modele->definir_transactions(m_service->rechercher(m_filtre_courant));
+    // Le TEXTE cherche fait partie du filtre depuis M6-T1/S1 : c'est le service qui
+    // l'applique, en C++, sans casse ni accents, et lui seul. Le proxy ne filtre plus
+    // rien (le defaut M6-3 — deux recherches qui divergent — est solde ici).
+    const FiltreTransactions filtre = m_barre_filtres->filtre();
 
-    mise_a_jour_resume();
-    mise_a_jour_etat_vide();
-    mise_a_jour_boutons();
+    // RM-R1 : la coherence du filtre est jugee par le SERVICE, pas recopiee dans la page.
+    // Un filtre refuse laisse le tableau tel quel et son message s'affiche sous la barre.
+    if (m_service != nullptr) {
+        const Resultat validation = m_service->valider_filtre(filtre);
+        if (!validation.est_succes()) {
+            m_barre_filtres->afficher_erreur(validation.message());
+            return;
+        }
+        m_barre_filtres->afficher_erreur(QString());
+    }
+
+    m_filtre_courant = filtre;
+    // rafraichir() relit avec m_filtre_courant, remet le resume et les etats vides a jour,
+    // et garde la ligne selectionnee : une seule route de rechargement pour toute la page.
+    rafraichir();
 }
 
 void PageTransactions::mise_a_jour_resume()
@@ -282,24 +302,25 @@ void PageTransactions::mise_a_jour_resume()
                                                   : QStringLiteral("soldePositif"));
 
     if (m_barre_filtres != nullptr)
-        m_barre_filtres->afficher_resume(visibles, m_modele->rowCount());
+        m_barre_filtres->afficher_resume(visibles, m_total_base);
 }
 
 void PageTransactions::mise_a_jour_etat_vide()
 {
-    const bool rien_du_tout = m_modele->rowCount() == 0;
-    const bool rien_affiche = m_proxy->rowCount() == 0;
+    // Depuis le lot L7, c'est le SERVICE qui retire les lignes : quand un filtre ne trouve
+    // rien, le modele est vide et « aucune operation » ne veut plus dire « la base est
+    // vide ». C'est le filtre qui tranche, et lui seul.
+    const bool filtre_actif = !m_filtre_courant.est_vide();
+    const bool rien_affiche = m_modele->rowCount() == 0;
+    const bool base_vide = rien_affiche && !filtre_actif;
 
-    // La barre de filtres garde sa place meme quand rien n'est affiche : c'est par elle
-    // qu'on sort du filtre.
     m_vue->setVisible(!rien_affiche);
-    m_etat_vide->setVisible(rien_du_tout);
-    m_etat_filtre->setVisible(!rien_du_tout && rien_affiche);
+    m_etat_vide->setVisible(base_vide);
+    m_etat_filtre->setVisible(rien_affiche && filtre_actif);
 
-    // Sans aucune operation, les filtres n'ont rien a filtrer : on les laisse visibles
-    // mais ils ne servent a rien ; sans operations ET avec un filtre actif, on montre
-    // quand meme l'etat « aucune operation » (le filtre n'est pas la cause).
-    m_barre_filtres->setVisible(!rien_du_tout);
+    // La barre garde sa place quand un filtre cache tout : c'est par elle qu'on en sort.
+    // Elle disparait seulement quand il n'y a vraiment rien a filtrer.
+    m_barre_filtres->setVisible(!base_vide);
 }
 
 int PageTransactions::ligne_source_selectionnee() const

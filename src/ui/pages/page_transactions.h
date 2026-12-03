@@ -70,7 +70,13 @@ private:
 
     // Le filtre est CONSERVE par la page (fiche M4, etape U6) : chaque rechargement
     // appelle rechercher(m_filtre_courant), donc les filtres survivent aux ajouts.
+    // Depuis le lot L7 (M6-U2) il porte aussi le TEXTE cherche : le service l'applique.
     FiltreTransactions m_filtre_courant;
+
+    // Combien d'operations existent, filtre mis a part : c'est le « sur 46 » du resume.
+    // Sans filtre, c'est le nombre de lignes du modele ; avec un filtre, la page doit le
+    // demander au service, puisque le modele ne porte plus que les lignes retenues.
+    int m_total_base = 0;
 
     ModeleTransactions *m_modele = nullptr;
     ProxyTransactions *m_proxy = nullptr;
