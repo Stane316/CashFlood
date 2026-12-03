@@ -17,6 +17,7 @@ class DepotCategorie;
 class DepotCompte;
 class DepotTransaction;
 class ServiceCompte;
+class ServiceCategorie;
 class ServiceTransaction;
 class PageComptes;
 class PageTransactions;
@@ -52,6 +53,7 @@ private:
     DepotTransaction *m_depot_transactions = nullptr;
     DepotCategorie *m_depot_categories = nullptr;
     ServiceCompte *m_service_comptes = nullptr;
+    ServiceCategorie *m_service_categories = nullptr;
     ServiceTransaction *m_service_transactions = nullptr;
 
     PageComptes *m_page_comptes = nullptr;

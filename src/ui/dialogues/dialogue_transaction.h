@@ -1,0 +1,68 @@
+// ----------------------------------------------------------------------------
+// dialogue_transaction.h
+// Role : saisir une operation (creation) ou corriger une operation existante.
+// Module : M4 (transactions), fiche M4 etape U3 (maquette 2)   Date : 03/12/2026
+// Remarque : accept() est redefini (exigence de la fiche M4, U3) : la fenetre ne se
+//            ferme qu'en cas de succes. Un montant nul, une date invalide ou un
+//            refus du service laissent la fenetre ouverte, avec le message du service.
+// ----------------------------------------------------------------------------
+#ifndef DIALOGUE_TRANSACTION_H
+#define DIALOGUE_TRANSACTION_H
+
+#include <QDialog>
+
+#include "core/modele/transaction.h"
+
+class ServiceTransaction;
+class DepotCompte;
+class DepotCategorie;
+class QLabel;
+
+namespace Ui { class DialogueTransaction; }
+
+class DialogueTransaction : public QDialog
+{
+    Q_OBJECT
+
+public:
+    // « existant » avec id == 0 : creation. Sinon modification de cette operation.
+    DialogueTransaction(ServiceTransaction *service,
+                        DepotCompte *comptes,
+                        DepotCategorie *categories,
+                        const Transaction &existant,
+                        QWidget *parent = nullptr);
+    ~DialogueTransaction() override;
+
+    // Identifiant de l'operation enregistree (0 si la fenetre a ete annulee).
+    int id_enregistre() const;
+
+public slots:
+    // Redefini : construit la transaction, interroge le service, ne ferme qu'en cas
+    // de succes. C'est ce qui rend vraie la recette R3 de la fiche M4 (montant 0,
+    // puis « abc », puis « 12,5 » : la fenetre reste ouverte, rien n'est enregistre).
+    void accept() override;
+
+private:
+    void remplir_listes();
+    void preparer_messages_erreur();
+    void effacer_erreurs();
+    void montrer_erreur(QLabel *etiquette, const QString &message);
+    // Le service renvoie UN message, deja redige pour l'utilisateur. On ne le reecrit
+    // pas : on choisit seulement sous quel champ l'afficher, d'apres son sujet.
+    QLabel *etiquette_pour_message(const QString &message) const;
+
+    Ui::DialogueTransaction *m_ui;
+    ServiceTransaction *m_service;
+    DepotCompte *m_comptes;
+    DepotCategorie *m_categories;
+    Transaction m_existant;
+    int m_id_enregistre = 0;
+
+    QLabel *m_erreur_montant = nullptr;
+    QLabel *m_erreur_date = nullptr;
+    QLabel *m_erreur_compte = nullptr;
+    QLabel *m_erreur_categorie = nullptr;
+    QLabel *m_erreur_description = nullptr;
+};
+
+#endif // DIALOGUE_TRANSACTION_H

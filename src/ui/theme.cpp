@@ -30,6 +30,9 @@ QString Theme::texteSurLaterale()   { return QStringLiteral("#e5e7eb"); }
 QString Theme::texteSurFondPlein()   { return QStringLiteral("#ffffff"); }
 QString Theme::accent()   { return QStringLiteral("#4f46e5"); }
 QString Theme::accentClair()   { return QStringLiteral("#eef2ff"); }
+// Fond d'une ligne selectionnee. Plus soutenu que accentClair : dans un tableau sans
+// grille, #eef2ff sur blanc ne se distinguait pas (mesure du 03/12, page Transactions).
+QString Theme::selection()     { return QStringLiteral("#dfe3ff"); }
 QString Theme::positif()   { return QStringLiteral("#047857"); }
 QString Theme::negatif()   { return QStringLiteral("#b91c1c"); }
 QString Theme::bordure()   { return QStringLiteral("#e5e7eb"); }
@@ -90,6 +93,7 @@ QString substituer_jetons(QString modele)
         { "@accent", Theme::accent() },
         { "@accent-survol", Theme::accentSurvol() },
         { "@accent-clair", Theme::accentClair() },
+        { "@selection", Theme::selection() },
         { "@positif", Theme::positif() },
         { "@negatif", Theme::negatif() },
         { "@avertissement", Theme::avertissement() },
@@ -230,23 +234,25 @@ QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QDateEdit:disabled {
     background: @fond-application; color: @texte-secondaire;
 }
 
-/* --- Tableau (C8, lot L1 / M4-U2) --------------------------------------- */
-QTableWidget {
+/* --- Tableau (C8 lot L1, C9 lot L3) --------------------------------------
+   Les regles visent QTableView, donc aussi QTableWidget (qui en herite) : un seul
+   style pour les deux composants, c'est ce qui garantit qu'ils ne divergent pas. */
+QTableView {
     background: @fond-surface; border: 1px solid @bordure;
     border-radius: @rayon-carte; outline: 0;
     alternate-background-color: @fond-application;
-    selection-background-color: @accent-clair;
+    selection-background-color: @selection;
     selection-color: @texte-principal;
 }
-QTableWidget::item { padding: @espace-s @espace-m; border: none; }
-QTableWidget::item:selected { background: @accent-clair; color: @texte-principal; }
+QTableView::item { padding: @espace-s @espace-m; border: none; }
+QTableView::item:selected { background: @selection; color: @texte-principal; }
 QHeaderView::section {
     background: @fond-application; color: @texte-secondaire;
     font-size: @typo-petit; font-weight: @graisse-moyenne;
     padding: @espace-s @espace-m; border: none;
     border-bottom: 1px solid @bordure;
 }
-QTableWidget:focus { border: @focus-anneau solid @accent; }
+QTableView:focus { border: @focus-anneau solid @accent; }
 
 /* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
    variante soldePositif / soldeNegatif, appliquee par le code). */
@@ -277,6 +283,8 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
                       "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
                       "QPushButton:pressed { background: @accent-survol; }"
+                      "QPushButton:disabled { background: @fond-application;"
+                      " border-color: @bordure; color: @texte-secondaire; }"
                       "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
                       // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
                       // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
@@ -297,8 +305,10 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
                       " border-radius: @rayon-bouton; color: @texte-principal;"
                       " padding: @espace-s @espace-l; }"
-                      "QPushButton:hover { background: @accent-clair; border-color: @accent; }"
+                      "QPushButton:hover { background: @selection; border-color: @accent; }"
                       "QPushButton:focus { border: @focus-anneau solid @accent; }"
+                      "QPushButton:disabled { background: @fond-application;"
+                      " border-color: @bordure; color: @texte-secondaire; }"
                       "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
                       " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("soldeTotal")) {

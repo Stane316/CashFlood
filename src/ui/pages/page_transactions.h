@@ -1,26 +1,32 @@
 // ----------------------------------------------------------------------------
 // page_transactions.h
-// Role : la page « Transactions » : montrer les operations du fiche M4, etape U1-U2.
-// Module : M4 (transactions), etage U, lots U1 (page) et U2 (tableau)
-// Date : 03/12/2026        Base : socle visuel M8-U (jetons, composants, retours)
-// Remarque : la page ne contient AUCUNE regle metier. Elle demande la liste au
-//            service et affiche ce qu'il renvoie ; le tri (date decroissante puis
-//            identifiant decroissant) est celui du service, pas celui de la page.
+// Role : la page « Transactions » : la liste des operations, ses filtres, et les trois
+//        gestes (ajouter, modifier, supprimer).
+// Module : M4 (transactions), fiche etapes U1 a U6   Date : 03/12/2026
+// Remarque : depuis le lot L3, la page suit la fiche M4 (§2.4) : un MODELE et un PROXY,
+//            plus une QTableView. Le tri est numerique (Qt::UserRole) et la ligne se lit
+//            toujours par mapToSource. Le composant C8 (QTableWidget) reste disponible
+//            pour les pages qui n'ont pas besoin de trier.
 // ----------------------------------------------------------------------------
 #ifndef PAGE_TRANSACTIONS_H
 #define PAGE_TRANSACTIONS_H
 
 #include <QWidget>
 
-class QResizeEvent;
-
-#include "core/modele/transaction.h"
+#include "core/modele/filtre_transactions.h"
 
 class ServiceTransaction;
+class ServiceCompte;
+class ServiceCategorie;
 class DepotCompte;
 class DepotCategorie;
-class QTableWidget;
+class ModeleTransactions;
+class ProxyTransactions;
+class BarreFiltres;
+class QTableView;
 class QLabel;
+class QPushButton;
+class EtatVide;
 
 class PageTransactions : public QWidget
 {
@@ -28,38 +34,56 @@ class PageTransactions : public QWidget
 
 public:
     PageTransactions(ServiceTransaction *service,
+                     ServiceCompte *serviceComptes,
+                     ServiceCategorie *serviceCategories,
                      DepotCompte *comptes,
                      DepotCategorie *categories,
                      QWidget *parent = nullptr);
     ~PageTransactions() override;
 
-    // Relit tout et redessine : appele au depart, apres chaque operation, et quand
-    // le service signale un changement.
+    // Relit tout et redessine : au depart, apres chaque operation, et quand un service
+    // signale un changement (trois signaux, fiche M4 etape U6).
     void rafraichir();
 
-protected:
-    // La fenetre peut descendre a 880 px : les six colonnes n'y tiennent pas. On masque
-    // alors la colonne « Type » (le signe et la couleur du montant la disent deja).
-    void resizeEvent(QResizeEvent *evenement) override;
+private slots:
+    void ajouter();
+    void modifier_selection();
+    void supprimer_selection();
+    void mise_a_jour_boutons();
+    // La barre de filtres a change : on ne relit pas la base pour le texte seul.
+    void appliquer_filtres();
 
 private:
-    void remplir_tableau(const QList<Transaction> &transactions);
-    void mise_a_jour_resume(const QList<Transaction> &transactions);
-    void mise_a_jour_etat_vide(int nombre);
-    void ajuster_colonnes();
-    QWidget *creer_bloc_resume(const QString &legende, QLabel *&valeur, QWidget *parent);
-
-    // Nom lisible d'un compte ou d'une categorie. Un identifiant inconnu ne doit jamais
-    // produire une case vide : on l'ecrit, sinon l'utilisateur croit a une donnee perdue.
-    QString nom_compte(int identifiant) const;
-    QString nom_categorie(int identifiant) const;
+    QWidget *creer_bloc_resume(const QString &legende, QLabel *&valeur);
+    void remplir_modeles();
+    void mise_a_jour_resume();
+    void mise_a_jour_etat_vide();
+    // La ligne affichee -> la ligne du modele. Sans mapToSource, on modifierait la
+    // mauvaise operation des que le tableau est trie (piege 2 de la fiche M4).
+    int ligne_source_selectionnee() const;
 
     ServiceTransaction *m_service = nullptr;
+    ServiceCompte *m_service_comptes = nullptr;
+    ServiceCategorie *m_service_categories = nullptr;
     DepotCompte *m_comptes = nullptr;
     DepotCategorie *m_categories = nullptr;
 
-    QTableWidget *m_tableau = nullptr;
+    // Le filtre est CONSERVE par la page (fiche M4, etape U6) : chaque rechargement
+    // appelle rechercher(m_filtre_courant), donc les filtres survivent aux ajouts.
+    FiltreTransactions m_filtre_courant;
+
+    ModeleTransactions *m_modele = nullptr;
+    ProxyTransactions *m_proxy = nullptr;
+    QTableView *m_vue = nullptr;
+    BarreFiltres *m_barre_filtres = nullptr;
+
+    QPushButton *m_bouton_ajouter = nullptr;
+    QPushButton *m_bouton_modifier = nullptr;
+    QPushButton *m_bouton_supprimer = nullptr;
+
     QWidget *m_etat_vide = nullptr;
+    QWidget *m_etat_filtre = nullptr;
+
     QLabel *m_nombre = nullptr;
     QLabel *m_revenus = nullptr;
     QLabel *m_depenses = nullptr;
