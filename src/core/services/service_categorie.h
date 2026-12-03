@@ -2,9 +2,11 @@
 // service_categorie.h
 // Rôle    : les règles des catégories (RM-K1 : nom, unicité ; RM-K2 : suppression sûre).
 // Module  : M3 (catégories)   Auteur : Stane (reprise de la tâche de Kiri — D8)   Date : 01/12/2026
-// Remarque: étapes S1 à S3 et S6 de la fiche M3. S4/S5 (réaffectation vers « Divers » dans une
-//           transaction SQL) attendent DepotTransaction, donc M4-D ; S7 attend DepotBudget, donc
-//           M5-D. Aucun en-tête de QtWidgets ici : le service n'affiche rien.
+// Remarque: étapes S1 à S6 de la fiche M3, dont S4 (réaffectation vers « Divers » dans une
+//           seule transaction SQL) et S5 (atomicité quand « Divers » manque). S7 (effets sur
+//           les budgets) reste à faire : DepotBudget existe depuis M5-D, il ne manque que la
+//           décision de l'ajouter au constructeur. Aucun en-tête de QtWidgets ici : le
+//           service n'affiche rien.
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_CATEGORIE_H
 #define SERVICE_CATEGORIE_H
@@ -17,6 +19,8 @@
 #include "core/modele/resultat.h"
 
 class DepotCategorie;
+class DepotTransaction;
+class GestionnaireBase;
 
 // Les regles metier des categories, et rien d'autre : l'interface affiche, la page decide,
 // le depot ecrit. « Divers » est reconnue par est_systeme, jamais par son nom (piege 3).
@@ -28,7 +32,12 @@ public:
     // RM-K1 : 1 a 40 caracteres, espaces de debut et de fin retires.
     enum { LONGUEUR_NOM_MAX = 40 };
 
-    explicit ServiceCategorie(DepotCategorie *depot, QObject *parent = nullptr);
+    // DepotCategorie : la table des catégories. DepotTransaction : la réaffectation des
+    // opérations (S4), sans quoi rien ne serait possible. GestionnaireBase : la transaction
+    // SQL qui rend la réaffectation et la suppression atomiques (S5, R-TX).
+    // Les trois sont prêtés : le service ne les possède pas et ne les détruit pas.
+    ServiceCategorie(DepotCategorie *depot, DepotTransaction *depot_transactions,
+                     GestionnaireBase *gestionnaire, QObject *parent = nullptr);
 
     QList<Categorie> lister() const;
 
@@ -45,22 +54,32 @@ public:
     // Refus pour « Divers ». Une couleur vide conserve celle deja enregistree.
     Resultat renommer(int id, const QString &nom, const QString &couleur = QString());
 
-    // Refus pour « Divers » et pour un identifiant inconnu.
-    // ETAPE S3 : la reaffectation des transactions vers « Divers » (RM-K2) n'est pas encore
-    // faite ; le depot refuse la suppression d'une categorie utilisee et le service traduit ce
-    // refus. L'etape S4 remplacera ce corps, sans changer la signature.
+    // RM-K2, étapes S4 et S5 : les opérations de la catégorie sont RÉAFFECTÉES à « Divers »
+    // puis la catégorie est supprimée, le tout dans UNE transaction SQL. Si « Divers » manque,
+    // rien n'est ouvert et rien ne change : un message, et les opérations restent où elles
+    // sont. Refus pour « Divers » et pour un identifiant inconnu.
     Resultat supprimer(int id);
+
+    // Nombre d'opérations rangées dans cette catégorie : c'est le nombre que la confirmation
+    // de suppression annonce à l'utilisateur (« 3 opérations seront déplacées »).
+    int nombre_transactions(int id) const;
 
 signals:
     // Emis apres chaque modification reussie, jamais apres un echec (RT-17).
     void categories_modifiees();
 
 private:
+    // Vrai si les trois dépendances sont là. Même convention que ServiceTransaction et
+    // ServiceBudget : un message, jamais un plantage.
+    bool est_pret() const;
+
     // RM-K1 sans effet de bord : renvoie le nom nettoye (espaces retires) dans « nom_propre ».
     // « ignorer_id » vaut l'identifiant de la categorie renommee, ou 0 a la creation.
     Resultat verifier_nom(const QString &nom, int ignorer_id, QString *nom_propre) const;
 
     DepotCategorie *m_depot;
+    DepotTransaction *m_depot_transactions;
+    GestionnaireBase *m_gestionnaire;
 };
 
 #endif // SERVICE_CATEGORIE_H

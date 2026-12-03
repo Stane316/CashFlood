@@ -6,21 +6,45 @@
 #include "service_categorie.h"
 
 #include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_transaction.h"
+#include "core/donnees/gestionnaire_base.h"
 
-ServiceCategorie::ServiceCategorie(DepotCategorie *depot, QObject *parent)
+ServiceCategorie::ServiceCategorie(DepotCategorie *depot, DepotTransaction *depot_transactions,
+                                   GestionnaireBase *gestionnaire, QObject *parent)
     : QObject(parent)
     , m_depot(depot)
+    , m_depot_transactions(depot_transactions)
+    , m_gestionnaire(gestionnaire)
 {
+}
+
+bool ServiceCategorie::est_pret() const
+{
+    return m_depot != nullptr && m_depot_transactions != nullptr && m_gestionnaire != nullptr;
 }
 
 QList<Categorie> ServiceCategorie::lister() const
 {
+    if (!est_pret())
+        return QList<Categorie>();
+
     return m_depot->lister();
 }
 
 Categorie ServiceCategorie::divers() const
 {
+    if (!est_pret())
+        return Categorie();
+
     return m_depot->trouver_divers();
+}
+
+int ServiceCategorie::nombre_transactions(int id) const
+{
+    if (!est_pret() || id <= 0)
+        return 0;
+
+    return m_depot_transactions->compter_par_categorie(id);
 }
 
 Resultat ServiceCategorie::verifier_nom(const QString &nom, int ignorer_id, QString *nom_propre) const
@@ -47,6 +71,9 @@ Resultat ServiceCategorie::verifier_nom(const QString &nom, int ignorer_id, QStr
 
 Resultat ServiceCategorie::creer(const QString &nom, const QString &couleur)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des catégories n'est pas initialisé."));
+
     QString nom_propre;
     const Resultat controle = verifier_nom(nom, 0, &nom_propre);
     if (!controle.est_succes())
@@ -67,6 +94,9 @@ Resultat ServiceCategorie::creer(const QString &nom, const QString &couleur)
 
 Resultat ServiceCategorie::renommer(int id, const QString &nom, const QString &couleur)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des catégories n'est pas initialisé."));
+
     const Categorie existante = m_depot->trouver(id);
     if (existante.id == 0)
         return Resultat::erreur(tr("Cette catégorie n'existe plus."));
@@ -97,6 +127,9 @@ Resultat ServiceCategorie::renommer(int id, const QString &nom, const QString &c
 
 Resultat ServiceCategorie::supprimer(int id)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des catégories n'est pas initialisé."));
+
     const Categorie existante = m_depot->trouver(id);
     if (existante.id == 0)
         return Resultat::erreur(tr("Cette catégorie n'existe plus."));
@@ -104,13 +137,41 @@ Resultat ServiceCategorie::supprimer(int id)
     if (existante.est_systeme)
         return Resultat::erreur(tr("La catégorie « Divers » ne peut être ni renommée ni supprimée."));
 
-    // ETAPE S3 (a remplacer en S4) : RM-K2 demande de reaffecter les transactions a
-    // « Divers » dans une seule transaction SQL, ce qui exige DepotTransaction (M4-D).
-    // Tant que ce n'est pas fait, la table « transactions » porte ON DELETE RESTRICT : le
-    // depot refuse la suppression d'une categorie utilisee, et le service traduit ce refus
-    // en message. Rien n'est modifie dans ce cas : aucune transaction n'a ete ouverte.
-    if (!m_depot->supprimer(id))
+    // S5, et c'est le point important : « Divers » est cherchée AVANT d'ouvrir quoi que ce
+    // soit. Si elle manquait (base abîmée, réinitialisation à venir), on ne peut pas
+    // réaffecter ; on refuse alors en n'ayant rien touché du tout. Refuser après avoir ouvert
+    // la transaction marcherait aussi, mais laisserait croire que quelque chose a été tenté.
+    const Categorie divers = m_depot->trouver_divers();
+    if (divers.id == 0) {
+        return Resultat::erreur(
+            tr("La catégorie « Divers » est introuvable : les opérations de cette catégorie "
+               "ne peuvent pas être déplacées."));
+    }
+
+    // S4 : une seule transaction SQL pour les deux écritures (RM-K2, R-TX). Entre le moment
+    // où les opérations changent de catégorie et celui où la catégorie disparaît, personne ne
+    // doit pouvoir lire un état intermédiaire.
+    if (!m_gestionnaire->commencer())
+        return Resultat::erreur(tr("Impossible de démarrer la suppression."));
+
+    // reaffecter_categorie() renvoie vrai même quand aucune opération n'est déplacée : une
+    // catégorie vide doit pouvoir être supprimée (RM-K2). Un échec ici est une vraie erreur.
+    if (!m_depot_transactions->reaffecter_categorie(id, divers.id)) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible de déplacer les opérations de cette catégorie."));
+    }
+
+    if (!m_depot->supprimer(id)) {
+        // Les opérations viennent d'être déplacées : annuler les remet dans leur catégorie
+        // d'origine, et la catégorie n'a pas été supprimée.
+        m_gestionnaire->annuler();
         return Resultat::erreur(tr("Cette catégorie est utilisée : elle ne peut pas être supprimée."));
+    }
+
+    if (!m_gestionnaire->valider()) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible de terminer la suppression."));
+    }
 
     emit categories_modifiees();
     return Resultat::ok();

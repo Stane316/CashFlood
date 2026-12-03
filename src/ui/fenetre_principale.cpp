@@ -61,7 +61,10 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // M4-S : le service des operations, construit comme les autres (injection, RT-13).
         // M3-S : les categories, pour que renommer une categorie change son nom dans la
         // liste des operations (troisieme signal de la fiche M4, etape U6).
-        m_service_categories = new ServiceCategorie(m_depot_categories);
+        // M3-S4/S5 : les categories ont besoin du depot des operations (reaffectation vers
+        // « Divers ») et du gestionnaire (la transaction SQL qui rend l'ensemble atomique).
+        m_service_categories = new ServiceCategorie(m_depot_categories, m_depot_transactions,
+                                                    &m_gestionnaire);
         m_service_transactions = new ServiceTransaction(m_depot_transactions, m_depot_comptes,
                                                         m_depot_categories);
     }
