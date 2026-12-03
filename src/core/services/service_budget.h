@@ -55,6 +55,10 @@ public:
 
     // Le suivi de chaque budget sur la période qui contient « date_reference ». Rien n'est
     // stocké : tout est recalculé depuis les transactions, donc toujours exact (RM-B2).
+    // Coût assumé : un lister() puis un total_depenses() par budget, donc N + 1 requêtes
+    // pour N budgets. C'est le prix de « rien n'est stocké », et un utilisateur a quelques
+    // budgets, pas des milliers. Si cela pesait un jour, la requête groupée appartiendrait
+    // à DepotTransaction, pas à ce service.
     QList<ProgressionBudget> progressions(const QDate &date_reference) const;
 
 signals:
@@ -63,6 +67,11 @@ signals:
     void budgets_modifies();
 
 private:
+    // Vrai si les quatre dépendances sont là. Un service construit avant ses dépôts (page
+    // branchée trop tôt, test mal initialisé) doit répondre par un message, jamais planter :
+    // même convention que ServiceTransaction, durcie le 03/12 (M4-S2).
+    bool est_pret() const;
+
     // Applique RM-B1 à la saisie. En cas de succès, « nom » et « categories_ids » sont
     // remplacés par leur version nettoyée (espaces retirés, doublons retirés).
     Resultat valider(QString *nom, qint64 plafond, QList<int> *categories_ids) const;

@@ -151,13 +151,26 @@ private slots:
         QCOMPARE(compter(QStringLiteral("budgets")), qint64(0));
     }
 
-    void une_categorie_invalide_est_refusee_avant_la_base()
+    void une_categorie_d_identifiant_nul_donne_le_message_six()
     {
+        // La fiche ne prévoit que six messages : un identifiant qui n'existe pas (0, négatif,
+        // ou 999) est une catégorie inconnue, donc le message 6, et rien ne reste en base.
         const Resultat r = m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 0);
         QVERIFY(!r.est_succes());
-        QVERIFY(r.message().contains(QStringLiteral("catégorie")));
+        QCOMPARE(r.message(),
+                 QStringLiteral("Impossible d'enregistrer le budget. Vérifiez que les "
+                                "catégories choisies existent encore."));
         QCOMPARE(compter(QStringLiteral("budgets")), qint64(0));
         QCOMPARE(compter(QStringLiteral("budget_categories")), qint64(0));
+    }
+
+    void un_doublon_avec_un_identifiant_nul_donne_aussi_le_message_six()
+    {
+        // Le retrait des doublons ne doit pas masquer l'erreur : la liste reste refusée.
+        const Resultat r = m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 0 << 0 << 1);
+        QVERIFY(!r.est_succes());
+        QVERIFY(r.message().startsWith(QStringLiteral("Impossible d'enregistrer le budget.")));
+        QCOMPARE(compter(QStringLiteral("budgets")), qint64(0));
     }
 
     void les_doublons_de_categories_sont_retires()
@@ -358,6 +371,75 @@ private slots:
         QVERIFY(!m_service->supprimer(-5).est_succes());
         QCOMPARE(m_service->lister().size(), 1);
         QCOMPARE(m_service->lister().first().id, id);
+    }
+
+    // ---- gardes : un service construit avant ses dépôts (revue du 03/12) ----
+
+    void un_service_sans_depot_ne_plante_pas()
+    {
+        // Même convention que ServiceTransaction (M4-S2) : un message, jamais un plantage.
+        // Avant ce garde, lister() donnait une segmentation fault.
+        ServiceBudget sans_depot(nullptr, nullptr, nullptr, nullptr);
+
+        QVERIFY(sans_depot.lister().isEmpty());
+        QVERIFY(sans_depot.progressions(QDate(2026, 11, 15)).isEmpty());
+        QVERIFY(!sans_depot.periode_courante(QDate(2026, 11, 15)).est_valide());
+
+        const QString attendu = QStringLiteral("Le service des budgets n'est pas initialisé.");
+        QCOMPARE(sans_depot.creer(QStringLiteral("X"), 1000, QList<int>() << 1).message(), attendu);
+        QCOMPARE(sans_depot.supprimer(1).message(), attendu);
+
+        Budget b;
+        b.id = 1;
+        b.nom = QStringLiteral("X");
+        b.plafond = 1000;
+        b.categories_ids = QList<int>() << 1;
+        QCOMPARE(sans_depot.modifier(b).message(), attendu);
+    }
+
+    void un_service_sans_depot_n_emet_aucun_signal()
+    {
+        ServiceBudget sans_depot(nullptr, nullptr, nullptr, nullptr);
+        QSignalSpy espion(&sans_depot, SIGNAL(budgets_modifies()));
+        sans_depot.creer(QStringLiteral("X"), 1000, QList<int>() << 1);
+        sans_depot.supprimer(1);
+        QCOMPARE(espion.count(), 0);
+    }
+
+    // ---- PQ-6 : un budget dont la dernière catégorie a été supprimée ----------
+
+    void un_budget_sans_categorie_ne_compte_pas_tout_l_historique()
+    {
+        // Tant que M3-S7 n'existe pas, un budget peut survivre sans catégorie. Sa
+        // progression doit alors valoir 0 — et surtout pas la somme de toutes les dépenses,
+        // ce que ferait un total_depenses() appelé sans filtre de catégorie.
+        QVERIFY(m_service->creer(QStringLiteral("Seul"), 1000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 7000, 2, QDate(2026, 11, 10));
+
+        QSqlQuery requete(m_gestionnaire.base());
+        QVERIFY(requete.exec(QStringLiteral("DELETE FROM categories WHERE id = 1")));
+        requete.finish();
+
+        const QList<ProgressionBudget> p = m_service->progressions(QDate(2026, 11, 15));
+        QCOMPARE(p.size(), 1);
+        QVERIFY(p.first().budget.categories_ids.isEmpty());
+        QCOMPARE(p.first().depense, qint64(0));
+        QCOMPARE(p.first().pourcentage(), 0);
+    }
+
+    // ---- RM-B1 : la longueur se compte en caractères, pas en octets -----------
+
+    void un_nom_de_cinquante_caracteres_accentues_passe()
+    {
+        // « é » fait deux octets en UTF-8 et une seule unité en QString : une borne comptée
+        // en octets refuserait un nom parfaitement valide.
+        QVERIFY(m_service->creer(QStringLiteral("é").repeated(50), 1000, QList<int>() << 1)
+                    .est_succes());
+        const Resultat trop_long =
+            m_service->creer(QStringLiteral("é").repeated(51), 1000, QList<int>() << 1);
+        QVERIFY(!trop_long.est_succes());
+        QCOMPARE(trop_long.message(),
+                 QStringLiteral("Le nom du budget ne peut pas dépasser 50 caractères."));
     }
 };
 

@@ -28,14 +28,27 @@ ServiceBudget::ServiceBudget(DepotBudget *depot_budget,
 {
 }
 
+bool ServiceBudget::est_pret() const
+{
+    return m_depot_budget != nullptr && m_depot_transaction != nullptr
+           && m_parametres != nullptr && m_gestionnaire != nullptr;
+}
+
 QList<Budget> ServiceBudget::lister() const
 {
+    // Rien à lire sans dépôt : une liste vide, pas un plantage.
+    if (!est_pret())
+        return QList<Budget>();
+
     return m_depot_budget->lister();
 }
 
 Resultat ServiceBudget::creer(const QString &nom, qint64 plafond,
                               const QList<int> &categories_ids)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
     Budget budget;
     budget.nom = nom;
     budget.plafond = plafond;
@@ -50,6 +63,9 @@ Resultat ServiceBudget::creer(const QString &nom, qint64 plafond,
 
 Resultat ServiceBudget::modifier(const Budget &budget)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
     Budget propre = budget;
     const Resultat validation = valider(&propre.nom, propre.plafond, &propre.categories_ids);
     if (!validation.est_succes())
@@ -65,6 +81,9 @@ Resultat ServiceBudget::modifier(const Budget &budget)
 
 Resultat ServiceBudget::supprimer(int id)
 {
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des budgets n'est pas initialisé."));
+
     // Une seule instruction SQL (les liaisons partent par cascade) : pas de transaction à
     // ouvrir. Un identifiant invalide ne doit jamais atteindre la base.
     if (id <= 0 || !m_depot_budget->supprimer(id))
@@ -76,11 +95,19 @@ Resultat ServiceBudget::supprimer(int id)
 
 PeriodeBudgetaire ServiceBudget::periode_courante(const QDate &date_reference) const
 {
+    // Sans le réglage du jour de début, il n'y a pas de période à calculer : on renvoie la
+    // période invalide, que les appelants savent déjà traiter.
+    if (!est_pret())
+        return PeriodeBudgetaire();
+
     return PeriodeBudgetaire::contenant(date_reference, m_parametres->jour_debut_mois());
 }
 
 QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference) const
 {
+    if (!est_pret())
+        return QList<ProgressionBudget>();
+
     // Une date invalide ne doit JAMAIS être transmise au dépôt : total_depenses() ignore
     // alors les bornes et additionnerait toutes les transactions de l'histoire du compte.
     // On renvoie une liste vide, comme s'il n'y avait rien à suivre pour cette date.
@@ -131,11 +158,9 @@ Resultat ServiceBudget::valider(QString *nom, qint64 plafond,
     QList<int> sans_doublons;
     QSet<int> deja_vues;
     for (int id : *categories_ids) {
-        // Une valeur qui n'est pas un identifiant de catégorie est refusée ici, avec un
-        // message clair, plutôt que par une contrainte de clé étrangère en base.
-        if (id <= 0)
-            return Resultat::erreur(tr("Une catégorie choisie n'est pas valide."));
-
+        // Un identifiant qui n'existe pas (999, 0 ou négatif) n'est pas refusé ici : la base
+        // le refuse, la transaction annule, et c'est le message 6 de la fiche qui sort. Un
+        // seul cas d'erreur, un seul message — c'est ce que la fiche demande.
         if (!deja_vues.contains(id)) {
             deja_vues.insert(id);
             sans_doublons.append(id);

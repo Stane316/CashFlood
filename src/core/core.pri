@@ -79,8 +79,10 @@ SOURCES += $$PWD/services/service_categorie.cpp
 HEADERS += $$PWD/services/service_parametres.h
 SOURCES += $$PWD/services/service_parametres.cpp
 
-# --- A ajouter ici, une seule fois, quand ils existeront --------------------
-#   HEADERS += $$PWD/donnees/depot_budget.h
-#   SOURCES += $$PWD/donnees/depot_budget.cpp
-#   HEADERS += $$PWD/services/service_budget.h
-#   SOURCES += $$PWD/services/service_budget.cpp
+# --- M5-D : depot des budgets (etapes D1-D2) --------------------------------
+HEADERS += $$PWD/donnees/depot_budget.h
+SOURCES += $$PWD/donnees/depot_budget.cpp
+
+# --- M5-S : service des budgets (etapes S1-S2) ------------------------------
+HEADERS += $$PWD/services/service_budget.h
+SOURCES += $$PWD/services/service_budget.cpp
