@@ -21,6 +21,7 @@ class QVBoxLayout;
 class QLabel;
 class QTableWidget;
 class QTableWidgetItem;
+class QTableView;
 
 namespace Composants
 {
@@ -56,6 +57,12 @@ QTableWidgetItem *cellule(const QString &texte, Qt::Alignment alignement = Qt::A
 
 // Une cellule de montant : alignee a droite, en vert si positif, en rouge si negatif.
 QTableWidgetItem *cellule_montant(const QString &texte, bool negatif);
+
+// C9 : la meme allure que C8, mais pour une VUE branchee sur un modele et un proxy
+// (fiche M4, 2.4). C'est ce que demande tout ecran qui doit trier ou filtrer sans
+// recharger la base. Les styles sont communs (theme.cpp vise QTableView, donc aussi
+// QTableWidget qui en herite).
+QTableView *vue_tableau(QWidget *parent = nullptr);
 
 // C10 : les deux boites du produit. Les boutons standards de Qt s'affichent en anglais
 // tant qu'aucun fichier de traduction n'est charge (« Yes », « No », « OK ») : on nomme
