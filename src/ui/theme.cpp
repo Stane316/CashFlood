@@ -30,6 +30,9 @@ QString Theme::texteSurLaterale()   { return QStringLiteral("#e5e7eb"); }
 QString Theme::texteSurFondPlein()   { return QStringLiteral("#ffffff"); }
 QString Theme::accent()   { return QStringLiteral("#4f46e5"); }
 QString Theme::accentClair()   { return QStringLiteral("#eef2ff"); }
+// Fond d'une ligne selectionnee. Plus soutenu que accentClair : dans un tableau sans
+// grille, #eef2ff sur blanc ne se distinguait pas (mesure du 03/12, page Transactions).
+QString Theme::selection()     { return QStringLiteral("#dfe3ff"); }
 QString Theme::positif()   { return QStringLiteral("#047857"); }
 QString Theme::negatif()   { return QStringLiteral("#b91c1c"); }
 QString Theme::bordure()   { return QStringLiteral("#e5e7eb"); }
@@ -90,6 +93,7 @@ QString substituer_jetons(QString modele)
         { "@accent", Theme::accent() },
         { "@accent-survol", Theme::accentSurvol() },
         { "@accent-clair", Theme::accentClair() },
+        { "@selection", Theme::selection() },
         { "@positif", Theme::positif() },
         { "@negatif", Theme::negatif() },
         { "@avertissement", Theme::avertissement() },
@@ -235,11 +239,11 @@ QTableWidget {
     background: @fond-surface; border: 1px solid @bordure;
     border-radius: @rayon-carte; outline: 0;
     alternate-background-color: @fond-application;
-    selection-background-color: @accent-clair;
+    selection-background-color: @selection;
     selection-color: @texte-principal;
 }
 QTableWidget::item { padding: @espace-s @espace-m; border: none; }
-QTableWidget::item:selected { background: @accent-clair; color: @texte-principal; }
+QTableWidget::item:selected { background: @selection; color: @texte-principal; }
 QHeaderView::section {
     background: @fond-application; color: @texte-secondaire;
     font-size: @typo-petit; font-weight: @graisse-moyenne;
@@ -277,6 +281,8 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
                       "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
                       "QPushButton:pressed { background: @accent-survol; }"
+                      "QPushButton:disabled { background: @fond-application;"
+                      " border-color: @bordure; color: @texte-secondaire; }"
                       "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
                       // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
                       // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
@@ -297,8 +303,10 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
                       " border-radius: @rayon-bouton; color: @texte-principal;"
                       " padding: @espace-s @espace-l; }"
-                      "QPushButton:hover { background: @accent-clair; border-color: @accent; }"
+                      "QPushButton:hover { background: @selection; border-color: @accent; }"
                       "QPushButton:focus { border: @focus-anneau solid @accent; }"
+                      "QPushButton:disabled { background: @fond-application;"
+                      " border-color: @bordure; color: @texte-secondaire; }"
                       "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
                       " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("soldeTotal")) {

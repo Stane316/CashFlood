@@ -6,6 +6,7 @@
 #include "composants.h"
 
 #include <QHeaderView>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
@@ -108,4 +109,36 @@ QTableWidgetItem *Composants::cellule_montant(const QString &texte, bool negatif
     police.setWeight(QFont::DemiBold);
     element->setFont(police);
     return element;
+}
+
+bool Composants::confirmer(QWidget *parent, const QString &titre, const QString &texte,
+                           const QString &verbe, bool danger)
+{
+    QMessageBox boite(parent);
+    boite.setWindowTitle(titre);
+    boite.setText(texte);
+    boite.setIcon(danger ? QMessageBox::Warning : QMessageBox::Question);
+
+    QPushButton *valider = boite.addButton(verbe,
+                                           danger ? QMessageBox::DestructiveRole
+                                                  : QMessageBox::AcceptRole);
+    QPushButton *annuler = boite.addButton(QObject::tr("Annuler"), QMessageBox::RejectRole);
+    habiller_bouton(valider, danger ? Variante::Danger : Variante::Principal);
+    habiller_bouton(annuler, Variante::Secondaire);
+    // Le bouton sur se choisit par defaut : une touche Entree par megarde ne detruit rien.
+    boite.setDefaultButton(annuler);
+    boite.exec();
+    return boite.clickedButton() == valider;
+}
+
+void Composants::informer(QWidget *parent, const QString &titre, const QString &texte)
+{
+    QMessageBox boite(parent);
+    boite.setWindowTitle(titre);
+    boite.setText(texte);
+    boite.setIcon(QMessageBox::Information);
+    QPushButton *compris = boite.addButton(QObject::tr("Compris"), QMessageBox::AcceptRole);
+    habiller_bouton(compris, Variante::Principal);
+    boite.setDefaultButton(compris);
+    boite.exec();
 }

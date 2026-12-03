@@ -28,6 +28,9 @@ QString texteSurLaterale();
 QString texteSurFondPlein();
 QString accent();
 QString accentClair();
+// Fond d'une LIGNE selectionnee (tableau). Distinct de accentClair : dans un tableau
+// sans grille, un fond tres pale ne se voit pas (constat du 03/12 sur la page Transactions).
+QString selection();
 QString positif();
 QString negatif();
 QString bordure();
