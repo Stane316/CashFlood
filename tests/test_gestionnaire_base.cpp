@@ -78,11 +78,11 @@ private slots:
                  qint64(4));
     }
 
-    void version_schema_vaut_deux()
+    void version_schema_vaut_trois()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 2);
+        QCOMPARE(gestionnaire.version_schema(), 3);
     }
 
     void categories_par_defaut_presentes()
@@ -129,7 +129,7 @@ private slots:
         QVERIFY(second.ouvrir(chemin).est_succes());
         QCOMPARE(compter(second.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
                  qint64(9));
-        QCOMPARE(second.version_schema(), 2);
+        QCOMPARE(second.version_schema(), 3);
     }
 
     void cles_etrangeres_actives()
@@ -269,7 +269,7 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 2);
+        QCOMPARE(gestionnaire.version_schema(), 3);
     }
 
     void ouvrir_un_dossier_inexistant_renvoie_une_erreur()
@@ -327,7 +327,7 @@ private slots:
                          QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
                  qint64(1));
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")), qint64(1));
-        QCOMPARE(gestionnaire.version_schema(), 2);
+        QCOMPARE(gestionnaire.version_schema(), 3);
     }
 
     // Fabrique un fichier de base au schema v1 (celui d'avant la contrainte CHECK), avec un
@@ -425,6 +425,89 @@ private slots:
                  qint64(1));
     }
 
+    // Lot L5 : la chaine des migrations ne s'arrete pas a v2. Une base v1 doit arriver en v3
+    // dans la MEME ouverture, avec la colonne d'ordre des categories en place.
+    void migration_v2_vers_v3_ajoute_l_ordre_des_categories()
+    {
+        QTemporaryDir dossier;
+        QVERIFY(dossier.isValid());
+        const QString chemin = dossier.filePath(QStringLiteral("v2_minimale.db"));
+
+        // Une base v2 reduite a la table des categories : c'est la seule table que la
+        // migration touche, et la reproduire a la main evite de dependre de l'ancien code.
+        {
+            QSqlDatabase base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
+                                                          QStringLiteral("v2_minimale"));
+            base.setDatabaseName(chemin);
+            QVERIFY(base.open());
+            QSqlQuery requete(base);
+            QVERIFY(requete.exec(QStringLiteral(
+                "CREATE TABLE categories ("
+                "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+                "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
+                "  couleur TEXT NOT NULL DEFAULT '')")));
+            QVERIFY(requete.exec(QStringLiteral(
+                "INSERT INTO categories (nom, est_systeme) VALUES ('Alimentation', 0)")));
+            QVERIFY(requete.exec(QStringLiteral(
+                "INSERT INTO categories (nom, est_systeme) VALUES ('Transport', 0)")));
+            QVERIFY(requete.exec(QStringLiteral(
+                "INSERT INTO categories (nom, est_systeme) VALUES ('Divers', 1)")));
+            QVERIFY(requete.exec(QStringLiteral("PRAGMA user_version = 2")));
+            requete.finish();
+            base.close();
+        }
+        QSqlDatabase::removeDatabase(QStringLiteral("v2_minimale"));
+
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
+        QCOMPARE(gestionnaire.version_schema(), 3);
+
+        // Les rangs reprennent les identifiants : l'ordre affiche jusque-la est conserve.
+        {
+            QSqlQuery requete(gestionnaire.base());
+            QVERIFY(requete.exec(QStringLiteral(
+                "SELECT nom, ordre FROM categories ORDER BY ordre")));
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toString(), QStringLiteral("Alimentation"));
+            QCOMPARE(requete.value(1).toInt(), 1);
+            QVERIFY(requete.next());
+            QCOMPARE(requete.value(0).toString(), QStringLiteral("Transport"));
+            QCOMPARE(requete.value(1).toInt(), 2);
+            QVERIFY(requete.next());
+            // « Divers » recoit le rang reserve : elle reste la derniere, et pour toujours.
+            QCOMPARE(requete.value(0).toString(), QStringLiteral("Divers"));
+            QVERIFY(requete.value(1).toInt() >= 1000000);
+        }
+    }
+
+    // Les neuf categories d'une base neuve ont un rang lisible : 1 a 8, puis le rang reserve
+    // pour « Divers ».
+    void les_categories_par_defaut_ont_un_rang_de_un_a_huit_et_divers_apres()
+    {
+        GestionnaireBase gestionnaire;
+        QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+
+        QSqlQuery requete(gestionnaire.base());
+        QVERIFY(requete.exec(QStringLiteral("SELECT nom, est_systeme, ordre FROM categories "
+                                            "ORDER BY ordre")));
+        int rang = 0;
+        int divers = 0;
+        while (requete.next()) {
+            ++rang;
+            if (requete.value(1).toInt() == 1) {
+                ++divers;
+                QCOMPARE(requete.value(0).toString(), QStringLiteral("Divers"));
+                QVERIFY(requete.value(2).toInt() >= 1000000);
+                QCOMPARE(rang, 9);   // malgre son rang, elle est la neuvieme et derniere
+            } else {
+                QCOMPARE(requete.value(2).toInt(), rang);
+            }
+        }
+        QCOMPARE(rang, 9);
+        QCOMPARE(divers, 1);
+    }
+
     void migration_v1_vers_v2_conserve_les_donnees()
     {
         QTemporaryDir dossier;
@@ -434,7 +517,8 @@ private slots:
 
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 2);
+        // v1 -> v2 -> v3 : la version finale est celle du code, pas celle de l'etape.
+        QCOMPARE(gestionnaire.version_schema(), 3);
 
         // La transaction de la v1 est toujours la, avec sa date et sa description.
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
@@ -485,7 +569,7 @@ private slots:
         // Et une reouverture ne refait rien.
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 2);
+        QCOMPARE(gestionnaire.version_schema(), 3);
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(2));
     }

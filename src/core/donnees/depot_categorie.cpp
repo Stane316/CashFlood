@@ -18,7 +18,7 @@
 
 namespace {
 
-// Les quatre colonnes utiles sont lues dans le même ordre partout : une seule fonction
+// Les cinq colonnes utiles sont lues dans le même ordre partout : une seule fonction
 // de lecture évite que lister(), trouver() et trouver_divers() divergent un jour.
 Categorie lire_categorie(const QSqlQuery &requete)
 {
@@ -27,11 +27,12 @@ Categorie lire_categorie(const QSqlQuery &requete)
     categorie.nom = requete.value(1).toString();
     categorie.est_systeme = requete.value(2).toBool();
     categorie.couleur = requete.value(3).toString();
+    categorie.ordre = requete.value(4).toInt();
     return categorie;
 }
 
 const QString COLONNES_CATEGORIE =
-    QStringLiteral("SELECT id, nom, est_systeme, couleur FROM categories");
+    QStringLiteral("SELECT id, nom, est_systeme, couleur, ordre FROM categories");
 
 // Une QString « nulle » (QString() par defaut dans une structure vide) est liee en NULL par
 // Qt, alors que les colonnes sont NOT NULL : on ecrit une chaine vide a la place. Ce n'est
@@ -62,8 +63,11 @@ QList<Categorie> DepotCategorie::lister() const
     // m_base->base() rend une copie de la connexion qu'on ne conserve pas : c'est la règle
     // du Dossier 02 (E12), elle évite l'avertissement « connection still in use » à la
     // fermeture. Le QSqlQuery est détruit en sortie de fonction, comme la copie.
+    // Ordre d'affichage (schema v3), puis identifiant : deux categories peuvent avoir le meme
+    // rang (base migree a la main) et doivent alors rester dans un ordre stable, sans quoi la
+    // liste sauterait d'un affichage a l'autre.
     QSqlQuery requete(m_base->base());
-    if (!requete.exec(COLONNES_CATEGORIE + QStringLiteral(" ORDER BY id"))) {
+    if (!requete.exec(COLONNES_CATEGORIE + QStringLiteral(" ORDER BY ordre, id"))) {
         qWarning() << "Lecture des categories impossible :" << requete.lastError().text();
         return categories;
     }
@@ -129,10 +133,15 @@ int DepotCategorie::inserer(const Categorie &categorie)
     }
 
     QSqlQuery requete(m_base->base());
+    // Le rang est calcule par la base, pas par l'appelant : dernier rang des categories de
+    // l'utilisateur + 1. « Divers » porte un rang reserve tres grand (voir GestionnaireBase),
+    // donc la nouvelle categorie se place avant elle, ou qu'on en soit.
     // est_systeme est écrit en dur à 0 : même si l'appelant a mis vrai dans la structure,
     // une catégorie créée par l'utilisateur n'est jamais la catégorie système.
     requete.prepare(QStringLiteral(
-        "INSERT INTO categories (nom, est_systeme, couleur) VALUES (?, 0, ?)"));
+        "INSERT INTO categories (nom, est_systeme, couleur, ordre) "
+        "VALUES (?, 0, ?, (SELECT COALESCE(MAX(ordre), 0) + 1 FROM categories "
+        "                 WHERE est_systeme = 0))"));
     requete.addBindValue(texte_non_nul(categorie.nom));
     requete.addBindValue(texte_non_nul(categorie.couleur));
 
@@ -194,6 +203,34 @@ bool DepotCategorie::supprimer(int id)
     }
 
     return requete.numRowsAffected() > 0;
+}
+
+bool DepotCategorie::enregistrer_ordre(const QList<int> &ordre)
+{
+    if (m_base == nullptr || ordre.isEmpty())
+        return true;   // rien a ecrire : ce n'est pas un echec
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral("UPDATE categories SET ordre = ? WHERE id = ?"))) {
+        qWarning() << "Preparation de l'ordre des categories impossible :"
+                   << requete.lastError().text();
+        return false;
+    }
+
+    for (int rang = 0; rang < ordre.size(); ++rang) {
+        requete.addBindValue(rang + 1);
+        requete.addBindValue(ordre.at(rang));
+        if (!requete.exec()) {
+            qWarning() << "Enregistrement de l'ordre impossible :" << requete.lastError().text();
+            return false;
+        }
+        // Un identifiant inconnu ne touche aucune ligne et n'est PAS une erreur : le service
+        // vient de lire la liste, une categorie a pu disparaitre entre-temps. Signaler un
+        // echec ici ferait echouer un deplacement que l'utilisateur n'a pas mal fait.
+        requete.finish();
+    }
+
+    return true;
 }
 
 bool DepotCategorie::nom_existe(const QString &nom, int ignorer_id) const

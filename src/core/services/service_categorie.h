@@ -32,6 +32,13 @@ public:
     // RM-K1 : 1 a 40 caracteres, espaces de debut et de fin retires.
     enum { LONGUEUR_NOM_MAX = 40 };
 
+    // Sens d'un deplacement dans la liste (etape U6 de la fiche M3).
+    enum class Sens
+    {
+        monter,
+        descendre
+    };
+
     // DepotCategorie : la table des catégories. DepotTransaction : la réaffectation des
     // opérations (S4), sans quoi rien ne serait possible. GestionnaireBase : la transaction
     // SQL qui rend la réaffectation et la suppression atomiques (S5, R-TX).
@@ -63,6 +70,14 @@ public:
     // Nombre d'opérations rangées dans cette catégorie : c'est le nombre que la confirmation
     // de suppression annonce à l'utilisateur (« 3 opérations seront déplacées »).
     int nombre_transactions(int id) const;
+
+    // Étape U6 : déplace une catégorie d'un rang vers le haut ou vers le bas. L'ordre complet
+    // est réécrit d'un seul geste, dans une transaction SQL : un réordonnancement touche
+    // plusieurs lignes, il ne doit pas rester à moitié fait.
+    // Refus pour « Divers » (elle reste toujours la dernière) et pour un identifiant inconnu.
+    // Une catégorie déjà en bout de liste ne bouge pas : c'est un succès sans effet, et
+    // aucun signal — rien n'a changé.
+    Resultat deplacer(int id, Sens sens);
 
 signals:
     // Emis apres chaque modification reussie, jamais apres un echec (RT-17).

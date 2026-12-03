@@ -348,6 +348,101 @@ private slots:
         QCOMPARE(espion.count(), 0);                    // aucun signal après un échec
     }
 
+    // ------------------------------------------------------------------ U6 : réordonner
+
+    void deplacer_monte_et_descend_dans_la_liste()
+    {
+        // L'ordre de depart est celui de la fiche ; on deplace « Transport » (2e) en haut.
+        const QList<Categorie> depart = m_service->lister();
+        const int transport = depart.at(1).id;
+        const int alimentation = depart.at(0).id;
+
+        QVERIFY(m_service->deplacer(transport, ServiceCategorie::Sens::monter).est_succes());
+
+        QList<Categorie> apres = m_service->lister();
+        QCOMPARE(apres.at(0).id, transport);
+        QCOMPARE(apres.at(1).id, alimentation);
+
+        // Et redescendre le remet a sa place.
+        QVERIFY(m_service->deplacer(transport, ServiceCategorie::Sens::descendre).est_succes());
+        apres = m_service->lister();
+        QCOMPARE(apres.at(0).id, alimentation);
+        QCOMPARE(apres.at(1).id, transport);
+    }
+
+    void deplacer_reordonne_tout_le_dernier_en_premier()
+    {
+        const QList<Categorie> depart = m_service->lister();
+        const int derniere = depart.at(7).id;   // huitieme et derniere des personnalisees
+
+        for (int geste = 0; geste < 7; ++geste)
+            QVERIFY(m_service->deplacer(derniere, ServiceCategorie::Sens::monter).est_succes());
+
+        const QList<Categorie> apres = m_service->lister();
+        QCOMPARE(apres.at(0).id, derniere);
+        QCOMPARE(apres.size(), 9);
+        // « Divers » n'a pas bouge : elle reste la derniere.
+        QCOMPARE(apres.last().nom, QStringLiteral("Divers"));
+    }
+
+    void deplacer_refuse_divers()
+    {
+        const Resultat resultat =
+            m_service->deplacer(m_service->divers().id, ServiceCategorie::Sens::monter);
+        QVERIFY(!resultat.est_succes());
+        QVERIFY(resultat.message().contains(QStringLiteral("Divers")));
+    }
+
+    void deplacer_refuse_un_identifiant_inconnu()
+    {
+        const Resultat resultat = m_service->deplacer(9999, ServiceCategorie::Sens::monter);
+        QVERIFY(!resultat.est_succes());
+        QCOMPARE(resultat.message(), QStringLiteral("Cette catégorie n'existe plus."));
+    }
+
+    void deplacer_une_categorie_deja_en_bout_ne_change_rien()
+    {
+        // Geste sans consequence : la premiere ne peut pas monter, la derniere des
+        // personnalisees ne peut pas descendre. Ce sont des succes sans effet, et surtout
+        // sans signal — rien n'a change, la page n'a pas a se redessiner.
+        const QList<Categorie> depart = m_service->lister();
+        QSignalSpy espion(m_service, &ServiceCategorie::categories_modifiees);
+
+        QVERIFY(m_service->deplacer(depart.at(0).id, ServiceCategorie::Sens::monter).est_succes());
+        QVERIFY(m_service->deplacer(depart.at(7).id, ServiceCategorie::Sens::descendre).est_succes());
+        QCOMPARE(espion.count(), 0);
+
+        const QList<Categorie> apres = m_service->lister();
+        for (int i = 0; i < depart.size(); ++i)
+            QCOMPARE(apres.at(i).id, depart.at(i).id);
+    }
+
+    void deplacer_persiste_dans_le_rang_de_la_categorie()
+    {
+        // Le deplacement n'est pas un tri d'affichage : il est ecrit en base, donc une lecture
+        // directe le retrouve.
+        const int loisirs = m_service->lister().at(4).id;
+        QVERIFY(m_service->deplacer(loisirs, ServiceCategorie::Sens::monter).est_succes());
+
+        QSqlQuery requete(m_gestionnaire.base());
+        QVERIFY(requete.exec(QStringLiteral("SELECT ordre FROM categories WHERE id = %1")
+                                 .arg(loisirs)));
+        QVERIFY(requete.next());
+        QCOMPARE(requete.value(0).toInt(), 4);   // cinquieme avant, quatrieme apres
+    }
+
+    void supprimer_garde_l_ordre_des_autres()
+    {
+        // Supprimer une categorie ne reordonne rien : les rangs des autres sont inchanges.
+        const QList<Categorie> depart = m_service->lister();
+        const int cible = depart.at(2).id;
+        const int suivante = depart.at(3).id;
+        const int rang_suivante = depart.at(3).ordre;
+
+        QVERIFY(m_service->supprimer(cible).est_succes());
+        QCOMPARE(m_depot->trouver(suivante).ordre, rang_suivante);
+    }
+
     void un_service_sans_depot_ne_plante_pas()
     {
         // Même garde que ServiceTransaction et ServiceBudget (durcissement du 03/12).
@@ -361,6 +456,7 @@ private slots:
         QCOMPARE(sans_depot.creer(QStringLiteral("X")).message(), attendu);
         QCOMPARE(sans_depot.renommer(1, QStringLiteral("X")).message(), attendu);
         QCOMPARE(sans_depot.supprimer(1).message(), attendu);
+        QCOMPARE(sans_depot.deplacer(1, ServiceCategorie::Sens::monter).message(), attendu);
     }
 
     void le_signal_part_apres_chaque_succes_et_jamais_apres_un_echec()

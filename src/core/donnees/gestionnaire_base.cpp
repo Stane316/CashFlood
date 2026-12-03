@@ -9,7 +9,18 @@
 namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
-const int VERSION_SCHEMA_ACTUELLE = 2;
+const int VERSION_SCHEMA_ACTUELLE = 3;
+
+// Version intermediaire : une migration ecrit la version qu'elle PRODUIT, jamais la version
+// courante. Sans cela, une base v1 serait annotee « 3 » des la premiere etape alors que la
+// colonne d'ordre des categories manquerait encore — et l'ouverture suivante ne migrerait
+// plus rien. C'est le piege que la chaine de migrations du lot L5 devait eviter.
+const int VERSION_SCHEMA_V2 = 2;
+
+// Rang reserve a la categorie systeme : elle doit rester la derniere de la liste, sans qu'on
+// ait jamais a la deplacer (elle est refusee par deplacer()). Les categories de l'utilisateur
+// prennent 1, 2, 3... : le rang reste lisible en base et ne peut pas la depasser.
+const int ORDRE_CATEGORIE_SYSTEME = 1000000;
 
 // Une seule definition de la table « transactions » : le schema neuf et la migration v1 -> v2
 // s'en servent. Sans cela, les deux versions du schema divergeraient a la premiere retouche.
@@ -53,6 +64,10 @@ QStringList ordres_schema()
             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
             "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
             "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
+            // Schema v3 (lot L5) : rang d'affichage. Le defaut 0 n'est jamais ecrit par
+            // l'application (le depot calcule le rang, le socle remplit les neuf categories) :
+            // il ne sert qu'a rendre la colonne obligatoire sans casser un ALTER TABLE.
+            "  ordre INTEGER NOT NULL DEFAULT 0,"
             "  couleur TEXT NOT NULL DEFAULT '')")
         << ordre_creation_transactions(QStringLiteral("transactions"))
         << QStringLiteral(
@@ -157,8 +172,17 @@ Resultat GestionnaireBase::preparer_base()
 
     // Base d'une version anterieure : on la met a niveau, on ne la recree pas (les donnees de
     // l'utilisateur sont dedans).
-    if (version == 1)
-        return migrer_v1_vers_v2();
+    if (version == 1) {
+        // Chaine : chaque etape met a niveau d'UNE version, et la suivante reprend la main.
+        // Une base v1 traverse donc v1 -> v2 -> v3 dans la meme ouverture.
+        const Resultat vers_v2 = migrer_v1_vers_v2();
+        if (!vers_v2.est_succes())
+            return vers_v2;
+        return migrer_v2_vers_v3();
+    }
+
+    if (version == 2)
+        return migrer_v2_vers_v3();
 
     // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
     // en arriere) : on refuse plutot que de lire un schema qu'on ne connait pas.
@@ -325,7 +349,7 @@ Resultat GestionnaireBase::migrer_v1_vers_v2()
         << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
         << QStringLiteral("CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
         // PRAGMA n'accepte pas de valeur liee : le nombre vient du code, jamais d'une saisie.
-        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_ACTUELLE);
+        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_V2);
 
     for (const QString &ordre : ordres) {
         if (!requete.exec(ordre)) {
@@ -349,19 +373,67 @@ Resultat GestionnaireBase::migrer_v1_vers_v2()
     return Resultat::ok();
 }
 
+Resultat GestionnaireBase::migrer_v2_vers_v3()
+{
+    // v2 -> v3 : la table categories gagne son rang d'affichage. ALTER TABLE ADD COLUMN suffit
+    // (la colonne a une valeur par defaut), il n'y a pas de table a reconstruire.
+    //
+    // Les rangs sont remplis avec les IDENTIFIANTS : c'est exactement l'ordre que le depot
+    // affichait jusqu'ici (ORDER BY id), donc l'utilisateur retrouve ses categories dans le
+    // meme ordre apres la mise a niveau. « Divers » recoit le rang reserve, pour rester la
+    // derniere de la liste.
+    if (!commencer())
+        return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
+
+    QSqlQuery requete(m_base);
+    const QStringList ordres = QStringList()
+        << QStringLiteral("ALTER TABLE categories ADD COLUMN ordre INTEGER NOT NULL DEFAULT 0")
+        // PRAGMA n'accepte pas de valeur liee : les deux nombres viennent du code, jamais
+        // d'une saisie, donc la concatenation est sans risque ici.
+        << QStringLiteral("UPDATE categories SET ordre = id WHERE est_systeme = 0")
+        << QStringLiteral("UPDATE categories SET ordre = %1 WHERE est_systeme = 1")
+               .arg(ORDRE_CATEGORIE_SYSTEME)
+        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_ACTUELLE);
+
+    for (const QString &ordre : ordres) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Mise a niveau v2 -> v3 impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+    requete.finish();
+
+    if (!valider()) {
+        annuler();
+        return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
+    }
+
+    return Resultat::ok();
+}
+
 Resultat GestionnaireBase::inserer_categories_par_defaut()
 {
     // Une seule fonction pour l'ouverture ET la reinitialisation : sinon deux listes a tenir
     // a jour. Elle n'ouvre pas de transaction : c'est l'appelant qui groupe (R-TX).
     QSqlQuery requete(m_base);
-    if (!requete.prepare(QStringLiteral("INSERT INTO categories (nom, est_systeme) VALUES (?, ?)")))
+    if (!requete.prepare(
+            QStringLiteral("INSERT INTO categories (nom, est_systeme, ordre) VALUES (?, ?, ?)")))
         return Resultat::erreur(tr("Impossible de préparer les catégories : %1")
                                     .arg(requete.lastError().text()));
 
     const QStringList noms = categories_par_defaut();
+    int rang = 0;
     for (const QString &nom : noms) {
+        ++rang;
+        const bool systeme = nom == NOM_CATEGORIE_SYSTEME;
         requete.addBindValue(nom);
-        requete.addBindValue(nom == NOM_CATEGORIE_SYSTEME ? 1 : 0);
+        requete.addBindValue(systeme ? 1 : 0);
+        // « Divers » est la derniere de la liste ET recoit le rang reserve : les deux
+        // garanties disent la meme chose, l'une pour l'affichage, l'autre pour les calculs.
+        requete.addBindValue(systeme ? ORDRE_CATEGORIE_SYSTEME : rang);
         if (!requete.exec()) {
             const QString detail = requete.lastError().text();
             qWarning() << "Insertion de categorie impossible :" << detail;

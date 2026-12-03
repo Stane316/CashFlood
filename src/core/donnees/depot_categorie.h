@@ -27,8 +27,9 @@ public:
     // Injection par le constructeur (Dossier 02, § 1.3) : pas de singleton.
     explicit DepotCategorie(GestionnaireBase *base);
 
-    // Toutes les catégories, triées par identifiant : c'est l'ordre de création, donc
-    // les neuf catégories par défaut puis les catégories ajoutées par l'utilisateur.
+    // Toutes les catégories, triées par RANG d'affichage puis par identifiant (schéma v3).
+    // À la création, les rangs sont ceux de la fiche (les neuf catégories par défaut, « Divers »
+    // en dernier) ; ensuite, c'est l'ordre choisi par l'utilisateur (voir enregistrer_ordre).
     QList<Categorie> lister() const;
 
     // La catégorie demandée ; si elle n'existe pas, la valeur renvoyée a id == 0.
@@ -40,6 +41,8 @@ public:
     Categorie trouver_divers() const;
 
     // Ajoute une catégorie et renvoie son identifiant, ou 0 en cas d'échec.
+    // Le rang est calculé ici : dernier rang des catégories de l'utilisateur + 1. Il ne peut
+    // donc jamais dépasser le rang réservé à « Divers », qui reste la dernière de la liste.
     // est_systeme est TOUJOURS écrit à 0 : une catégorie créée par l'utilisateur ne peut
     // pas devenir système. Le nom n'est pas vérifié ici : l'unicité sans casse est une
     // contrainte de la table (COLLATE NOCASE), le contrôle lisible est nom_existe().
@@ -64,6 +67,14 @@ public:
     // Les espaces de début et de fin relèvent de RM-K1, donc du service : ici, on compare
     // ce qu'on reçoit.
     bool nom_existe(const QString &nom, int ignorer_id = 0) const;
+
+    // Enregistre l'ordre d'affichage : la première catégorie de « ordre » prend le rang 1,
+    // la deuxième le rang 2, etc. Les identifiants inconnus sont ignorés (ils ne sont pas
+    // une erreur : l'appelant vient de lire la liste, une catégorie a pu disparaître entre
+    // les deux). Renvoie false si une écriture a échoué.
+    // Aucune transaction SQL n'est ouverte ici (R-TX) : un réordonnancement écrit plusieurs
+    // lignes, c'est donc au service de l'entourer de commencer() / valider().
+    bool enregistrer_ordre(const QList<int> &ordre);
 
 private:
     GestionnaireBase *m_base; // prêté, jamais possédé, jamais nullptr (voir .cpp)

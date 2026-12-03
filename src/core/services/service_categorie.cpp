@@ -125,6 +125,65 @@ Resultat ServiceCategorie::renommer(int id, const QString &nom, const QString &c
     return Resultat::ok();
 }
 
+Resultat ServiceCategorie::deplacer(int id, Sens sens)
+{
+    if (!est_pret())
+        return Resultat::erreur(tr("Le service des catégories n'est pas initialisé."));
+
+    const Categorie existante = m_depot->trouver(id);
+    if (existante.id == 0)
+        return Resultat::erreur(tr("Cette catégorie n'existe plus."));
+
+    if (existante.est_systeme) {
+        return Resultat::erreur(
+            tr("La catégorie « Divers » ne peut pas être déplacée : elle reste toujours la dernière."));
+    }
+
+    // On ne réordonne QUE les catégories de l'utilisateur. « Divers » n'entre pas dans la
+    // liste : son rang réservé la laisse en dernier, quoi qu'il arrive (voir GestionnaireBase).
+    QList<int> ordre;
+    int position = -1;
+    const QList<Categorie> categories = m_depot->lister();
+    for (const Categorie &categorie : categories) {
+        if (categorie.est_systeme)
+            continue;
+        if (categorie.id == id)
+            position = ordre.size();
+        ordre.append(categorie.id);
+    }
+
+    if (position < 0)
+        return Resultat::erreur(tr("Cette catégorie n'existe plus."));
+
+    const int cible = (sens == Sens::monter) ? position - 1 : position + 1;
+    if (cible < 0 || cible >= ordre.size()) {
+        // Deja en bout de liste : rien a ecrire, rien a signaler. L'interface grise le bouton
+        // dans ce cas ; le service ne fabrique pas une erreur pour un geste sans consequence.
+        return Resultat::ok();
+    }
+
+    const int tampon = ordre.at(position);
+    ordre[position] = ordre.at(cible);
+    ordre[cible] = tampon;
+
+    // Un rang est ecrit par categorie : plusieurs lignes, donc une transaction SQL (R-TX).
+    if (!m_gestionnaire->commencer())
+        return Resultat::erreur(tr("Impossible de démarrer le déplacement."));
+
+    if (!m_depot->enregistrer_ordre(ordre)) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible d'enregistrer le nouvel ordre des catégories."));
+    }
+
+    if (!m_gestionnaire->valider()) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible de terminer le déplacement."));
+    }
+
+    emit categories_modifiees();
+    return Resultat::ok();
+}
+
 Resultat ServiceCategorie::supprimer(int id)
 {
     if (!est_pret())

@@ -32,7 +32,8 @@ public:
     bool annuler();
 
     // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture
-    // impossible. Version actuelle : 2 (v2 controle le format de la date des transactions).
+    // impossible. Version actuelle : 3 (v2 controle le format de la date des transactions ;
+    // v3 ajoute l'ordre d'affichage des categories, lot L5).
     int version_schema() const;
 
     // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
@@ -48,6 +49,10 @@ private:
     // Met a niveau une base v1 vers v2 : la table transactions est reconstruite pour
     // gagner sa contrainte CHECK sur date_operation. Refusee si une date est inexploitable.
     Resultat migrer_v1_vers_v2();
+    // Met a niveau une base v2 vers v3 : la table categories gagne sa colonne « ordre ».
+    // Les rangs sont remplis avec les identifiants, ce qui CONSERVE l'ordre affiche jusque-la
+    // (le depot triait par identifiant) ; « Divers » prend le rang reserve.
+    Resultat migrer_v2_vers_v3();
     Resultat inserer_categories_par_defaut();
 
     QString m_nom_connexion;
