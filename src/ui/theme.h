@@ -17,17 +17,26 @@ namespace Theme
 {
 // Palette. Les noms disent l'usage, pas la couleur : le jour ou l'accent passe du violet au
 // vert, aucun appelant ne change.
-inline QString fondApplication()   { return QStringLiteral("#f4f6fb"); }
-inline QString fondSurface()       { return QStringLiteral("#ffffff"); }
-inline QString fondLaterale()      { return QStringLiteral("#151a23"); }
-inline QString textePrincipal()    { return QStringLiteral("#111827"); }
-inline QString texteSecondaire()   { return QStringLiteral("#6b7280"); }
-inline QString texteSurLaterale()  { return QStringLiteral("#e5e7eb"); }
-inline QString accent()            { return QStringLiteral("#4f46e5"); }
-inline QString accentClair()       { return QStringLiteral("#eef2ff"); }
-inline QString positif()           { return QStringLiteral("#047857"); }
-inline QString negatif()           { return QStringLiteral("#b91c1c"); }
-inline QString bordure()           { return QStringLiteral("#e5e7eb"); }
+QString fondApplication();
+QString fondSurface();
+QString fondLaterale();
+QString textePrincipal();
+// Texte secondaire : voir la mesure de contraste dans theme.cpp (critere 5).
+QString texteSecondaire();
+QString texteSurLaterale();
+// Texte pose sur un fond plein (accent, negatif) : blanc, et c est un ROLE.
+QString texteSurFondPlein();
+QString accent();
+QString accentClair();
+QString positif();
+QString negatif();
+QString bordure();
+QString accentSurvol();
+QString fondLateraleSurvol();
+QString texteSurLateraleFaible();
+QString texteSurLateraleEteint();
+// Ajoutee par le lot U-4 : la seule couleur d'avertissement du produit.
+QString avertissement();
 
 // Feuille de style unique de l'application (QSS). Elle est volontairement lisible et
 // commentee : un correcteur doit pouvoir suivre chaque regle.

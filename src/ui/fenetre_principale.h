@@ -11,6 +11,7 @@
 #include <QMainWindow>
 
 #include "core/donnees/gestionnaire_base.h"
+#include "ui/icones.h"
 
 class DepotCategorie;
 class DepotCompte;
@@ -35,7 +36,8 @@ private:
     void construire_interface();
     QWidget *construire_barre_laterale();
     QWidget *construire_page_a_venir(const QString &titre, const QString &explication);
-    QPushButton *ajouter_navigation(QWidget *parent, const QString &texte, int page);
+    QPushButton *ajouter_navigation(QWidget *parent, const QString &texte, int page,
+                                    Icones::Nom icone);
 
     bool ouvrir_base(const QString &chemin_base);
     void afficher_page(int index);

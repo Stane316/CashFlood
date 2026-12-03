@@ -15,6 +15,9 @@
 
 class ServiceCompte;
 class DepotTransaction;
+class MessageAction;
+class EtatVide;
+class QStackedWidget;
 class QListWidget;
 class QLabel;
 class QPushButton;
@@ -47,6 +50,10 @@ private:
     Ui::PageComptes *m_ui;
     ServiceCompte *m_service;
     DepotTransaction *m_transactions;
+    // C5 (lot U-4) : la bande de confirmation des actions.
+    MessageAction *m_message = nullptr;
+    // C6 (lot U-4) : l'invitation affichee quand il n'y a aucun compte.
+    EtatVide *m_etat_vide = nullptr;
 };
 
 #endif // PAGE_COMPTES_H
