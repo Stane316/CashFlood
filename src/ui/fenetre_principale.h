@@ -17,7 +17,9 @@ class DepotCategorie;
 class DepotCompte;
 class DepotTransaction;
 class ServiceCompte;
+class ServiceTransaction;
 class PageComptes;
+class PageTransactions;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
@@ -50,8 +52,10 @@ private:
     DepotTransaction *m_depot_transactions = nullptr;
     DepotCategorie *m_depot_categories = nullptr;
     ServiceCompte *m_service_comptes = nullptr;
+    ServiceTransaction *m_service_transactions = nullptr;
 
     PageComptes *m_page_comptes = nullptr;
+    PageTransactions *m_page_transactions = nullptr;
     QStackedWidget *m_pages = nullptr;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;

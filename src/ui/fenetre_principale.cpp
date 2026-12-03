@@ -20,10 +20,12 @@
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/services/service_compte.h"
+#include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
 #include "ui/pages/page_comptes.h"
+#include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
 
 namespace
@@ -55,6 +57,9 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_depot_transactions = new DepotTransaction(&m_gestionnaire);
         m_depot_categories = new DepotCategorie(&m_gestionnaire);
         m_service_comptes = new ServiceCompte(m_depot_comptes, m_depot_transactions, &m_gestionnaire);
+        // M4-S : le service des operations, construit comme les autres (injection, RT-13).
+        m_service_transactions = new ServiceTransaction(m_depot_transactions, m_depot_comptes,
+                                                        m_depot_categories);
     }
 
     construire_interface();
@@ -73,6 +78,17 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_pages->setCurrentIndex(0);
         connect(m_service_comptes, &ServiceCompte::comptes_modifies,
                 this, &FenetrePrincipale::rafraichir_barre_etat);
+
+        // M4-U1 : la page des operations remplace la page provisoire « Module a venir »
+        // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
+        // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
+        m_page_transactions = new PageTransactions(m_service_transactions, m_depot_comptes,
+                                                   m_depot_categories);
+        QWidget *provisoire_transactions = m_pages->widget(1);
+        m_pages->insertWidget(1, m_page_transactions);
+        m_pages->removeWidget(provisoire_transactions);
+        provisoire_transactions->deleteLater();
+        m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
     afficher_page(0);
@@ -82,6 +98,7 @@ FenetrePrincipale::~FenetrePrincipale()
 {
     // Ordre impose : les services tiennent des pointeurs vers les depots, qui tiennent un
     // pointeur vers le gestionnaire. On les detruit donc avant lui.
+    delete m_service_transactions;
     delete m_service_comptes;
     delete m_depot_categories;
     delete m_depot_transactions;

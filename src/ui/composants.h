@@ -12,12 +12,15 @@
 
 #include <QFrame>
 #include <QString>
+#include <QStringList>
 
 #include "ui/icones.h"
 
 class QPushButton;
 class QVBoxLayout;
 class QLabel;
+class QTableWidget;
+class QTableWidgetItem;
 
 namespace Composants
 {
@@ -40,6 +43,19 @@ QFrame *carte(QWidget *parent = nullptr);
 
 // C2 bis : bouton de navigation de la barre laterale (icone + texte, etat coche).
 QPushButton *bouton_navigation(const QString &texte, Icones::Nom icone, QWidget *parent = nullptr);
+
+// C8 : le tableau du produit (lot L1 / M4-U2). En-tetes, selection par ligne, pas de
+// grille, colonnes numeriques alignees a droite, aucune retouche possible au clavier.
+// « Chiffres tabulaires » : Qt 5.12 n'expose pas les options de police OpenType
+// (QFont::setFeature date de Qt 6) ; on obtient l'alignement des colonnes par la
+// largeur fixe des colonnes numeriques et l'alignement a droite. Voir lot U-6.
+QTableWidget *tableau(const QStringList &entetes, QWidget *parent = nullptr);
+
+// Une cellule de texte, alignee verticalement au centre.
+QTableWidgetItem *cellule(const QString &texte, Qt::Alignment alignement = Qt::AlignLeft | Qt::AlignVCenter);
+
+// Une cellule de montant : alignee a droite, en vert si positif, en rouge si negatif.
+QTableWidgetItem *cellule_montant(const QString &texte, bool negatif);
 }
 
 #endif // COMPOSANTS_H

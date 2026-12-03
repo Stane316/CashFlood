@@ -19,6 +19,8 @@ SOURCES += $$PWD/fenetre_principale.cpp
 # --- Pages ---
 HEADERS += $$PWD/pages/page_comptes.h
 SOURCES += $$PWD/pages/page_comptes.cpp
+HEADERS += $$PWD/pages/page_transactions.h
+SOURCES += $$PWD/pages/page_transactions.cpp
 
 # --- Dialogues ---
 HEADERS += $$PWD/dialogues/dialogue_compte.h

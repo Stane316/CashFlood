@@ -230,6 +230,30 @@ QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QDateEdit:disabled {
     background: @fond-application; color: @texte-secondaire;
 }
 
+/* --- Tableau (C8, lot L1 / M4-U2) --------------------------------------- */
+QTableWidget {
+    background: @fond-surface; border: 1px solid @bordure;
+    border-radius: @rayon-carte; outline: 0;
+    alternate-background-color: @fond-application;
+    selection-background-color: @accent-clair;
+    selection-color: @texte-principal;
+}
+QTableWidget::item { padding: @espace-s @espace-m; border: none; }
+QTableWidget::item:selected { background: @accent-clair; color: @texte-principal; }
+QHeaderView::section {
+    background: @fond-application; color: @texte-secondaire;
+    font-size: @typo-petit; font-weight: @graisse-moyenne;
+    padding: @espace-s @espace-m; border: none;
+    border-bottom: 1px solid @bordure;
+}
+QTableWidget:focus { border: @focus-anneau solid @accent; }
+
+/* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
+   variante soldePositif / soldeNegatif, appliquee par le code). */
+QLabel#valeurResume {
+    font-size: @typo-sous-titre; font-weight: @graisse-forte; color: @texte-principal;
+}
+
 /* --- Listes ------------------------------------------------------------- */
 QListWidget { outline: 0; }
 QListWidget:focus { border: @focus-anneau solid @accent; border-radius: @rayon-carte; }
@@ -254,8 +278,11 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
                       "QPushButton:pressed { background: @accent-survol; }"
                       "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
-                      "QPushButton:disabled { background: @accent-clair; border-color: @accent-clair;"
-                      " color: @fond-surface; }");
+                      // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
+                      // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
+                      // lire : il est gris, pas efface.
+                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+                      " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("boutonDanger")) {
         feuille = QStringLiteral(
                       "QPushButton { background: @negatif; border: 1px solid @negatif;"
