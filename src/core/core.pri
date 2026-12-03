@@ -86,3 +86,7 @@ SOURCES += $$PWD/donnees/depot_budget.cpp
 # --- M5-S : service des budgets (etapes S1-S2) ------------------------------
 HEADERS += $$PWD/services/service_budget.h
 SOURCES += $$PWD/services/service_budget.cpp
+
+# --- M7-S : reinitialisation et sauvegarde (etapes S1-S2) -------------------
+HEADERS += $$PWD/services/service_donnees.h
+SOURCES += $$PWD/services/service_donnees.cpp
