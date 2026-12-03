@@ -58,7 +58,15 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
 
     if (base_ouverte) {
         m_page_comptes = new PageComptes(m_service_comptes, m_depot_transactions);
+        // La page 0 a ete posee provisoirement par construire_interface() (« Chargement… ») :
+        // on la RETIRE au lieu de la laisser dans la pile. Un simple insertWidget() la
+        // decalait d'un cran, et « Transactions » affichait alors « Comptes — Chargement… »
+        // (constate a l'ecran le 02/12/2026). Chaque entree de navigation doit tomber sur
+        // exactement une page, dans le meme ordre que la barre laterale.
+        QWidget *provisoire = m_pages->widget(0);
         m_pages->insertWidget(0, m_page_comptes);
+        m_pages->removeWidget(provisoire);
+        provisoire->deleteLater();
         m_pages->setCurrentIndex(0);
         connect(m_service_comptes, &ServiceCompte::comptes_modifies,
                 this, &FenetrePrincipale::rafraichir_barre_etat);
@@ -104,9 +112,13 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
     disposition->addWidget(nom);
     disposition->addWidget(sous_titre);
 
-    // Une entree par module du logiciel. Celles qui ne sont pas encore branchees restent
-    // visibles mais desactivees : l'utilisateur voit l'ensemble, sans qu'on lui mente.
-    struct Entree { const char *texte; int page; bool active; };
+    // Le titre de la carte d'une page « a venir » est « Module a venir » : repeter le nom de
+    // la section ferait doublon avec l'en-tete, qui l'affiche deja en grand.
+    // Une entree par module du logiciel. Les cinq entrees sont cliquables : un module non
+    // encore branche ouvre une page qui dit ce qui arrive et quand. Une entree grisee laissait
+    // croire que l'application n'avait qu'un seul ecran (constat de Stane, 02/12/2026) ; une
+    // page d'explication est plus utile et tout aussi honnete.
+    struct Entree { const char *texte; int page; bool branchee; };
     const Entree entrees[] = {
         { "Comptes", 0, true },
         { "Transactions", 1, false },
@@ -117,9 +129,8 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
 
     for (const Entree &entree : entrees) {
         QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte), entree.page);
-        bouton->setEnabled(entree.active);
-        if (!entree.active)
-            bouton->setToolTip(tr("Disponible après le module M8 (assemblage)"));
+        if (!entree.branchee)
+            bouton->setToolTip(tr("Module à venir : cliquez pour voir ce qui est prévu."));
         disposition->addWidget(bouton);
     }
 
@@ -209,19 +220,19 @@ void FenetrePrincipale::construire_interface()
     }
 
     m_pages->addWidget(construire_page_a_venir(
-        tr("Transactions"),
+        tr("Module à venir"),
         tr("L'écran des transactions (saisie, filtres, recherche) arrive avec le module M4-U "
            "et la recherche M6. Les données sont déjà en base : rien ne sera à reprendre.")));
     m_pages->addWidget(construire_page_a_venir(
-        tr("Budgets"),
+        tr("Module à venir"),
         tr("Les budgets et leur progression arrivent avec le module M5. Le réglage du jour de "
            "début du mois est déjà en place.")));
     m_pages->addWidget(construire_page_a_venir(
-        tr("Catégories"),
+        tr("Module à venir"),
         tr("La gestion des catégories arrive avec le module M3-U. Les neuf catégories par "
            "défaut sont déjà créées au premier lancement.")));
     m_pages->addWidget(construire_page_a_venir(
-        tr("Réglages"),
+        tr("Module à venir"),
         tr("Les réglages arrivent avec le module M5-U. Le service qui les gouverne "
            "(jour de début du mois, de 1 à 28) est déjà écrit et testé.")));
 
