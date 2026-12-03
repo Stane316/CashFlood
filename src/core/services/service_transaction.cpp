@@ -102,6 +102,12 @@ Resultat ServiceTransaction::supprimer(int id)
 
 Resultat ServiceTransaction::valider(const Transaction &transaction) const
 {
+    // Garde : un depot nul ne doit pas faire planter l'application (revue 03/12).
+    if (m_depotCompte == nullptr || m_depotCategorie == nullptr || m_depotTransaction == nullptr)
+    {
+        return Resultat::erreur(tr("Le service des transactions n'est pas initialise."));
+    }
+
     // 1. RM-T1 : le montant est toujours positif, le signe vient du type (D-05).
     if (transaction.montant <= 0)
     {
@@ -135,7 +141,8 @@ Resultat ServiceTransaction::valider(const Transaction &transaction) const
     // 6. RM-T3 : description facultative, 200 caracteres au plus (espaces exclus).
     if (transaction.description.trimmed().size() > LONGUEUR_DESCRIPTION_MAXIMUM)
     {
-        return Resultat::erreur(tr("La description ne peut pas dépasser 200 caractères."));
+        return Resultat::erreur(tr("La description ne peut pas dépasser %1 caractères.")
+                                    .arg(LONGUEUR_DESCRIPTION_MAXIMUM));
     }
 
     return Resultat::ok();
