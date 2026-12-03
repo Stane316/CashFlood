@@ -1,14 +1,18 @@
 // ----------------------------------------------------------------------------
 // test_service_categorie.cpp
-// Rôle    : cas de test de ServiceCategorie (M3, étapes S1, S2, S3 et S6).
-// Auteur  : Stane   Date : 01/12/2026
-// Remarque: les étapes S4 (réaffectation), S5 (atomicité) et S7 (budgets) ne sont pas testées
-//           ici : elles attendent DepotTransaction (M4-D) et DepotBudget (M5-D). Les cas
-//           marqués « S4 » dans la fiche viendront s'ajouter à ce fichier à ce moment-là.
+// Rôle    : cas de test de ServiceCategorie (M3, étapes S1 à S6).
+// Auteur  : Stane   Date : 01/12/2026 (S4/S5 ajoutés le 03/12/2026)
+// Remarque: S4 (réaffectation) et S5 (atomicité) sont couvertes ici depuis l'arrivée de
+//           DepotTransaction (M4-D). S7 (budgets) reste à faire : DepotBudget existe depuis
+//           M5-D, mais le service ne le reçoit pas encore.
 // ----------------------------------------------------------------------------
 #include <QtTest>
+#include <QSignalSpy>
+#include <QSqlQuery>
 
 #include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/services/service_categorie.h"
 #include "registre_tests.h"
@@ -20,7 +24,33 @@ class TestServiceCategorie : public QObject
 private:
     GestionnaireBase m_gestionnaire;
     DepotCategorie *m_depot = nullptr;
+    DepotCompte *m_depot_comptes = nullptr;
+    DepotTransaction *m_depot_transactions = nullptr;
     ServiceCategorie *m_service = nullptr;
+    int m_compte = 0;
+
+    // Range une operation de 1 000 FCFA dans une categorie, a la date du jour.
+    void ajouter_une_depense(int categorie_id)
+    {
+        Transaction operation;
+        operation.compte_id = m_compte;
+        operation.categorie_id = categorie_id;
+        operation.type = TypeTransaction::depense;
+        operation.montant = 1000;
+        operation.date_operation = QDate(2026, 11, 15);
+        QVERIFY(m_depot_transactions->inserer(operation) > 0);
+    }
+
+    // Combien d'operations portent cette categorie, lu directement en base.
+    int compter_en_base(int categorie_id)
+    {
+        QSqlQuery requete(m_gestionnaire.base());
+        requete.prepare(QStringLiteral("SELECT COUNT(*) FROM transactions WHERE categorie_id = ?"));
+        requete.addBindValue(categorie_id);
+        if (!requete.exec() || !requete.next())
+            return -1;
+        return requete.value(0).toInt();
+    }
 
     // Retrouve une categorie par son nom, ou une valeur d'identifiant 0.
     Categorie par_nom(const QString &nom)
@@ -37,14 +67,28 @@ private slots:
     void init()
     {
         QVERIFY(m_gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
+
+        // Les operations ont besoin d'un compte : sans cela, la contrainte de cle etrangere
+        // refuserait la premiere insertion.
+        QSqlQuery requete(m_gestionnaire.base());
+        QVERIFY(requete.exec(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Caisse', 1)")));
+        m_compte = requete.lastInsertId().toInt();
+        requete.finish();
+
         m_depot = new DepotCategorie(&m_gestionnaire);
-        m_service = new ServiceCategorie(m_depot);
+        m_depot_comptes = new DepotCompte(&m_gestionnaire);
+        m_depot_transactions = new DepotTransaction(&m_gestionnaire);
+        m_service = new ServiceCategorie(m_depot, m_depot_transactions, &m_gestionnaire);
     }
 
     void cleanup()
     {
-        delete m_service;      // detruit avant le depot, qui est pret, jamais possede
+        delete m_service;      // detruit avant les depots, qui sont pretes, jamais possedes
         m_service = nullptr;
+        delete m_depot_transactions;
+        m_depot_transactions = nullptr;
+        delete m_depot_comptes;
+        m_depot_comptes = nullptr;
         delete m_depot;
         m_depot = nullptr;
         m_gestionnaire.fermer();
@@ -208,6 +252,116 @@ private slots:
     }
 
     // ------------------------------------------------------------------ S6 : signal
+
+    // ------------------------------------------------------------------ S4 : réaffectation
+
+    void nombre_transactions_compte_les_operations_de_la_categorie()
+    {
+        const int abonnements = int(m_service->creer(QStringLiteral("Abonnements")).id_cree());
+        QCOMPARE(m_service->nombre_transactions(abonnements), 0);
+
+        ajouter_une_depense(abonnements);
+        ajouter_une_depense(abonnements);
+        QCOMPARE(m_service->nombre_transactions(abonnements), 2);
+
+        // Une catégorie inconnue ou un identifiant absurde ne doivent pas interroger la base.
+        QCOMPARE(m_service->nombre_transactions(9999), 0);
+        QCOMPARE(m_service->nombre_transactions(0), 0);
+        QCOMPARE(m_service->nombre_transactions(-3), 0);
+    }
+
+    void supprimer_reaffecte_les_operations_vers_divers()
+    {
+        // Le cœur de RM-K2 : rien ne doit être perdu. Deux opérations changent de catégorie
+        // dans la même transaction SQL que la suppression.
+        const int abonnements = int(m_service->creer(QStringLiteral("Abonnements")).id_cree());
+        ajouter_une_depense(abonnements);
+        ajouter_une_depense(abonnements);
+        const int divers = m_service->divers().id;
+        const int divers_avant = compter_en_base(divers);
+
+        QVERIFY(m_service->supprimer(abonnements).est_succes());
+
+        QCOMPARE(compter_en_base(abonnements), 0);       // plus rien dans l'ancienne
+        QCOMPARE(compter_en_base(divers), divers_avant + 2);  // deux de plus dans Divers
+        QCOMPARE(m_service->nombre_transactions(abonnements), 0);
+        QCOMPARE(par_nom(QStringLiteral("Abonnements")).id, 0);  // la catégorie a disparu
+        QCOMPARE(m_service->lister().size(), 9);
+    }
+
+    void supprimer_une_categorie_sans_operation_n_ecrit_aucune_operation()
+    {
+        // Le chemin d'une catégorie vide passe par la même transaction : il ne doit rien
+        // déplacer et rester un succès.
+        const int vide = int(m_service->creer(QStringLiteral("Vide")).id_cree());
+        const int divers = m_service->divers().id;
+        const int avant = compter_en_base(divers);
+
+        QVERIFY(m_service->supprimer(vide).est_succes());
+        QCOMPARE(compter_en_base(divers), avant);
+        QCOMPARE(compter_en_base(vide), 0);
+    }
+
+    void supprimer_reaffecte_aussi_les_revenus()
+    {
+        // La réaffectation ne regarde pas le TYPE de l'opération : une catégorie peut
+        // contenir des revenus, et ils doivent suivre comme le reste.
+        const int salaires = int(m_service->creer(QStringLiteral("Salaires")).id_cree());
+        Transaction revenu;
+        revenu.compte_id = m_compte;
+        revenu.categorie_id = salaires;
+        revenu.type = TypeTransaction::revenu;
+        revenu.montant = 50000;
+        revenu.date_operation = QDate(2026, 11, 1);
+        QVERIFY(m_depot_transactions->inserer(revenu) > 0);
+
+        QVERIFY(m_service->supprimer(salaires).est_succes());
+        QCOMPARE(compter_en_base(salaires), 0);
+        QCOMPARE(m_depot_transactions->compter_par_categorie(m_service->divers().id) >= 1, true);
+    }
+
+    // ------------------------------------------------------------------ S5 : atomicité
+
+    void sans_divers_la_suppression_echoue_et_ne_change_rien()
+    {
+        // S5 de la fiche : on retire « Divers » à la main, puis on tente de supprimer une
+        // catégorie qui porte deux opérations. Le service doit refuser, et surtout ne rien
+        // avoir déplacé : les deux opérations sont toujours dans leur catégorie.
+        const int abonnements = int(m_service->creer(QStringLiteral("Abonnements")).id_cree());
+        ajouter_une_depense(abonnements);
+        ajouter_une_depense(abonnements);
+
+        const int divers = m_service->divers().id;
+        QSqlQuery requete(m_gestionnaire.base());
+        QVERIFY(requete.exec(QStringLiteral("DELETE FROM categories WHERE est_systeme = 1")));
+        requete.finish();
+        QCOMPARE(m_service->divers().id, 0);  // elle a bien disparu
+
+        QSignalSpy espion(m_service, SIGNAL(categories_modifiees()));
+        const Resultat resultat = m_service->supprimer(abonnements);
+
+        QVERIFY(!resultat.est_succes());
+        QVERIFY(!resultat.message().isEmpty());
+        QCOMPARE(compter_en_base(abonnements), 2);      // rien n'a bougé
+        QVERIFY(par_nom(QStringLiteral("Abonnements")).id == abonnements);  // toujours là
+        QCOMPARE(compter_en_base(divers), 0);           // et rien n'a été vers « Divers »
+        QCOMPARE(espion.count(), 0);                    // aucun signal après un échec
+    }
+
+    void un_service_sans_depot_ne_plante_pas()
+    {
+        // Même garde que ServiceTransaction et ServiceBudget (durcissement du 03/12).
+        ServiceCategorie sans_depot(nullptr, nullptr, nullptr);
+
+        QVERIFY(sans_depot.lister().isEmpty());
+        QCOMPARE(sans_depot.divers().id, 0);
+        QCOMPARE(sans_depot.nombre_transactions(1), 0);
+
+        const QString attendu = QStringLiteral("Le service des catégories n'est pas initialisé.");
+        QCOMPARE(sans_depot.creer(QStringLiteral("X")).message(), attendu);
+        QCOMPARE(sans_depot.renommer(1, QStringLiteral("X")).message(), attendu);
+        QCOMPARE(sans_depot.supprimer(1).message(), attendu);
+    }
 
     void le_signal_part_apres_chaque_succes_et_jamais_apres_un_echec()
     {
