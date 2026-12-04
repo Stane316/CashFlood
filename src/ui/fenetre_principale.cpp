@@ -16,15 +16,21 @@
 #include <QStatusBar>
 #include <QVBoxLayout>
 
+#include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_parametre.h"
 #include "core/donnees/depot_transaction.h"
+#include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
+#include "core/services/service_donnees.h"
+#include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
+#include "ui/pages/page_budgets.h"
 #include "ui/pages/page_categories.h"
 #include "ui/pages/page_comptes.h"
 #include "ui/pages/page_transactions.h"
@@ -68,6 +74,20 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
                                                     &m_gestionnaire);
         m_service_transactions = new ServiceTransaction(m_depot_transactions, m_depot_comptes,
                                                         m_depot_categories);
+        // M5 (etage U, lot L8) : les budgets et leur reglage. ServiceBudget a besoin du depot
+        // des operations (il additionne les depenses de la periode) et du gestionnaire (il
+        // ecrit deux tables dans une transaction, S1 de la fiche M5).
+        m_depot_budgets = new DepotBudget(&m_gestionnaire);
+        m_depot_parametres = new DepotParametre(&m_gestionnaire);
+        m_service_parametres = new ServiceParametres(m_depot_parametres);
+        m_service_budgets = new ServiceBudget(m_depot_budgets, m_depot_transactions,
+                                              m_service_parametres, &m_gestionnaire);
+        // M7 : le service de sauvegarde et de remise a zero. Personne ne l'appelle encore
+        // (le dialogue arrive avec U1-U4 de la fiche M7) : il est construit pour que la page
+        // des budgets puisse s'abonner a donnees_reinitialisees() des maintenant (M5-U6).
+        m_service_donnees = new ServiceDonnees(&m_gestionnaire, m_depot_comptes,
+                                               m_depot_transactions, m_depot_budgets,
+                                               m_depot_categories);
     }
 
     construire_interface();
@@ -125,6 +145,19 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_pages->removeWidget(provisoire_categories);
         provisoire_categories->deleteLater();
         m_pages->setCurrentIndex(0);
+
+        // M5-U4/U6 (lot L8) : la page des budgets remplace la page provisoire de l'index 2.
+        // Elle recoit les six services : les trois de son affichage (budgets, categories,
+        // reglages) et les trois qui changent ses chiffres (operations, comptes, remise a
+        // zero) — c'est l'etape U6 de la fiche M5, faite ici en une seule fois.
+        m_page_budgets = new PageBudgets(m_service_budgets, m_service_categories,
+                                         m_service_parametres, m_service_transactions,
+                                         m_service_comptes, m_service_donnees);
+        QWidget *provisoire_budgets = m_pages->widget(2);
+        m_pages->insertWidget(2, m_page_budgets);
+        m_pages->removeWidget(provisoire_budgets);
+        provisoire_budgets->deleteLater();
+        m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
     afficher_page(0);
@@ -134,9 +167,14 @@ FenetrePrincipale::~FenetrePrincipale()
 {
     // Ordre impose : les services tiennent des pointeurs vers les depots, qui tiennent un
     // pointeur vers le gestionnaire. On les detruit donc avant lui.
+    delete m_service_donnees;
+    delete m_service_budgets;
+    delete m_service_parametres;
     delete m_service_transactions;
     delete m_service_categories;
     delete m_service_comptes;
+    delete m_depot_parametres;
+    delete m_depot_budgets;
     delete m_depot_categories;
     delete m_depot_transactions;
     delete m_depot_comptes;

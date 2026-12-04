@@ -13,12 +13,18 @@
 #include "core/donnees/gestionnaire_base.h"
 #include "ui/icones.h"
 
+class DepotBudget;
 class DepotCategorie;
 class DepotCompte;
+class DepotParametre;
 class DepotTransaction;
+class ServiceBudget;
 class ServiceCompte;
 class ServiceCategorie;
+class ServiceDonnees;
+class ServiceParametres;
 class ServiceTransaction;
+class PageBudgets;
 class PageComptes;
 class PageTransactions;
 class PageCategories;
@@ -53,14 +59,20 @@ private:
     DepotCompte *m_depot_comptes = nullptr;
     DepotTransaction *m_depot_transactions = nullptr;
     DepotCategorie *m_depot_categories = nullptr;
+    DepotBudget *m_depot_budgets = nullptr;
+    DepotParametre *m_depot_parametres = nullptr;
     ServiceCompte *m_service_comptes = nullptr;
     ServiceCategorie *m_service_categories = nullptr;
     ServiceTransaction *m_service_transactions = nullptr;
+    ServiceParametres *m_service_parametres = nullptr;
+    ServiceBudget *m_service_budgets = nullptr;
+    ServiceDonnees *m_service_donnees = nullptr;
 
     PageComptes *m_page_comptes = nullptr;
     PageTransactions *m_page_transactions = nullptr;
     // M3-U : la page des categories (lot L5).
     PageCategories *m_page_categories = nullptr;
+    PageBudgets *m_page_budgets = nullptr;
     QStackedWidget *m_pages = nullptr;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;

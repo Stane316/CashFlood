@@ -57,6 +57,19 @@ FORMS += \
     $$PWD/pages/page_categories.ui \
     $$PWD/dialogues/dialogue_categorie.ui \
     $$PWD/dialogues/dialogue_suppression_categorie.ui
+
+# --- Budgets et reglages (M5, etage U, lot L8) ---------------------------
+HEADERS += $$PWD/pages/page_budgets.h
+SOURCES += $$PWD/pages/page_budgets.cpp
+HEADERS += $$PWD/dialogues/dialogue_budget.h
+SOURCES += $$PWD/dialogues/dialogue_budget.cpp
+HEADERS += $$PWD/dialogues/dialogue_parametres.h
+SOURCES += $$PWD/dialogues/dialogue_parametres.cpp
+FORMS += \
+    $$PWD/pages/page_budgets.ui \
+    $$PWD/dialogues/dialogue_budget.ui \
+    $$PWD/dialogues/dialogue_parametres.ui
+
 # --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
 # HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
 FORMS += $$PWD/widgets/barre_filtres.ui

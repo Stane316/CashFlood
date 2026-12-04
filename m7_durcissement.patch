@@ -1,0 +1,194 @@
+diff --git a/src/core/services/service_donnees.cpp b/src/core/services/service_donnees.cpp
+index 2b3b4d0..858420b 100644
+--- a/src/core/services/service_donnees.cpp
++++ b/src/core/services/service_donnees.cpp
+@@ -124,6 +124,32 @@ bool ServiceDonnees::verifier_sauvegarde(const QString &chemin) const
+     return version >= 0 && version == m_gestionnaire->version_schema();
+ }
+ 
++bool ServiceDonnees::copier_la_base(const QString &source, const QString &partiel)
++{
++    // Le mode de journalisation décide de ce qu'est « la base » : en "delete", tout est dans le
++    // fichier ".db" ; en WAL, les dernières transactions vivent dans le fichier "-wal" tant
++    // qu'aucun point de reprise n'a eu lieu. Copier le seul ".db" donnerait alors une sauvegarde
++    // silencieusement incomplète (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
++    bool en_wal = false;
++    QSqlQuery mode(m_gestionnaire->base());
++    if (mode.exec(QStringLiteral("PRAGMA journal_mode")) && mode.next())
++        en_wal = mode.value(0).toString().compare(QStringLiteral("wal"), Qt::CaseInsensitive) == 0;
++    mode.finish();
++
++    if (!en_wal)
++        return QFile::copy(source, partiel);
++
++    // VACUUM INTO écrit une base complète (fichier "-wal" compris) et autonome, en un seul
++    // fichier : c'est la copie juste quand la copie de fichier ne l'est pas. Le chemin passe par
++    // une chaîne SQL : on double l'apostrophe, sinon un dossier « l'été » casserait la requête.
++    QString chemin_sql = partiel;
++    chemin_sql.replace(QLatin1Char('\''), QLatin1String("''"));
++    QSqlQuery copie(m_gestionnaire->base());
++    const bool copiee = copie.exec(QStringLiteral("VACUUM INTO '%1'").arg(chemin_sql));
++    copie.finish();
++    return copiee;
++}
++
+ Resultat ServiceDonnees::sauvegarder(const QString &destination)
+ {
+     if (!est_pret())
+@@ -152,12 +178,13 @@ Resultat ServiceDonnees::sauvegarder(const QString &destination)
+     if (QFileInfo(destination).isDir())
+         return Resultat::erreur(tr("Choisissez un fichier de sauvegarde, pas un dossier."));
+ 
+-    // 1) copie vers un fichier provisoire ; 2) vérification ; 3) seulement alors, le nom final.
++    // 1) copie vers un fichier provisoire (VACUUM INTO si la base est en WAL) ; 2) vérification ;
++    // 3) seulement alors, le nom final.
+     const QString partiel = destination + SUFFIXE_PARTIEL;
+     QFile::remove(partiel);
+-    if (!QFile::copy(source, partiel)) {
+-        // QFile::copy retire normalement la destination en cas d'échec ; on le refait par
+-        // sécurité pour ne jamais laisser un .partiel derrière nous.
++    if (!copier_la_base(source, partiel)) {
++        // La copie retire normalement sa destination en cas d'échec ; on le refait par sécurité
++        // pour ne jamais laisser un .partiel derrière nous.
+         QFile::remove(partiel);
+         return Resultat::erreur(
+             tr("La copie a échoué. Vérifiez l'emplacement choisi et l'espace disponible."));
+diff --git a/src/core/services/service_donnees.h b/src/core/services/service_donnees.h
+index f52130f..d17b03d 100644
+--- a/src/core/services/service_donnees.h
++++ b/src/core/services/service_donnees.h
+@@ -65,7 +65,10 @@ public:
+ 
+     // Vrai si "chemin" est une base SQLite lisible, de même version de schéma que la base
+     // ouverte. Public pour pouvoir être testé à part.
+-    bool verifier_sauvegarde(const QString &chemin) const;
++    // Virtuelle pour une seule raison : sauvegarder() refuse de renommer la copie quand cette
++    // vérification échoue, et ce refus ne peut être mis à l'épreuve qu'en le faisant répondre
++    // faux (sous-classe de test). Sans cela, retirer la garde ne casse aucun test (audit M7).
++    virtual bool verifier_sauvegarde(const QString &chemin) const;
+ 
+     // Sauvegarde d'abord, efface ensuite. Si la sauvegarde échoue : erreur et AUCUNE donnée
+     // effacée (RM-D2). Le message précise toujours que rien n'a été effacé.
+@@ -80,6 +83,11 @@ signals:
+     void donnees_reinitialisees();
+ 
+ private:
++    // Copie la base ouverte vers "partiel". Copie de fichier en mode "delete" ; VACUUM INTO
++    // en mode WAL, où les dernières écritures vivent dans le fichier "-wal" et seraient perdues
++    // par une simple copie du fichier ".db" (mesuré au M7 : 1 compte, 0 dans la copie).
++    bool copier_la_base(const QString &source, const QString &partiel);
++
+     // Vrai si les cinq dépendances sont là. Un service construit avant ses dépôts (page
+     // branchée trop tôt, test mal initialisé) doit répondre par un message, jamais planter :
+     // même convention que ServiceBudget, durcie le 03/12 (M5-S2).
+diff --git a/tests/test_service_donnees.cpp b/tests/test_service_donnees.cpp
+index 3625688..d7d5938 100644
+--- a/tests/test_service_donnees.cpp
++++ b/tests/test_service_donnees.cpp
+@@ -23,6 +23,17 @@
+ #include "core/services/service_donnees.h"
+ #include "registre_tests.h"
+ 
++// Service dont la vérification de copie répond toujours faux : c'est le seul moyen de mettre à
++// l'épreuve la garde de sauvegarder() (« la copie n'est renommée qu'une fois vérifiée »).
++// Pas de Q_OBJECT : cette sous-classe n'ajoute ni signal ni slot.
++class ServiceDonneesVerificationKO : public ServiceDonnees
++{
++public:
++    using ServiceDonnees::ServiceDonnees;
++
++    bool verifier_sauvegarde(const QString &) const override { return false; }
++};
++
+ class TestServiceDonnees : public QObject
+ {
+     Q_OBJECT
+@@ -154,6 +165,10 @@ private slots:
+         QFile::remove(chemin(QStringLiteral("base.db")));
+         QFile::remove(chemin(QStringLiteral("copie.db")));
+         QFile::remove(chemin(QStringLiteral("copie.db.partiel")));
++        // Un test passe la base en mode WAL : SQLite laisse alors deux fichiers annexes, qui
++        // feraient échouer le test suivant si on les oubliait.
++        QFile::remove(chemin(QStringLiteral("base.db-wal")));
++        QFile::remove(chemin(QStringLiteral("base.db-shm")));
+     }
+ 
+     // ---- résumé ----
+@@ -375,6 +390,77 @@ private slots:
+         QCOMPARE(m_service->resume().budgets, 1);
+     }
+ 
++    // ---- la copie n'est jamais renommée sans vérification (garde de sauvegarder) ----
++    void sauvegarde_annulee_quand_la_copie_est_illisible()
++    {
++        garnir();
++        ServiceDonneesVerificationKO service(&m_gestionnaire, m_depot_compte,
++                                             m_depot_transaction, m_depot_budget,
++                                             m_depot_categorie);
++
++        const Resultat resultat = service.sauvegarder(chemin(QStringLiteral("copie.db")));
++        QVERIFY(!resultat.est_succes());
++        QCOMPARE(resultat.message(),
++                 QStringLiteral("La sauvegarde créée est illisible : elle a été annulée."));
++        // Ni fichier final, ni fichier provisoire : rien d'à moitié écrit ne reste.
++        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db"))));
++        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
++        // Et la base de travail est intacte : refuser une copie n'efface rien.
++        QCOMPARE(compter(QStringLiteral("comptes")), 1);
++    }
++
++    void sauvegarde_nettoie_un_fichier_partiel_perime()
++    {
++        // Reste d'une sauvegarde interrompue (coupure de courant, disque plein).
++        QFile perime(chemin(QStringLiteral("copie.db.partiel")));
++        QVERIFY(perime.open(QIODevice::WriteOnly));
++        perime.write("reste d'une sauvegarde interrompue");
++        perime.close();
++
++        garnir();
++        const Resultat resultat = m_service->sauvegarder(chemin(QStringLiteral("copie.db")));
++        QVERIFY2(resultat.est_succes(), qPrintable(resultat.message()));
++        QCOMPARE(comptes_dans(chemin(QStringLiteral("copie.db"))), 1);
++        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
++    }
++
++    void sauvegarde_d_une_base_en_wal_garde_les_dernieres_ecritures()
++    {
++        // La base de l'application est en mode "delete", mais rien ne garantit qu'elle le reste.
++        // En WAL, les dernières transactions vivent dans le fichier "-wal" : une copie du seul
++        // ".db" les perdrait (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
++        QSqlQuery mode(m_gestionnaire.base());
++        QVERIFY(mode.exec(QStringLiteral("PRAGMA journal_mode=WAL")) && mode.next());
++        QCOMPARE(mode.value(0).toString().toLower(), QStringLiteral("wal"));
++        mode.finish();
++
++        garnir();
++        const Resultat resultat = m_service->sauvegarder(chemin(QStringLiteral("copie.db")));
++        QVERIFY2(resultat.est_succes(), qPrintable(resultat.message()));
++        // La copie doit contenir ce que la base contient, y compris la dernière écriture.
++        QCOMPARE(comptes_dans(chemin(QStringLiteral("copie.db"))), 1);
++        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
++    }
++
++    // ---- messages (RM-D2 : un message clair, pas seulement un échec) ----
++    void message_du_chemin_vide_est_explicite()
++    {
++        QCOMPARE(m_service->sauvegarder(QString()).message(),
++                 QStringLiteral("Choisissez un emplacement pour la sauvegarde."));
++    }
++
++    void message_du_refus_de_la_base_elle_meme_est_explicite()
++    {
++        QCOMPARE(m_service->sauvegarder(chemin(QStringLiteral("base.db"))).message(),
++                 QStringLiteral("Choisissez un autre fichier que la base elle-même."));
++    }
++
++    void message_du_refus_d_un_dossier_est_explicite()
++    {
++        QCOMPARE(m_service->sauvegarder(m_dossier.path()).message(),
++                 QStringLiteral("Choisissez un fichier de sauvegarde, pas un dossier."));
++    }
++
+     // ---- robustesse (défense en profondeur) ----
+     void service_sans_dependances_ne_plante_pas()
+     {
