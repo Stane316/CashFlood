@@ -220,17 +220,23 @@ QPushButton:focus {
     padding: @espace-xs @espace-m;
 }
 
-/* --- Champs ------------------------------------------------------------- */
-QLineEdit, QSpinBox, QComboBox, QDateEdit {
+/* --- Champs -------------------------------------------------------------
+   QSpinBox est volontairement ABSENT de ces regles : des qu'une feuille de style touche un
+   compteur, Qt cesse de dessiner ses deux fleches (elles exigeraient des images) et le champ
+   ressemble a une zone de texte morte. Mesure du 03/12/2026 (lot L8, dialogue des reglages) :
+   sans feuille, fleches visibles ; avec la feuille du produit, fleches absentes ; avec une
+   regle de fleches ajoutee, toujours absentes. Le compteur garde donc l'apparence native, et
+   l'ecart est inscrit au registre pour un correctif a base d'icones. */
+QLineEdit, QComboBox, QDateEdit {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-champ;
     padding: @espace-s @espace-m; selection-background-color: @accent;
     selection-color: @fond-surface;
 }
-QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QDateEdit:focus {
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus {
     border: @focus-anneau solid @accent;
     padding: @espace-xs @espace-m;
 }
-QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QDateEdit:disabled {
+QLineEdit:disabled, QComboBox:disabled, QDateEdit:disabled {
     background: @fond-application; color: @texte-secondaire;
 }
 
