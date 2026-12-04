@@ -341,6 +341,12 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
     } else if (variante == QLatin1String("soldeNegatif")) {
         feuille = QStringLiteral("QLabel { color: @negatif; font-size: @typo-sous-titre;"
                                  " font-weight: @graisse-forte; }");
+    } else if (variante == QLatin1String("titreSection")) {
+        // L9 (M5-U-2) : le titre d'un bloc dans une page de reglages. Meme graisse que les
+        // soldes, meme encre : un bloc se lit avant son contenu, sans crier plus fort que
+        // l'en-tete de l'ecran.
+        feuille = QStringLiteral("QLabel { font-size: @typo-sous-titre;"
+                                 " font-weight: @graisse-forte; color: @texte-principal; }");
     } else if (variante == QLatin1String("etiquetteSecondaire")) {
         feuille = QStringLiteral("QLabel { color: @texte-secondaire; font-size: @typo-petit; }");
     } else if (variante == QLatin1String("etiquetteErreur")) {

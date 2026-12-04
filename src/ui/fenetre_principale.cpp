@@ -33,6 +33,7 @@
 #include "ui/pages/page_budgets.h"
 #include "ui/pages/page_categories.h"
 #include "ui/pages/page_comptes.h"
+#include "ui/pages/page_reglages.h"
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
 
@@ -94,16 +95,10 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
 
     if (base_ouverte) {
         m_page_comptes = new PageComptes(m_service_comptes, m_depot_transactions);
-        // La page 0 a ete posee provisoirement par construire_interface() (« Chargement… ») :
-        // on la RETIRE au lieu de la laisser dans la pile. Un simple insertWidget() la
-        // decalait d'un cran, et « Transactions » affichait alors « Comptes — Chargement… »
-        // (constate a l'ecran le 02/12/2026). Chaque entree de navigation doit tomber sur
-        // exactement une page, dans le meme ordre que la barre laterale.
-        QWidget *provisoire = m_pages->widget(0);
-        m_pages->insertWidget(0, m_page_comptes);
-        m_pages->removeWidget(provisoire);
-        provisoire->deleteLater();
-        m_pages->setCurrentIndex(0);
+        // L9 : les pages ne sont plus posees « a la place » d'une provisoire. La pile est
+        // remplie a la fin, dans l'ordre exact de la barre laterale (bloc « L9 » plus bas) :
+        // c'est le seul moyen simple de garantir qu'une entree de navigation tombe sur une
+        // page et une seule.
         connect(m_service_comptes, &ServiceCompte::comptes_modifies,
                 this, &FenetrePrincipale::rafraichir_barre_etat);
 
@@ -120,11 +115,6 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // reste celui d'avant la suppression jusqu'au redemarrage).
         connect(m_service_transactions, &ServiceTransaction::transactions_modifiees,
                 m_page_comptes, &PageComptes::rafraichir);
-        QWidget *provisoire_transactions = m_pages->widget(1);
-        m_pages->insertWidget(1, m_page_transactions);
-        m_pages->removeWidget(provisoire_transactions);
-        provisoire_transactions->deleteLater();
-        m_pages->setCurrentIndex(0);
 
         // M3-U1 a U6 (lot L5) : la page des categories remplace la page provisoire de
         // l'index 3. Meme precaution que pour les deux autres : on insere a la place, puis
@@ -140,11 +130,6 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // Et la page des comptes ne bouge pas : seuls les soldes y sont, or aucune operation
         // ne change de compte ici. La ligne est volontairement absente, pas oubliee.
 
-        QWidget *provisoire_categories = m_pages->widget(3);
-        m_pages->insertWidget(3, m_page_categories);
-        m_pages->removeWidget(provisoire_categories);
-        provisoire_categories->deleteLater();
-        m_pages->setCurrentIndex(0);
 
         // M5-U4/U6 (lot L8) : la page des budgets remplace la page provisoire de l'index 2.
         // Elle recoit les six services : les trois de son affichage (budgets, categories,
@@ -153,10 +138,19 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         m_page_budgets = new PageBudgets(m_service_budgets, m_service_categories,
                                          m_service_parametres, m_service_transactions,
                                          m_service_comptes, m_service_donnees);
-        QWidget *provisoire_budgets = m_pages->widget(2);
-        m_pages->insertWidget(2, m_page_budgets);
-        m_pages->removeWidget(provisoire_budgets);
-        provisoire_budgets->deleteLater();
+        // L9 (M5-U-2) : la page des reglages REMPLACE l'entree qui n'existait pas encore.
+        // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
+        // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
+        // defaut M5-U-2 du registre, corrige ici.
+        m_page_reglages = new PageReglages(m_service_parametres, m_service_budgets);
+
+        // Une seule fois, dans l'ordre de la barre laterale. Une page, un index, aucun
+        // decalage possible : la lecon du 02/12/2026 est maintenant tenue par la structure.
+        m_pages->addWidget(m_page_comptes);      // 0
+        m_pages->addWidget(m_page_transactions); // 1
+        m_pages->addWidget(m_page_budgets);      // 2
+        m_pages->addWidget(m_page_categories);   // 3
+        m_pages->addWidget(m_page_reglages);     // 4
         m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
@@ -213,26 +207,26 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
     // encore branche ouvre une page qui dit ce qui arrive et quand. Une entree grisee laissait
     // croire que l'application n'avait qu'un seul ecran (constat de Stane, 02/12/2026) ; une
     // page d'explication est plus utile et tout aussi honnete.
+    // L9 : les cinq entrees ouvrent une vraie page. Le drapeau « branchee » et son infobulle
+    // « Module a venir » ont donc disparu : laisser une infobulle pareille sur une page
+    // terminee annoncait un chantier qui n'existe plus (constat M5-U-2 du registre).
     struct Entree
     {
         const char *texte;
         int page;
-        bool branchee;
         Icones::Nom icone;
     };
     const Entree entrees[] = {
-        { "Comptes", 0, true, Icones::Nom::Comptes },
-        { "Transactions", 1, false, Icones::Nom::Transactions },
-        { "Budgets", 2, false, Icones::Nom::Budgets },
-        { "Catégories", 3, true, Icones::Nom::Categories },
-        { "Réglages", 4, false, Icones::Nom::Reglages },
+        { "Comptes", 0, Icones::Nom::Comptes },
+        { "Transactions", 1, Icones::Nom::Transactions },
+        { "Budgets", 2, Icones::Nom::Budgets },
+        { "Catégories", 3, Icones::Nom::Categories },
+        { "Réglages", 4, Icones::Nom::Reglages },
     };
 
     for (const Entree &entree : entrees) {
         QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte),
                                                  entree.page, entree.icone);
-        if (!entree.branchee)
-            bouton->setToolTip(tr("Module à venir : cliquez pour voir ce qui est prévu."));
         disposition->addWidget(bouton);
     }
 
@@ -320,23 +314,11 @@ void FenetrePrincipale::construire_interface()
             tr("La base de données n'a pas pu être ouverte"),
             tr("Chemin essayé : %1\n\nVérifiez que le dossier existe et qu'il est accessible en "
                "écriture, puis relancez l'application.").arg(m_chemin_base)));
-    } else {
-        m_pages->addWidget(construire_page_a_venir(
-            tr("Comptes"), tr("Chargement…")));          // remplace par la vraie page ensuite
     }
-
-    m_pages->addWidget(construire_page_a_venir(
-        tr("Module à venir"),
-        tr("L'écran des transactions (saisie, filtres, recherche) arrive avec le module M4-U "
-           "et la recherche M6. Les données sont déjà en base : rien ne sera à reprendre.")));
-    m_pages->addWidget(construire_page_a_venir(
-        tr("Module à venir"),
-        tr("Les budgets et leur progression arrivent avec le module M5. Le réglage du jour de "
-           "début du mois est déjà en place.")));
-    m_pages->addWidget(construire_page_a_venir(
-        tr("Module à venir"),
-        tr("Les réglages arrivent avec le module M5-U. Le service qui les gouverne "
-           "(jour de début du mois, de 1 à 28) est déjà écrit et testé.")));
+    // L9 : quand la base est ouverte, la pile reste VIDE ici. Les cinq vraies pages sont
+    // ajoutees a la suite, dans l'ordre de la barre laterale. Plus aucune page « Module a
+    // venir » ne traine dans le produit (le seul utilisateur de construire_page_a_venir()
+    // restant est ce message d'erreur, qui n'est pas une page de module).
 
     colonne_disposition->addWidget(m_pages, 1);
 
