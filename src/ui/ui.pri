@@ -70,6 +70,11 @@ FORMS += \
     $$PWD/dialogues/dialogue_budget.ui \
     $$PWD/dialogues/dialogue_parametres.ui
 
+# --- Reglages (M5-U-2, lot L9) -- CRLF : fichier -text (.gitattributes 3)
+HEADERS += $$PWD/pages/page_reglages.h
+SOURCES += $$PWD/pages/page_reglages.cpp
+FORMS += $$PWD/pages/page_reglages.ui
+
 # --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
 # HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
 FORMS += $$PWD/widgets/barre_filtres.ui

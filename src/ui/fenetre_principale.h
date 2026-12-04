@@ -28,6 +28,7 @@ class PageBudgets;
 class PageComptes;
 class PageTransactions;
 class PageCategories;
+class PageReglages;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
@@ -73,6 +74,8 @@ private:
     // M3-U : la page des categories (lot L5).
     PageCategories *m_page_categories = nullptr;
     PageBudgets *m_page_budgets = nullptr;
+    // L9 (M5-U-2) : la vraie page des reglages, index 4 de la barre laterale.
+    PageReglages *m_page_reglages = nullptr;
     QStackedWidget *m_pages = nullptr;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;

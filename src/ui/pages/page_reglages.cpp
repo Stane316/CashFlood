@@ -1,0 +1,147 @@
+// ----------------------------------------------------------------------------
+// page_reglages.cpp
+// Role : implementation de page_reglages.h.
+// Module : M5 (budgets et reglages), etage U   Date : 05/12/2026
+// ----------------------------------------------------------------------------
+#include "page_reglages.h"
+#include "ui_page_reglages.h"
+
+#include <QDate>
+#include <QLabel>
+#include <QLocale>
+#include <QPushButton>
+#include <QSpinBox>
+
+#include "core/modele/periode_budgetaire.h"
+#include "core/services/service_budget.h"
+#include "core/services/service_parametres.h"
+#include "ui/composants.h"
+#include "ui/icones.h"
+#include "ui/retours.h"
+#include "ui/theme.h"
+
+namespace
+{
+// « 1er » plutot que « 1 » : la phrase « le mois commence le 1er du mois » se lit d'un trait.
+QString jour_en_toutes_lettres(int jour)
+{
+    return jour == 1 ? QStringLiteral("1er") : QString::number(jour);
+}
+
+QString format_date(const QDate &date)
+{
+    return QLocale(QLocale::French).toString(date, QStringLiteral("d MMMM yyyy"));
+}
+} // namespace
+
+PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget *service_budget,
+                           QWidget *parent)
+    : QWidget(parent)
+    , m_ui(new Ui::PageReglages)
+    , m_service_parametres(service_parametres)
+    , m_service_budget(service_budget)
+{
+    m_ui->setupUi(this);
+
+    Theme::appliquer_variante(m_ui->label_section_periode, QStringLiteral("titreSection"));
+    Theme::appliquer_variante(m_ui->label_explication, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->label_apercu, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->label_etat, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->label_note, QStringLiteral("etiquetteSecondaire"));
+
+    // La borne haute est celle du service, pas un 28 recopie : une seule verite (RT-15).
+    m_ui->champ_jour->setRange(ServiceParametres::JOUR_DEBUT_MIN,
+                               ServiceParametres::JOUR_DEBUT_MAX);
+
+    // C2 : le bouton vient du composant commun, comme partout ailleurs.
+    Composants::habiller_bouton(m_ui->bouton_enregistrer, Composants::Variante::Principal,
+                                Icones::Nom::Succes);
+
+    // C5 : le retour d'action se place sous l'en-tete de la page et s'efface seul.
+    m_message = new MessageAction(this);
+    m_ui->disposition_principale->insertWidget(0, m_message);
+    m_message->setVisible(false);
+
+    connect(m_ui->champ_jour, QOverload<int>::of(&QSpinBox::valueChanged), this,
+            &PageReglages::previsualiser);
+    connect(m_ui->bouton_enregistrer, &QPushButton::clicked, this, &PageReglages::enregistrer);
+
+    // RT-17 : l'abonnement est pose UNE fois, ici. Si le jour change ailleurs (le dialogue
+    // de la page des budgets), cette page se remet a jour toute seule.
+    connect(m_service_parametres, &ServiceParametres::parametres_modifies, this,
+            &PageReglages::recharger);
+
+    recharger();
+}
+
+PageReglages::~PageReglages()
+{
+    delete m_ui;
+}
+
+void PageReglages::recharger()
+{
+    m_jour_enregistre = m_service_parametres->jour_debut_mois();
+
+    // Pas de signal pendant la remise en place : sinon previsualiser() repeint un apercu
+    // identique et le bouton clignote pour rien.
+    const bool bloquait = m_ui->champ_jour->blockSignals(true);
+    m_ui->champ_jour->setValue(m_jour_enregistre);
+    m_ui->champ_jour->blockSignals(bloquait);
+
+    previsualiser();
+}
+
+void PageReglages::previsualiser()
+{
+    const int jour = m_ui->champ_jour->value();
+    const PeriodeBudgetaire periode = PeriodeBudgetaire::contenant(QDate::currentDate(), jour);
+
+    m_ui->label_apercu->setText(
+        tr("Avec un mois qui commence le %1, la période en cours irait du %2 au %3.")
+            .arg(jour_en_toutes_lettres(jour), format_date(periode.debut()),
+                 format_date(periode.fin())));
+
+    const bool modifie = jour != m_jour_enregistre;
+    m_ui->bouton_enregistrer->setEnabled(modifie);
+
+    if (!modifie) {
+        m_ui->label_etat->setText(tr("Réglage enregistré : le %1 du mois.")
+                                      .arg(jour_en_toutes_lettres(jour)));
+        return;
+    }
+
+    // Deux cas se distinguent a l'ecran : le premier reglage, et la modification. Le second
+    // deplace des plafonds deja poses, et l'utilisateur doit le savoir avant de cliquer.
+    const int nombre_budgets = m_service_budget ? m_service_budget->lister().size() : 0;
+    if (nombre_budgets == 0) {
+        m_ui->label_etat->setText(
+            tr("Réglage enregistré : le %1 du mois. Celui que vous venez de saisir n'est pas "
+               "encore pris en compte.")
+                .arg(jour_en_toutes_lettres(m_jour_enregistre)));
+    } else {
+        m_ui->label_etat->setText(
+            tr("Réglage enregistré : le %1 du mois. Changer le jour déplacera les périodes de "
+               "vos %2 budget(s) déjà posés.")
+                .arg(jour_en_toutes_lettres(m_jour_enregistre))
+                .arg(nombre_budgets));
+    }
+}
+
+void PageReglages::enregistrer()
+{
+    const int jour = m_ui->champ_jour->value();
+    const Resultat resultat = m_service_parametres->definir_jour_debut_mois(jour);
+
+    if (!resultat.est_succes()) {
+        // Le service refuse (jour hors bornes) : on le dit, on n'efface pas la saisie, et on
+        // ne touche a rien d'autre.
+        m_message->afficher(resultat.message(), MessageAction::Type::Erreur);
+        return;
+    }
+
+    // parametres_modifies() a deja remis la page d'aplomb (abonnement ci-dessus) ; on ne
+    // reecrit donc pas l'etat ici, on se contente de confirmer.
+    m_message->afficher(tr("Le mois commence maintenant le %1.").arg(jour_en_toutes_lettres(jour)),
+                        MessageAction::Type::Succes);
+}
