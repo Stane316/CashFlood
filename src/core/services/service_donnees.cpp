@@ -124,6 +124,32 @@ bool ServiceDonnees::verifier_sauvegarde(const QString &chemin) const
     return version >= 0 && version == m_gestionnaire->version_schema();
 }
 
+bool ServiceDonnees::copier_la_base(const QString &source, const QString &partiel)
+{
+    // Le mode de journalisation décide de ce qu'est « la base » : en "delete", tout est dans le
+    // fichier ".db" ; en WAL, les dernières transactions vivent dans le fichier "-wal" tant
+    // qu'aucun point de reprise n'a eu lieu. Copier le seul ".db" donnerait alors une sauvegarde
+    // silencieusement incomplète (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
+    bool en_wal = false;
+    QSqlQuery mode(m_gestionnaire->base());
+    if (mode.exec(QStringLiteral("PRAGMA journal_mode")) && mode.next())
+        en_wal = mode.value(0).toString().compare(QStringLiteral("wal"), Qt::CaseInsensitive) == 0;
+    mode.finish();
+
+    if (!en_wal)
+        return QFile::copy(source, partiel);
+
+    // VACUUM INTO écrit une base complète (fichier "-wal" compris) et autonome, en un seul
+    // fichier : c'est la copie juste quand la copie de fichier ne l'est pas. Le chemin passe par
+    // une chaîne SQL : on double l'apostrophe, sinon un dossier « l'été » casserait la requête.
+    QString chemin_sql = partiel;
+    chemin_sql.replace(QLatin1Char('\''), QLatin1String("''"));
+    QSqlQuery copie(m_gestionnaire->base());
+    const bool copiee = copie.exec(QStringLiteral("VACUUM INTO '%1'").arg(chemin_sql));
+    copie.finish();
+    return copiee;
+}
+
 Resultat ServiceDonnees::sauvegarder(const QString &destination)
 {
     if (!est_pret())
@@ -152,12 +178,13 @@ Resultat ServiceDonnees::sauvegarder(const QString &destination)
     if (QFileInfo(destination).isDir())
         return Resultat::erreur(tr("Choisissez un fichier de sauvegarde, pas un dossier."));
 
-    // 1) copie vers un fichier provisoire ; 2) vérification ; 3) seulement alors, le nom final.
+    // 1) copie vers un fichier provisoire (VACUUM INTO si la base est en WAL) ; 2) vérification ;
+    // 3) seulement alors, le nom final.
     const QString partiel = destination + SUFFIXE_PARTIEL;
     QFile::remove(partiel);
-    if (!QFile::copy(source, partiel)) {
-        // QFile::copy retire normalement la destination en cas d'échec ; on le refait par
-        // sécurité pour ne jamais laisser un .partiel derrière nous.
+    if (!copier_la_base(source, partiel)) {
+        // La copie retire normalement sa destination en cas d'échec ; on le refait par sécurité
+        // pour ne jamais laisser un .partiel derrière nous.
         QFile::remove(partiel);
         return Resultat::erreur(
             tr("La copie a échoué. Vérifiez l'emplacement choisi et l'espace disponible."));

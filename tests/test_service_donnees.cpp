@@ -23,6 +23,17 @@
 #include "core/services/service_donnees.h"
 #include "registre_tests.h"
 
+// Service dont la vérification de copie répond toujours faux : c'est le seul moyen de mettre à
+// l'épreuve la garde de sauvegarder() (« la copie n'est renommée qu'une fois vérifiée »).
+// Pas de Q_OBJECT : cette sous-classe n'ajoute ni signal ni slot.
+class ServiceDonneesVerificationKO : public ServiceDonnees
+{
+public:
+    using ServiceDonnees::ServiceDonnees;
+
+    bool verifier_sauvegarde(const QString &) const override { return false; }
+};
+
 class TestServiceDonnees : public QObject
 {
     Q_OBJECT
@@ -154,6 +165,10 @@ private slots:
         QFile::remove(chemin(QStringLiteral("base.db")));
         QFile::remove(chemin(QStringLiteral("copie.db")));
         QFile::remove(chemin(QStringLiteral("copie.db.partiel")));
+        // Un test passe la base en mode WAL : SQLite laisse alors deux fichiers annexes, qui
+        // feraient échouer le test suivant si on les oubliait.
+        QFile::remove(chemin(QStringLiteral("base.db-wal")));
+        QFile::remove(chemin(QStringLiteral("base.db-shm")));
     }
 
     // ---- résumé ----
@@ -373,6 +388,77 @@ private slots:
         garnir(); // mêmes noms ("Mobile money", "Tontine") : plus de conflit d'unicité
         QCOMPARE(compter(QStringLiteral("transactions")), 2);
         QCOMPARE(m_service->resume().budgets, 1);
+    }
+
+    // ---- la copie n'est jamais renommée sans vérification (garde de sauvegarder) ----
+    void sauvegarde_annulee_quand_la_copie_est_illisible()
+    {
+        garnir();
+        ServiceDonneesVerificationKO service(&m_gestionnaire, m_depot_compte,
+                                             m_depot_transaction, m_depot_budget,
+                                             m_depot_categorie);
+
+        const Resultat resultat = service.sauvegarder(chemin(QStringLiteral("copie.db")));
+        QVERIFY(!resultat.est_succes());
+        QCOMPARE(resultat.message(),
+                 QStringLiteral("La sauvegarde créée est illisible : elle a été annulée."));
+        // Ni fichier final, ni fichier provisoire : rien d'à moitié écrit ne reste.
+        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db"))));
+        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
+        // Et la base de travail est intacte : refuser une copie n'efface rien.
+        QCOMPARE(compter(QStringLiteral("comptes")), 1);
+    }
+
+    void sauvegarde_nettoie_un_fichier_partiel_perime()
+    {
+        // Reste d'une sauvegarde interrompue (coupure de courant, disque plein).
+        QFile perime(chemin(QStringLiteral("copie.db.partiel")));
+        QVERIFY(perime.open(QIODevice::WriteOnly));
+        perime.write("reste d'une sauvegarde interrompue");
+        perime.close();
+
+        garnir();
+        const Resultat resultat = m_service->sauvegarder(chemin(QStringLiteral("copie.db")));
+        QVERIFY2(resultat.est_succes(), qPrintable(resultat.message()));
+        QCOMPARE(comptes_dans(chemin(QStringLiteral("copie.db"))), 1);
+        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
+    }
+
+    void sauvegarde_d_une_base_en_wal_garde_les_dernieres_ecritures()
+    {
+        // La base de l'application est en mode "delete", mais rien ne garantit qu'elle le reste.
+        // En WAL, les dernières transactions vivent dans le fichier "-wal" : une copie du seul
+        // ".db" les perdrait (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
+        QSqlQuery mode(m_gestionnaire.base());
+        QVERIFY(mode.exec(QStringLiteral("PRAGMA journal_mode=WAL")) && mode.next());
+        QCOMPARE(mode.value(0).toString().toLower(), QStringLiteral("wal"));
+        mode.finish();
+
+        garnir();
+        const Resultat resultat = m_service->sauvegarder(chemin(QStringLiteral("copie.db")));
+        QVERIFY2(resultat.est_succes(), qPrintable(resultat.message()));
+        // La copie doit contenir ce que la base contient, y compris la dernière écriture.
+        QCOMPARE(comptes_dans(chemin(QStringLiteral("copie.db"))), 1);
+        QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
+    }
+
+    // ---- messages (RM-D2 : un message clair, pas seulement un échec) ----
+    void message_du_chemin_vide_est_explicite()
+    {
+        QCOMPARE(m_service->sauvegarder(QString()).message(),
+                 QStringLiteral("Choisissez un emplacement pour la sauvegarde."));
+    }
+
+    void message_du_refus_de_la_base_elle_meme_est_explicite()
+    {
+        QCOMPARE(m_service->sauvegarder(chemin(QStringLiteral("base.db"))).message(),
+                 QStringLiteral("Choisissez un autre fichier que la base elle-même."));
+    }
+
+    void message_du_refus_d_un_dossier_est_explicite()
+    {
+        QCOMPARE(m_service->sauvegarder(m_dossier.path()).message(),
+                 QStringLiteral("Choisissez un fichier de sauvegarde, pas un dossier."));
     }
 
     // ---- robustesse (défense en profondeur) ----

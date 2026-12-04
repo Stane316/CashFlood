@@ -65,7 +65,10 @@ public:
 
     // Vrai si "chemin" est une base SQLite lisible, de même version de schéma que la base
     // ouverte. Public pour pouvoir être testé à part.
-    bool verifier_sauvegarde(const QString &chemin) const;
+    // Virtuelle pour une seule raison : sauvegarder() refuse de renommer la copie quand cette
+    // vérification échoue, et ce refus ne peut être mis à l'épreuve qu'en le faisant répondre
+    // faux (sous-classe de test). Sans cela, retirer la garde ne casse aucun test (audit M7).
+    virtual bool verifier_sauvegarde(const QString &chemin) const;
 
     // Sauvegarde d'abord, efface ensuite. Si la sauvegarde échoue : erreur et AUCUNE donnée
     // effacée (RM-D2). Le message précise toujours que rien n'a été effacé.
@@ -80,6 +83,11 @@ signals:
     void donnees_reinitialisees();
 
 private:
+    // Copie la base ouverte vers "partiel". Copie de fichier en mode "delete" ; VACUUM INTO
+    // en mode WAL, où les dernières écritures vivent dans le fichier "-wal" et seraient perdues
+    // par une simple copie du fichier ".db" (mesuré au M7 : 1 compte, 0 dans la copie).
+    bool copier_la_base(const QString &source, const QString &partiel);
+
     // Vrai si les cinq dépendances sont là. Un service construit avant ses dépôts (page
     // branchée trop tôt, test mal initialisé) doit répondre par un message, jamais planter :
     // même convention que ServiceBudget, durcie le 03/12 (M5-S2).
