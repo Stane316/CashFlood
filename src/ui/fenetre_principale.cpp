@@ -5,12 +5,15 @@
 // ----------------------------------------------------------------------------
 #include "fenetre_principale.h"
 
+#include <QAction>
+#include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -28,8 +31,11 @@
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
+#include "ui/dialogues/dialogue_reinitialisation.h"
+#include "ui/dialogues/sauvegarde_base.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
+#include "ui/menu.h"
 #include "ui/pages/page_budgets.h"
 #include "ui/pages/page_categories.h"
 #include "ui/pages/page_comptes.h"
@@ -56,8 +62,15 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
     : QMainWindow(parent)
 {
     setWindowTitle(tr("Ca$hfl00d — gestion de budget"));
-    resize(1100, 700);
-    setMinimumSize(880, 560);
+    // Mesure du 05/12/2026 (lot U-5) : sous 960 px de large, la barre de boutons de la page
+    // Comptes ne tient plus — « Supprimer » veut 137 px et n'en recoit que 112, « Descendre »
+    // veut 129 px et n'en recoit que 112 : les deux libelles sont coupes en plein mot. A 960 px
+    // tout est entier. Comme la taille est desormais MEMORISEE, une fenetre etroite le resterait
+    // de session en session : le minimum passe donc de 880x560 a 960x600 (mesure du 05/12,
+    // /tmp/harnais_m8u56/largeurs.cpp).
+    setMinimumSize(960, 600);
+    // Taille et position : celles de la derniere fois, ou 1100 x 700 au premier lancement.
+    restaurer_geometrie();
 
     const bool base_ouverte = ouvrir_base(chemin_base.isEmpty() ? chemin_par_defaut() : chemin_base);
 
@@ -92,6 +105,7 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
     }
 
     construire_interface();
+    construire_menu();
 
     if (base_ouverte) {
         m_page_comptes = new PageComptes(m_service_comptes, m_depot_transactions);
@@ -233,7 +247,7 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
 
     disposition->addStretch();
 
-    auto *pied = new QLabel(tr("Version 0.6 — MVP"));
+    auto *pied = new QLabel(tr("Version 0.7 — MVP"));
     pied->setObjectName(QStringLiteral("piedLaterale"));
     disposition->addWidget(pied);
 
@@ -375,4 +389,122 @@ void FenetrePrincipale::rafraichir_barre_etat()
             .arg(QDir::toNativeSeparators(m_chemin_base))
             .arg(m_gestionnaire.version_schema())
             .arg(comptes));
+}
+
+// ------------------------------------------------------------------------------------------
+// Menu, clavier et geometrie (chantier M8-U, lots U-5 et U-6)
+// ------------------------------------------------------------------------------------------
+void FenetrePrincipale::construire_menu()
+{
+    m_actions = Menu::construire(this);
+
+    // Chaque action est reliee a UN slot de la fenetre. Les quatre premiers transmettent a la
+    // page affichee : c'est elle qui sait ce que « nouveau » ou « supprimer » veulent dire.
+    connect(m_actions.nouveau, &QAction::triggered, this, &FenetrePrincipale::nouveau);
+    connect(m_actions.supprimer, &QAction::triggered, this,
+            &FenetrePrincipale::supprimer_selection);
+    connect(m_actions.rafraichir, &QAction::triggered, this, &FenetrePrincipale::rafraichir_page);
+    connect(m_actions.effacer_filtres, &QAction::triggered, this,
+            &FenetrePrincipale::effacer_filtres);
+    connect(m_actions.sauvegarder, &QAction::triggered, this,
+            &FenetrePrincipale::sauvegarder_base);
+    connect(m_actions.reinitialiser, &QAction::triggered, this,
+            &FenetrePrincipale::reinitialiser_donnees);
+    connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
+    connect(m_actions.a_propos, &QAction::triggered, this, &FenetrePrincipale::a_propos);
+
+    // Sans base ouverte, les actions qui ecrivent n'ont pas de sens : on les desactive au lieu
+    // de les laisser echouer en silence (meme regle que les boutons des pages).
+    const bool base_disponible = m_service_donnees != nullptr;
+    m_actions.nouveau->setEnabled(base_disponible);
+    m_actions.supprimer->setEnabled(base_disponible);
+    m_actions.rafraichir->setEnabled(base_disponible);
+    m_actions.effacer_filtres->setEnabled(base_disponible);
+    m_actions.sauvegarder->setEnabled(base_disponible);
+    m_actions.reinitialiser->setEnabled(base_disponible);
+}
+
+void FenetrePrincipale::transmettre_a_la_page(const char *methode) const
+{
+    QWidget *page = m_pages ? m_pages->currentWidget() : nullptr;
+    if (page == nullptr)
+        return;
+
+    // Le contrat est declare par chaque page (quatre slots publics, meme nom partout) : on
+    // verifie qu'il est la avant d'appeler, pour qu'une page ajoutee plus tard sans le contrat
+    // ne fasse pas echouer le clavier — elle l'ignore simplement.
+    if (page->metaObject()->indexOfMethod(QByteArray(methode) + "()") >= 0)
+        QMetaObject::invokeMethod(page, methode);
+}
+
+void FenetrePrincipale::nouveau()
+{
+    transmettre_a_la_page("action_principale");
+}
+
+void FenetrePrincipale::supprimer_selection()
+{
+    transmettre_a_la_page("supprimer_ligne");
+}
+
+void FenetrePrincipale::rafraichir_page()
+{
+    transmettre_a_la_page("rafraichir_affichage");
+}
+
+void FenetrePrincipale::effacer_filtres()
+{
+    transmettre_a_la_page("effacer_filtres");
+}
+
+void FenetrePrincipale::sauvegarder_base()
+{
+    if (m_service_donnees == nullptr)
+        return;
+    // Les memes deux fonctions que la page Reglages : un seul endroit connait le filtre de
+    // fichiers et le dossier de depart (SauvegardeBase, fiche M7 etape U3).
+    SauvegardeBase::sauvegarder_avec_dialogue(m_service_donnees, this);
+}
+
+void FenetrePrincipale::reinitialiser_donnees()
+{
+    if (m_service_donnees == nullptr)
+        return;
+
+    DialogueReinitialisation dialogue(m_service_donnees, this);
+    if (dialogue.exec() != QDialog::Accepted)
+        return;
+
+    // Les pages se rechargent par le signal donnees_reinitialisees() (RT-17) ; la barre d'etat,
+    // elle, se contente de dire ce qui vient de se passer.
+    statusBar()->showMessage(tr("Vos données ont été effacées."), 4000);
+}
+
+void FenetrePrincipale::a_propos()
+{
+    Composants::informer(
+        this, tr("À propos de Ca$hfl00d"),
+        tr("Ca$hfl00d — gestion de finances personnelles\n"
+           "Groupe 16 — IFRI/UAC — version 0.7 (MVP)\n\n"
+           "Qt %1").arg(QStringLiteral(QT_VERSION_STR)));
+}
+
+void FenetrePrincipale::restaurer_geometrie()
+{
+    QSettings reglages;
+    const QByteArray geometrie = reglages.value(QStringLiteral("fenetre/geometrie")).toByteArray();
+
+    // restoreGeometry() remet la taille ET la position, et se protege lui-meme d'un ecran qui
+    // n'existe plus (la fenetre n'est alors jamais placee hors de l'ecran courant).
+    if (!geometrie.isEmpty() && restoreGeometry(geometrie))
+        return;
+
+    resize(1100, 700);
+}
+
+void FenetrePrincipale::closeEvent(QCloseEvent *evenement)
+{
+    QSettings reglages;
+    reglages.setValue(QStringLiteral("fenetre/geometrie"), saveGeometry());
+    QMainWindow::closeEvent(evenement);
 }

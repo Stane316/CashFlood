@@ -7,6 +7,8 @@
 #include "ui_page_reglages.h"
 
 #include <QDate>
+#include <QEvent>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
@@ -75,6 +77,10 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     m_message = new MessageAction(this);
     m_ui->disposition_principale->insertWidget(0, m_message);
     m_message->setVisible(false);
+
+    // Entree, dans ce champ, veut dire « Enregistrer » (critere 8) : la page est un QWidget, le
+    // bouton par defaut de Qt ne joue donc pas, c'est ce filtre qui porte la regle.
+    m_ui->champ_jour->installEventFilter(this);
 
     connect(m_ui->champ_jour, QOverload<int>::of(&QSpinBox::valueChanged), this,
             &PageReglages::previsualiser);
@@ -186,4 +192,43 @@ void PageReglages::reinitialiser_donnees()
     m_message->afficher(tr("Vos données ont été effacées. Les catégories par défaut ont été "
                            "recréées."),
                         MessageAction::Type::Succes);
+}
+
+void PageReglages::action_principale()
+{
+    // Ctrl+N enregistre le reglage : c'est la seule action de cet ecran, et elle est sans
+    // danger. Le bouton reste la voie normale (il est inactif quand rien n'a change) ; ce slot
+    // suit exactement la meme regle, puisque c'est le bouton qui decide.
+    if (m_ui->bouton_enregistrer->isEnabled())
+        enregistrer();
+}
+
+void PageReglages::supprimer_ligne()
+{
+    // Rien a supprimer ici : le slot existe pour que le contrat soit le meme partout.
+}
+
+void PageReglages::rafraichir_affichage()
+{
+    recharger();
+}
+
+void PageReglages::effacer_filtres()
+{
+    // Cette page n'a pas de filtre : le geste n'a rien a faire.
+}
+
+bool PageReglages::eventFilter(QObject *objet, QEvent *evenement)
+{
+    // Entree dans le champ du jour = « Enregistrer », a la meme condition que le bouton.
+    // Un QSpinBox rend la touche non consommee (il se contente de lire sa saisie) : le filtre
+    // la voit donc passer, et c'est ici qu'on decide de son sens une fois pour toutes.
+    if (objet == m_ui->champ_jour && evenement->type() == QEvent::KeyPress) {
+        const int touche = static_cast<QKeyEvent *>(evenement)->key();
+        if (touche == Qt::Key_Return || touche == Qt::Key_Enter) {
+            action_principale();
+            return true;
+        }
+    }
+    return QWidget::eventFilter(objet, evenement);
 }

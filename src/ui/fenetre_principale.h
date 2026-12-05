@@ -12,6 +12,7 @@
 
 #include "core/donnees/gestionnaire_base.h"
 #include "ui/icones.h"
+#include "ui/menu.h"
 
 class DepotBudget;
 class DepotCategorie;
@@ -32,6 +33,7 @@ class PageReglages;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
+class QCloseEvent;
 
 class FenetrePrincipale : public QMainWindow
 {
@@ -43,8 +45,30 @@ public:
     explicit FenetrePrincipale(const QString &chemin_base = QString(), QWidget *parent = nullptr);
     ~FenetrePrincipale() override;
 
+protected:
+    // La taille et la position de la fenetre sont memorisees a la fermeture et reprises au
+    // lancement suivant (critere 9 du chantier M8-U, lot U-5).
+    void closeEvent(QCloseEvent *evenement) override;
+
+private slots:
+    // Les gestes du menu et du clavier. Chacun ne fait qu'une chose, et la page decide.
+    void nouveau();
+    void supprimer_selection();
+    void rafraichir_page();
+    void effacer_filtres();
+    void sauvegarder_base();
+    void reinitialiser_donnees();
+    void a_propos();
+
 private:
     void construire_interface();
+    void construire_menu();
+    // Donne un geste clavier a la page AFFICHEE. Elle seule sait ce que « nouveau » veut dire
+    // chez elle ; la fenetre ne fait que transmettre (le contrat est dans le commentaire de
+    // chaque page : action_principale(), supprimer_ligne(), rafraichir_affichage(),
+    // effacer_filtres()).
+    void transmettre_a_la_page(const char *methode) const;
+    void restaurer_geometrie();
     QWidget *construire_barre_laterale();
     QWidget *construire_page_a_venir(const QString &titre, const QString &explication);
     QPushButton *ajouter_navigation(QWidget *parent, const QString &texte, int page,
@@ -68,6 +92,9 @@ private:
     ServiceParametres *m_service_parametres = nullptr;
     ServiceBudget *m_service_budgets = nullptr;
     ServiceDonnees *m_service_donnees = nullptr;
+
+    // Les huit actions du menu (composant C9). Detruites par la fenetre, comme leurs menus.
+    Menu::Actions m_actions;
 
     PageComptes *m_page_comptes = nullptr;
     PageTransactions *m_page_transactions = nullptr;

@@ -36,6 +36,9 @@ QString Theme::selection()     { return QStringLiteral("#dfe3ff"); }
 QString Theme::positif()   { return QStringLiteral("#047857"); }
 QString Theme::negatif()   { return QStringLiteral("#b91c1c"); }
 QString Theme::bordure()   { return QStringLiteral("#e5e7eb"); }
+// Mesure du 05/12/2026 (lot U-6) : 3,64:1 sur blanc, 3,37:1 sur #f4f6fb. C'est la teinte la
+// plus claire qui tienne le seuil de 3:1 sur LES DEUX fonds du produit.
+QString Theme::bordureInteraction() { return QStringLiteral("#7d8794"); }
 QString Theme::accentSurvol()   { return QStringLiteral("#4338ca"); }
 QString Theme::fondLateraleSurvol()   { return QStringLiteral("#1f2632"); }
 QString Theme::texteSurLateraleFaible()   { return QStringLiteral("#b6bec9"); }
@@ -98,6 +101,7 @@ QString substituer_jetons(QString modele)
         { "@negatif", Theme::negatif() },
         { "@avertissement", Theme::avertissement() },
         { "@bordure", Theme::bordure() },
+        { "@bordure-interaction", Theme::bordureInteraction() },
     };
 
     // Piege mesure le 03/12/2026 : « @accent » est un prefixe de « @accent-clair ».
@@ -228,7 +232,7 @@ QPushButton:focus {
    regle de fleches ajoutee, toujours absentes. Le compteur garde donc l'apparence native, et
    l'ecart est inscrit au registre pour un correctif a base d'icones. */
 QLineEdit, QComboBox, QDateEdit {
-    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-champ;
+    background: @fond-surface; border: 1px solid @bordure-interaction; border-radius: @rayon-champ;
     padding: @espace-s @espace-m; selection-background-color: @accent;
     selection-color: @fond-surface;
 }
@@ -259,6 +263,15 @@ QHeaderView::section {
     border-bottom: 1px solid @bordure;
 }
 QTableView:focus { border: @focus-anneau solid @accent; }
+
+/* --- Cases a cocher : le carre est une information d'interface, il prend donc la bordure
+   d'interaction et le seuil de 3:1 (critere 5, lot U-6). */
+QCheckBox::indicator {
+    width: 16px; height: 16px; border: 1px solid @bordure-interaction;
+    border-radius: @rayon-champ; background: @fond-surface;
+}
+QCheckBox::indicator:checked { background: @accent; border-color: @accent; }
+QCheckBox::indicator:disabled { border-color: @bordure; background: @fond-application; }
 
 /* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
    variante soldePositif / soldeNegatif, appliquee par le code). */

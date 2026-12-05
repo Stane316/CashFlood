@@ -5,6 +5,9 @@
 // ----------------------------------------------------------------------------
 #include "composants.h"
 
+#include <QApplication>
+#include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QPushButton>
@@ -103,10 +106,12 @@ QTableWidgetItem *Composants::cellule(const QString &texte, Qt::Alignment aligne
 
 QTableWidgetItem *Composants::cellule_montant(const QString &texte, bool negatif)
 {
+    // Chiffres tabulaires (lot U-6) : c'est ici, et pas dans chaque page, que les montants
+    // prennent la police qui aligne les colonnes verticalement.
     auto *element = cellule(texte, Qt::AlignRight | Qt::AlignVCenter);
     // La couleur vient du theme, jamais d'une valeur ecrite ici (critere 1 de M8-U).
     element->setForeground(QColor(negatif ? Theme::negatif() : Theme::positif()));
-    QFont police = element->font();
+    QFont police = Composants::police_montants();
     police.setWeight(QFont::DemiBold);
     element->setFont(police);
     return element;
@@ -164,4 +169,51 @@ QTableView *Composants::vue_tableau(QWidget *parent)
     // Tri par la valeur (Qt::UserRole) : c'est le proxy qui la declare, la vue s'y range.
     vue->setSortingEnabled(false);
     return vue;
+}
+
+// ------------------------------------------------------------------------------------------
+// Police des montants (lot U-6). Mesure, pas espoir : on compare l'avance des dix chiffres.
+// ------------------------------------------------------------------------------------------
+namespace
+{
+// Les familles essayees, dans l'ordre. Toutes sont presentes sur Windows (kit du professeur)
+// ou sur une installation Linux standard ; aucune dependance n'est ajoutee au projet.
+const char *const FAMILLES_A_CHIFFRES_TABULAIRES[] = {
+    "Segoe UI", "DejaVu Sans", "Liberation Sans", "Verdana", "Tahoma", "Noto Sans"
+};
+}
+
+bool Composants::chiffres_tabulaires(const QFont &police)
+{
+    const QFontMetricsF mesures(police);
+    const qreal reference = mesures.horizontalAdvance(QLatin1Char('0'));
+    for (char chiffre = '1'; chiffre <= '9'; ++chiffre) {
+        if (!qFuzzyCompare(mesures.horizontalAdvance(QLatin1Char(chiffre)), reference))
+            return false;
+    }
+    return true;
+}
+
+QFont Composants::police_montants()
+{
+    // 1. La police du produit convient-elle deja ? C'est le cas le plus frequent : on ne
+    //    change alors RIEN a l'apparence, on le constate.
+    QFont candidate = QApplication::font();
+    if (chiffres_tabulaires(candidate))
+        return candidate;
+
+    // 2. Sinon, on essaie les familles installees, en gardant le corps et la graisse du produit.
+    const QStringList disponibles = QFontDatabase().families();
+    for (const char *famille : FAMILLES_A_CHIFFRES_TABULAIRES) {
+        const QString nom = QString::fromLatin1(famille);
+        if (!disponibles.contains(nom, Qt::CaseInsensitive))
+            continue;
+        candidate = QApplication::font();
+        candidate.setFamily(nom);
+        if (chiffres_tabulaires(candidate))
+            return candidate;
+    }
+
+    // 3. Aucune : on renvoie la police d'origine plutot qu'une police au hasard.
+    return QApplication::font();
 }
