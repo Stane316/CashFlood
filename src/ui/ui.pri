@@ -75,6 +75,14 @@ HEADERS += $$PWD/pages/page_reglages.h
 SOURCES += $$PWD/pages/page_reglages.cpp
 FORMS += $$PWD/pages/page_reglages.ui
 
+# --- Reinitialisation et sauvegarde (M7-U, lot M7U) ----- CRLF : fichier -text
+HEADERS += $$PWD/dialogues/dialogue_reinitialisation.h
+SOURCES += $$PWD/dialogues/dialogue_reinitialisation.cpp
+HEADERS += $$PWD/dialogues/sauvegarde_base.h
+SOURCES += $$PWD/dialogues/sauvegarde_base.cpp
+FORMS += \
+    $$PWD/dialogues/dialogue_reinitialisation.ui
+
 # --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
 # HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
 FORMS += $$PWD/widgets/barre_filtres.ui

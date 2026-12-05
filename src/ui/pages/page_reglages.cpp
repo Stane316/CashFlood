@@ -14,8 +14,11 @@
 
 #include "core/modele/periode_budgetaire.h"
 #include "core/services/service_budget.h"
+#include "core/services/service_donnees.h"
 #include "core/services/service_parametres.h"
 #include "ui/composants.h"
+#include "ui/dialogues/dialogue_reinitialisation.h"
+#include "ui/dialogues/sauvegarde_base.h"
 #include "ui/icones.h"
 #include "ui/retours.h"
 #include "ui/theme.h"
@@ -35,11 +38,12 @@ QString format_date(const QDate &date)
 } // namespace
 
 PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget *service_budget,
-                           QWidget *parent)
+                           ServiceDonnees *service_donnees, QWidget *parent)
     : QWidget(parent)
     , m_ui(new Ui::PageReglages)
     , m_service_parametres(service_parametres)
     , m_service_budget(service_budget)
+    , m_service_donnees(service_donnees)
 {
     m_ui->setupUi(this);
 
@@ -48,6 +52,9 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     Theme::appliquer_variante(m_ui->label_apercu, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->label_etat, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->label_note, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->label_section_donnees, QStringLiteral("titreSection"));
+    Theme::appliquer_variante(m_ui->label_explication_donnees,
+                              QStringLiteral("etiquetteSecondaire"));
 
     // La borne haute est celle du service, pas un 28 recopie : une seule verite (RT-15).
     m_ui->champ_jour->setRange(ServiceParametres::JOUR_DEBUT_MIN,
@@ -56,6 +63,13 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     // C2 : le bouton vient du composant commun, comme partout ailleurs.
     Composants::habiller_bouton(m_ui->bouton_enregistrer, Composants::Variante::Principal,
                                 Icones::Nom::Succes);
+    // M7-U : les deux gestes sur les donnees. La sauvegarde est secondaire (elle ne detruit
+    // rien) ; la remise a zero est en variante danger, comme toutes les actions destructrices,
+    // et sa double confirmation est dans le dialogue, pas ici.
+    Composants::habiller_bouton(m_ui->bouton_sauvegarder, Composants::Variante::Secondaire,
+                                Icones::Nom::Succes);
+    Composants::habiller_bouton(m_ui->bouton_reinitialiser, Composants::Variante::Danger,
+                                Icones::Nom::Supprimer);
 
     // C5 : le retour d'action se place sous l'en-tete de la page et s'efface seul.
     m_message = new MessageAction(this);
@@ -65,6 +79,13 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     connect(m_ui->champ_jour, QOverload<int>::of(&QSpinBox::valueChanged), this,
             &PageReglages::previsualiser);
     connect(m_ui->bouton_enregistrer, &QPushButton::clicked, this, &PageReglages::enregistrer);
+    connect(m_ui->bouton_sauvegarder, &QPushButton::clicked, this,
+            &PageReglages::sauvegarder_base);
+    connect(m_ui->bouton_reinitialiser, &QPushButton::clicked, this,
+            &PageReglages::reinitialiser_donnees);
+    // Une remise a zero change le nombre de budgets : la phrase d'avertissement doit suivre.
+    connect(m_service_donnees, &ServiceDonnees::donnees_reinitialisees, this,
+            &PageReglages::recharger);
 
     // RT-17 : l'abonnement est pose UNE fois, ici. Si le jour change ailleurs (le dialogue
     // de la page des budgets), cette page se remet a jour toute seule.
@@ -143,5 +164,26 @@ void PageReglages::enregistrer()
     // parametres_modifies() a deja remis la page d'aplomb (abonnement ci-dessus) ; on ne
     // reecrit donc pas l'etat ici, on se contente de confirmer.
     m_message->afficher(tr("Le mois commence maintenant le %1.").arg(jour_en_toutes_lettres(jour)),
+                        MessageAction::Type::Succes);
+}
+
+void PageReglages::sauvegarder_base()
+{
+    // Le dialogue systeme, le nom propose et le message de fin viennent tous de SauvegardeBase :
+    // la page, le dialogue de remise a zero et (bientot) le menu Fichier font le MEME geste.
+    SauvegardeBase::sauvegarder_avec_dialogue(m_service_donnees, this);
+}
+
+void PageReglages::reinitialiser_donnees()
+{
+    DialogueReinitialisation dialogue(m_service_donnees, this);
+
+    // La fenetre peut rester ouverte (sauvegarde impossible) : exec() ne rend la main qu'une
+    // fois la question tranchee, et le message ne s'affiche que si des donnees sont parties.
+    if (dialogue.exec() != QDialog::Accepted)
+        return;
+
+    m_message->afficher(tr("Vos données ont été effacées. Les catégories par défaut ont été "
+                           "recréées."),
                         MessageAction::Type::Succes);
 }

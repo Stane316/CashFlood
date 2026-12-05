@@ -142,7 +142,8 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
         // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
         // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
         // defaut M5-U-2 du registre, corrige ici.
-        m_page_reglages = new PageReglages(m_service_parametres, m_service_budgets);
+        m_page_reglages = new PageReglages(m_service_parametres, m_service_budgets,
+                                          m_service_donnees);
 
         // Une seule fois, dans l'ordre de la barre laterale. Une page, un index, aucun
         // decalage possible : la lecon du 02/12/2026 est maintenant tenue par la structure.
