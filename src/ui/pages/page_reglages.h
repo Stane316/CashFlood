@@ -36,6 +36,21 @@ public slots:
     // Relit le reglage enregistre et remet la page dans l'etat « rien a enregistrer ».
     void recharger();
 
+    // Contrat clavier (chantier M8-U, lot U-5) : Ctrl+N, Suppr, F5 et Echap arrivent ici par la
+    // fenetre. Sur cet ecran, le geste principal est « Enregistrer » ; il n'y a pas de ligne a
+    // supprimer ni de filtre a effacer, et les slots correspondants ne font donc rien.
+    void action_principale();
+    void supprimer_ligne();
+    void rafraichir_affichage();
+    void effacer_filtres();
+
+protected:
+    // Entree : la touche du critere 8 de M8-U. Sur un formulaire, elle veut dire « valide ».
+    // La page est un QWidget, pas un QDialog : le mecanisme du bouton par defaut de Qt ne joue
+    // donc pas ici. Le filtre pose sur le champ fait le travail, avec la meme regle que Ctrl+N
+    // (c'est le bouton qui decide si il y a quelque chose a enregistrer).
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
+
 private slots:
     void previsualiser();  // a chaque frappe : montre la periode, sans rien ecrire en base
     void enregistrer();    // le seul endroit qui ecrit le reglage

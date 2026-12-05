@@ -414,3 +414,25 @@ void PageTransactions::supprimer_selection()
     }
     rafraichir();
 }
+void PageTransactions::action_principale()
+{
+    ajouter();
+}
+
+void PageTransactions::supprimer_ligne()
+{
+    supprimer_selection();
+}
+
+void PageTransactions::rafraichir_affichage()
+{
+    rafraichir();
+}
+
+void PageTransactions::effacer_filtres()
+{
+    // Echap : la barre de filtres revient a la liste complete (EX-R3). C'est la meme fonction
+    // que le bouton « Reinitialiser » de la barre : le clavier ne fait pas une seconde regle.
+    if (m_barre_filtres)
+        m_barre_filtres->reinitialiser();
+}

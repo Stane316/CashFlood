@@ -1,0 +1,79 @@
+// ----------------------------------------------------------------------------
+// menu.cpp
+// Role : implementation de menu.h.
+// Module : M8-U, lots U-5 et U-6   Date : 05/12/2026
+// ----------------------------------------------------------------------------
+#include "menu.h"
+
+#include <QAction>
+#include <QKeySequence>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMenuBar>
+
+#include "ui/icones.h"
+#include "ui/theme.h"
+
+namespace Menu
+{
+Actions construire(QMainWindow *fenetre)
+{
+    Actions actions;
+
+    // Les raccourcis passent par les sequences STANDARD de Qt (QKeySequence::New, Save,
+    // Quit, Delete, Refresh) : sur chaque systeme, c'est la touche que l'utilisateur attend.
+    // Echap n'a pas de sequence standard : c'est la touche, point.
+    actions.nouveau = new QAction(QObject::tr("&Nouveau"), fenetre);
+    actions.nouveau->setShortcut(QKeySequence::New);
+    actions.nouveau->setIcon(Icones::deux_etats(Icones::Nom::Ajouter, 16, Theme::textePrincipal(),
+                                                Theme::textePrincipal()));
+    actions.nouveau->setStatusTip(QObject::tr("Le geste principal de l'écran affiché"));
+
+    actions.supprimer = new QAction(QObject::tr("&Supprimer"), fenetre);
+    actions.supprimer->setShortcut(QKeySequence::Delete);
+    actions.supprimer->setIcon(Icones::deux_etats(Icones::Nom::Supprimer, 16,
+                                                  Theme::textePrincipal(),
+                                                  Theme::textePrincipal()));
+    actions.supprimer->setStatusTip(QObject::tr("Supprime la ligne sélectionnée"));
+
+    actions.rafraichir = new QAction(QObject::tr("&Rafraîchir"), fenetre);
+    actions.rafraichir->setShortcut(QKeySequence::Refresh);
+    actions.rafraichir->setStatusTip(QObject::tr("Relit les données de l'écran"));
+
+    actions.effacer_filtres = new QAction(QObject::tr("Effacer les &filtres"), fenetre);
+    actions.effacer_filtres->setShortcut(QKeySequence(Qt::Key_Escape));
+    actions.effacer_filtres->setStatusTip(QObject::tr("Revient à la liste complète"));
+
+    actions.sauvegarder = new QAction(QObject::tr("&Sauvegarder la base…"), fenetre);
+    actions.sauvegarder->setShortcut(QKeySequence::Save);
+    actions.sauvegarder->setStatusTip(QObject::tr("Enregistre une copie de vos données"));
+
+    actions.reinitialiser = new QAction(QObject::tr("&Réinitialiser les données…"), fenetre);
+    actions.reinitialiser->setStatusTip(
+        QObject::tr("Efface les comptes, les opérations, les budgets et les catégories"));
+
+    actions.quitter = new QAction(QObject::tr("&Quitter"), fenetre);
+    actions.quitter->setShortcut(QKeySequence::Quit);
+
+    actions.a_propos = new QAction(QObject::tr("À &propos de Ca$hfl00d"), fenetre);
+
+    // Le menu n'est pose qu'une fois : une barre de menus par fenetre, pas une par page.
+    QMenu *fichier = fenetre->menuBar()->addMenu(QObject::tr("&Fichier"));
+    fichier->addAction(actions.sauvegarder);
+    fichier->addAction(actions.reinitialiser);
+    fichier->addSeparator();
+    fichier->addAction(actions.quitter);
+
+    QMenu *edition = fenetre->menuBar()->addMenu(QObject::tr("&Édition"));
+    edition->addAction(actions.nouveau);
+    edition->addAction(actions.supprimer);
+    edition->addSeparator();
+    edition->addAction(actions.rafraichir);
+    edition->addAction(actions.effacer_filtres);
+
+    QMenu *aide = fenetre->menuBar()->addMenu(QObject::tr("&Aide"));
+    aide->addAction(actions.a_propos);
+
+    return actions;
+}
+} // namespace Menu

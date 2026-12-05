@@ -45,6 +45,15 @@ public:
     // signale un changement (trois signaux, fiche M4 etape U6).
     void rafraichir();
 
+public slots:
+    // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
+    // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
+    // d'un geste le declare quand meme : son slot ne fait rien, et le menu reste utilisable.
+    void action_principale();   // Ctrl+N : le geste principal de l'ecran
+    void supprimer_ligne();     // Suppr  : supprime la ligne selectionnee
+    void rafraichir_affichage();// F5     : relit les donnees
+    void effacer_filtres();     // Echap  : revient a la liste complete
+
 private slots:
     void ajouter();
     void modifier_selection();

@@ -257,3 +257,22 @@ void PageCategories::descendre()
     }
     selectionner_id(id);
 }
+void PageCategories::action_principale()
+{
+    ajouter();
+}
+
+void PageCategories::supprimer_ligne()
+{
+    supprimer_selection();
+}
+
+void PageCategories::rafraichir_affichage()
+{
+    rafraichir();
+}
+
+void PageCategories::effacer_filtres()
+{
+    // Cette page n'a pas de filtre : le geste n'a rien a faire.
+}

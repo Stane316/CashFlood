@@ -274,3 +274,22 @@ void PageComptes::descendre()
     if (m_message != nullptr)
         m_message->afficher(tr("« %1 » est descendu d'un rang.").arg(compte.nom));
 }
+void PageComptes::action_principale()
+{
+    ajouter();
+}
+
+void PageComptes::supprimer_ligne()
+{
+    supprimer();
+}
+
+void PageComptes::rafraichir_affichage()
+{
+    rafraichir();
+}
+
+void PageComptes::effacer_filtres()
+{
+    // Cette page n'a pas de filtre : le geste n'a rien a faire.
+}
