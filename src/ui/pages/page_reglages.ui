@@ -131,9 +131,60 @@
     </spacer>
    </item>
    <item>
+    <widget class="QLabel" name="label_section_donnees">
+     <property name="text">
+      <string>Sauvegarde et réinitialisation</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="label_explication_donnees">
+     <property name="text">
+      <string>La sauvegarde enregistre une copie complète de vos données dans un fichier que vous choisissez. La réinitialisation efface les comptes, les opérations, les budgets et vos catégories, puis recrée les catégories par défaut ; vos réglages, eux, sont conservés.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="ligne_donnees">
+     <property name="spacing">
+      <number>8</number>
+     </property>
+     <item>
+      <widget class="QPushButton" name="bouton_sauvegarder">
+       <property name="text">
+        <string>Sauvegarder la base…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_reinitialiser">
+       <property name="text">
+        <string>Réinitialiser les données…</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="espace_donnees">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
     <widget class="QLabel" name="label_note">
      <property name="text">
-      <string>La sauvegarde et la réinitialisation des données arrivent avec le menu Fichier (fiche M7) : cette page les accueillera à ce moment-là.</string>
+      <string>Ces deux actions figureront aussi dans le menu Fichier (fiche M8), avec leurs raccourcis.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

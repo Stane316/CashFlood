@@ -14,6 +14,7 @@
 
 class MessageAction;
 class ServiceBudget;
+class ServiceDonnees;
 class ServiceParametres;
 
 namespace Ui { class PageReglages; }
@@ -25,8 +26,10 @@ class PageReglages : public QWidget
 public:
     // ServiceParametres : le reglage lui-meme. ServiceBudget : seulement pour savoir si des
     // budgets existent, et donc si changer le jour decalera des plafonds deja poses.
+    // ServiceDonnees : la sauvegarde et la remise a zero (lot M7-U) — la page est l'ecran qui
+    // les accueille ; le menu Fichier les rappellera avec leurs raccourcis (fiche M8).
     PageReglages(ServiceParametres *service_parametres, ServiceBudget *service_budget,
-                 QWidget *parent = nullptr);
+                 ServiceDonnees *service_donnees, QWidget *parent = nullptr);
     ~PageReglages() override;
 
 public slots:
@@ -35,12 +38,15 @@ public slots:
 
 private slots:
     void previsualiser();  // a chaque frappe : montre la periode, sans rien ecrire en base
-    void enregistrer();    // le seul endroit qui ecrit
+    void enregistrer();    // le seul endroit qui ecrit le reglage
+    void sauvegarder_base();
+    void reinitialiser_donnees();
 
 private:
     Ui::PageReglages *m_ui;
     ServiceParametres *m_service_parametres;
     ServiceBudget *m_service_budget;
+    ServiceDonnees *m_service_donnees;
     MessageAction *m_message = nullptr;
     int m_jour_enregistre = 1; // ce que la base contient, pour savoir si le champ a bouge
 };
