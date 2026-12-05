@@ -306,3 +306,22 @@ void PageBudgets::ouvrir_reglages()
                                 .arg(m_service_parametres->jour_debut_mois()));
     }
 }
+void PageBudgets::action_principale()
+{
+    ajouter();
+}
+
+void PageBudgets::supprimer_ligne()
+{
+    supprimer();
+}
+
+void PageBudgets::rafraichir_affichage()
+{
+    recharger();
+}
+
+void PageBudgets::effacer_filtres()
+{
+    // Cette page n'a pas de filtre : le geste n'a rien a faire.
+}

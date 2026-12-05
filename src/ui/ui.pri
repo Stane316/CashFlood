@@ -10,6 +10,10 @@ SOURCES += $$PWD/composants.cpp
 HEADERS += $$PWD/retours.h
 SOURCES += $$PWD/retours.cpp
 
+# --- Menu et raccourcis (M8-U U-5/U-6, lot M8U_MENUS) -- CRLF : fichier -text
+HEADERS += $$PWD/menu.h
+SOURCES += $$PWD/menu.cpp
+
 # --- Assemblage (M8) : la fenetre et le theme ---
 HEADERS += $$PWD/theme.h
 SOURCES += $$PWD/theme.cpp

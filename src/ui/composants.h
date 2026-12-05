@@ -16,6 +16,7 @@
 
 #include "ui/icones.h"
 
+class QFont;
 class QPushButton;
 class QVBoxLayout;
 class QLabel;
@@ -73,6 +74,18 @@ bool confirmer(QWidget *parent, const QString &titre, const QString &texte,
 
 // Informe et attend le clic sur « Compris ».
 void informer(QWidget *parent, const QString &titre, const QString &texte);
+
+// Police des montants : chiffres tabulaires (critere 5 du chantier M8-U, lot U-6).
+// Qt 5.12 n'expose PAS les options OpenType (QFont::setFeature date de Qt 6) : on ne peut pas
+// demander « tnum ». On MESURE donc la police : si ses dix chiffres n'ont pas la meme avance,
+// on essaie les familles installees sur la machine, dans l'ordre d'une liste courte, et on
+// garde la premiere dont les chiffres s'alignent. Si aucune ne convient, on renvoie la police
+// d'origine : le produit reste lisible, et c'est la mesure qui le dit, pas une impression.
+QFont police_montants();
+
+// Vrai si les dix chiffres de la police ont exactement la meme avance (donc s'alignent
+// verticalement d'une ligne a l'autre). Public : le harnais du lot le verifie directement.
+bool chiffres_tabulaires(const QFont &police);
 }
 
 #endif // COMPOSANTS_H

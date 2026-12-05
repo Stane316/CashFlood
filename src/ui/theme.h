@@ -34,6 +34,13 @@ QString selection();
 QString positif();
 QString negatif();
 QString bordure();
+// Bordure des ELEMENTS INTERACTIFS (champ de saisie, liste deroulante, bouton a cocher).
+// Distincte de `bordure()` pour une raison mesuree (lot U-6, critere 5 du chantier M8-U) :
+// la bordure decorative des cartes donne 1,15:1 sur le fond de l'application — parfait pour
+// une separation discrete, insuffisant pour delimiter un champ que l'oeil doit trouver. Le
+// repere WCAG 1.4.11 demande 3:1 pour cette information-la : cette teinte donne 3,64:1 sur
+// blanc et 3,37:1 sur le fond de l'application.
+QString bordureInteraction();
 QString accentSurvol();
 QString fondLateraleSurvol();
 QString texteSurLateraleFaible();
