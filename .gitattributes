@@ -48,6 +48,10 @@
 # expliquee en tete de fichier. Quand un ancien fichier CRLF sera modifie, il
 # sera converti a ce moment-la, sans commit de masse.
 #
+# Les scripts d'outillage (Python) sont en LF, comme le reste du neuf : Windows les lit sans
+# difficulte, et un CRLF ferait echouer la comparaison des sorties d'un poste a l'autre.
+*.py       text eol=lf
+
 # --- 4. Normalisation complete, une seule fois, a la fin de la vague --------
 #   git add --renormalize .
 #   git status --short          # attendu : uniquement des fins de ligne
