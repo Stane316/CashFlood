@@ -50,6 +50,10 @@ protected:
     // lancement suivant (critere 9 du chantier M8-U, lot U-5).
     void closeEvent(QCloseEvent *evenement) override;
 
+    // La geometrie n'est connue qu'une fois la fenetre montree : c'est donc la premiere
+    // apparition qui declare l'ordre de tabulation de la page affichee (correctif du 05/12).
+    void showEvent(QShowEvent *evenement) override;
+
 private slots:
     // Les gestes du menu et du clavier. Chacun ne fait qu'une chose, et la page decide.
     void nouveau();

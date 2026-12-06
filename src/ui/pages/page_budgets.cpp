@@ -7,6 +7,7 @@
 #include "ui_page_budgets.h"
 
 #include <QDate>
+#include <QHBoxLayout>
 #include <QHash>
 #include <QHeaderView>
 #include <QLabel>
@@ -24,6 +25,7 @@
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
+#include "ui/jetons.h"
 #include "ui/dialogues/dialogue_budget.h"
 #include "ui/dialogues/dialogue_parametres.h"
 #include "ui/icones.h"
@@ -39,6 +41,11 @@ enum Colonne { COL_NOM = 0, COL_CATEGORIES, COL_DEPENSE, COL_PLAFOND, COL_RESTE,
 // A partir de quel pourcentage la barre passe en avertissement. La valeur est ici, une seule
 // fois, et la recette R08 de la fiche la verifie a l'ecran.
 const int SEUIL_ALERTE = 80;
+
+// Largeur de la colonne de progression, MESUREE le 05/12 : l'etiquette la plus longue du produit
+// (« 113 % — dépassé », 123 px a la police de l'application), plus une barre qui reste lisible
+// (60 px), plus l'espacement et les marges de cellule = 200 px.
+const int LARGEUR_PROGRESSION = 200;
 
 QString format_date(const QDate &date)
 {
@@ -66,15 +73,37 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     Theme::appliquer_variante(m_ui->label_periode, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->label_vide, QStringLiteral("etiquetteSecondaire"));
 
-    // C8 : le tableau du produit. La colonne qui se lit s'etire ; les nombres et la barre
-    // gardent leur largeur (sinon « 1 234 567 FCFA » se coupe).
+    // C8 : le tableau du produit. Mesure du 05/12 (defaut M8U-1) : avec toutes les colonnes en
+    // Stretch, le reste de la place etait PARTAGE a parts egales entre « Budget » et
+    // « Categories », sans regarder leur contenu — 115 px chacune pour 159 et 255 px necessaires,
+    // donc « Budget d… » et « Alimentat… ». Desormais :
+    //   - le nom du budget se dimensionne sur son contenu (il est court et ne doit jamais etre
+    //     coupe) ;
+    //   - la liste des categories se dimensionne aussi sur son contenu : c'est la seule facon de
+    //     ne RIEN perdre. Une premiere tentative l'a laissee en Stretch : mesure a 1 100 px, elle
+    //     tombait a 53 px pour 255 necessaires, c'est-a-dire pire que le defaut d'origine. Six
+    //     colonnes demandent 1 004 px pour un viewport de 802 px : quand le contenu depasse, on
+    //     defile horizontalement (le defilement se voit, l'ecrasement se devine) ;
+    //   - les nombres gardent leur largeur (sinon « 1 234 567 FCFA » se coupe) ;
+    //   - la progression a une largeur fixe, mesuree sur son contenu reel (barre + pourcentage).
     QHeaderView *entetes = m_ui->tableau_budgets->horizontalHeader();
-    entetes->setSectionResizeMode(QHeaderView::Stretch);
+    entetes->setSectionResizeMode(COL_NOM, QHeaderView::ResizeToContents);
+    entetes->setSectionResizeMode(COL_CATEGORIES, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_DEPENSE, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_PLAFOND, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_RESTE, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_PROGRESSION, QHeaderView::Fixed);
-    m_ui->tableau_budgets->setColumnWidth(COL_PROGRESSION, 200);
+    m_ui->tableau_budgets->setColumnWidth(COL_PROGRESSION, LARGEUR_PROGRESSION);
+
+    // Critere 8 (correctif du 05/12) : par defaut, Tab reste DANS un tableau Qt et passe de
+    // cellule en cellule — les boutons places sous le tableau devenaient inatteignables au
+    // clavier (mesure : « Nouveau budget » jamais focalise). Les fleches continuent de circuler
+    // dans les cellules ; Tab rend le focus a la page.
+    m_ui->tableau_budgets->setTabKeyNavigation(false);
+
+    // Six colonnes a 1 100 px ne tiennent pas : quand le contenu depasse, on defile plutot que
+    // d'ecraser les colonnes de texte (le defilement se voit, l'ecrasement se devine).
+    m_ui->tableau_budgets->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
 
     // C5 : le retour d'action se place sous l'en-tete de periode, la ou l'oeil revient apres
     // un clic. Il s'efface seul : aucun « OK » a cliquer.
@@ -183,8 +212,13 @@ void PageBudgets::recharger()
         QTableWidgetItem *nom = Composants::cellule(budget.nom);
         nom->setData(Qt::UserRole, budget.id);
         tableau->setItem(ligne, COL_NOM, nom);
-        tableau->setItem(ligne, COL_CATEGORIES,
-                         Composants::cellule(noms.join(QStringLiteral(", "))));
+        // La liste des categories peut etre longue : sa colonne cede la place en premier, donc
+        // elle peut etre rognee a l'affichage. Le texte ENTIER reste accessible par une infobulle
+        // — une colonne secondaire peut s'abreger, a condition de ne rien perdre (defaut M8U-1).
+        const QString liste_categories = noms.join(QStringLiteral(", "));
+        QTableWidgetItem *cellule_categories = Composants::cellule(liste_categories);
+        cellule_categories->setToolTip(liste_categories);
+        tableau->setItem(ligne, COL_CATEGORIES, cellule_categories);
 
         // Les trois montants sont alignes a droite. Seul le RESTE change de couleur, et
         // seulement quand il devient negatif : un tableau ou tout est vert ne signale plus
@@ -200,19 +234,44 @@ void PageBudgets::recharger()
 
         // La barre est plafonnee a 100 (Qt ne sait pas dessiner 113 %), mais le texte dit la
         // verite, et il porte « depasse » : la couleur seule ne suffit pas a un daltonien.
+        // Defaut M8U-2 (mesure du 05/12) : le pourcentage etait dessine DANS la barre ; des que
+        // le remplissage passait sous le texte, les dizaines disparaissaient (« 47 % » s'affichait
+        // « 7 % »). Le texte sort donc de la barre : une barre muette et une etiquette a cote,
+        // chacune avec sa place. Plus aucun chevauchement possible, quelle que soit la valeur.
         const int pourcentage = progression.pourcentage();
-        QProgressBar *barre = new QProgressBar();
+        auto *conteneur = new QWidget();
+        auto *disposition = new QHBoxLayout(conteneur);
+        disposition->setContentsMargins(0, 0, 0, 0);
+        disposition->setSpacing(Jetons::Espace::s);
+
+        QProgressBar *barre = new QProgressBar(conteneur);
         barre->setRange(0, 100);
         barre->setValue(qMin(pourcentage, 100));
-        barre->setFormat(progression.est_depasse() ? tr("%1 % — dépassé").arg(pourcentage)
-                                                   : tr("%1 %").arg(pourcentage));
+        barre->setTextVisible(false); // le texte est a cote, pas dessus
         const QString couleur = progression.est_depasse() ? Theme::negatif()
                                 : (pourcentage >= SEUIL_ALERTE ? Theme::avertissement()
                                                                : Theme::positif());
-        barre->setStyleSheet(QStringLiteral("QProgressBar { text-align: center; }"
-                                            "QProgressBar::chunk { background-color: %1; }")
-                                 .arg(couleur));
-        tableau->setCellWidget(ligne, COL_PROGRESSION, barre);
+        barre->setStyleSheet(QStringLiteral("QProgressBar::chunk { background-color: %1; }").arg(couleur));
+
+        // L'etiquette dit la verite (113 % reste 113 %) et porte « depasse » : la couleur seule
+        // ne suffit pas a un daltonien.
+        auto *etiquette = new QLabel(progression.est_depasse()
+                                         ? tr("%1 % — dépassé").arg(pourcentage)
+                                         : tr("%1 %").arg(pourcentage),
+                                     conteneur);
+        Theme::appliquer_variante(etiquette, progression.est_depasse()
+                                                 ? QStringLiteral("etiquetteErreur")
+                                                 : QStringLiteral("etiquetteSecondaire"));
+
+        // La barre peut se reduire, l'etiquette NON : son texte est la donnee (« 118 % —
+        // depasse »), une etiquette rognee afficherait un chiffre faux. Mesure du 05/12 : sans
+        // ces deux lignes, l'etiquette tombait a 84 px pour 116 necessaires.
+        barre->setMinimumWidth(40);
+        etiquette->setMinimumWidth(etiquette->sizeHint().width());
+
+        disposition->addWidget(barre, 1);
+        disposition->addWidget(etiquette);
+        tableau->setCellWidget(ligne, COL_PROGRESSION, conteneur);
 
         if (budget.id == id_a_reselectionner)
             ligne_a_selectionner = ligne;

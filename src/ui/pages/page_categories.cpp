@@ -34,6 +34,9 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     m_ui->vue_categories->setModel(m_modele);
     m_ui->vue_categories->setFrameShape(QFrame::NoFrame);
     m_ui->vue_categories->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    // Critere 8 (correctif du 05/12) : sans cette ligne, Tab reste dans le tableau et les boutons
+    // places a cote ne sont jamais atteignables au clavier (meme defaut que la page Budgets).
+    m_ui->vue_categories->setTabKeyNavigation(false);
     m_ui->vue_categories->setSelectionMode(QAbstractItemView::SingleSelection);
     m_ui->vue_categories->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_ui->vue_categories->verticalHeader()->setVisible(false);
