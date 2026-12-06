@@ -14,9 +14,9 @@
 #include <QLineEdit>
 #include <QPushButton>
 
-#include "core/donnees/depot_categorie.h"
-#include "core/donnees/depot_compte.h"
 #include "core/formatage_montant.h"
+#include "core/services/service_categorie.h"
+#include "core/services/service_compte.h"
 #include "ui/composants.h"
 #include "ui/theme.h"
 
@@ -27,7 +27,8 @@ namespace {
 const int DELAI_TEXTE_MS = 300;
 }  // namespace
 
-BarreFiltres::BarreFiltres(DepotCompte *comptes, DepotCategorie *categories, QWidget *parent)
+BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
+                           QWidget *parent)
     : QWidget(parent)
     , m_ui(new Ui::BarreFiltres)
     , m_comptes(comptes)

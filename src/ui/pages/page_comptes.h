@@ -14,7 +14,6 @@
 #include "core/modele/compte.h"
 
 class ServiceCompte;
-class DepotTransaction;
 class MessageAction;
 class EtatVide;
 class QStackedWidget;
@@ -29,7 +28,10 @@ class PageComptes : public QWidget
     Q_OBJECT
 
 public:
-    PageComptes(ServiceCompte *service, DepotTransaction *transactions, QWidget *parent = nullptr);
+    // S2c : un seul service. La page demande le solde courant et le nombre d'operations au
+    // service des comptes, qui tient deja le depot des operations ; elle ne voit plus aucun
+    // depot (RT-13).
+    explicit PageComptes(ServiceCompte *service, QWidget *parent = nullptr);
     ~PageComptes() override;
 
     // Relit tout et redessine la liste : appele apres chaque operation reussie.
@@ -58,7 +60,6 @@ private:
 
     Ui::PageComptes *m_ui;
     ServiceCompte *m_service;
-    DepotTransaction *m_transactions;
     // C5 (lot U-4) : la bande de confirmation des actions.
     MessageAction *m_message = nullptr;
     // C6 (lot U-4) : l'invitation affichee quand il n'y a aucun compte.

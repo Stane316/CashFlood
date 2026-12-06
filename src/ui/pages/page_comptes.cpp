@@ -13,7 +13,6 @@
 #include <QSet>
 #include <QPushButton>
 
-#include "core/donnees/depot_transaction.h"
 #include "core/formatage_montant.h"
 #include "core/services/service_compte.h"
 #include "ui/dialogues/dialogue_compte.h"
@@ -24,23 +23,10 @@
 #include "ui/retours.h"
 #include "ui/theme.h"
 
-namespace
-{
-// Solde courant d'un compte : solde initial + revenus - depenses. Le calcul ne fait que
-// sommer ce que le depot sait deja compter ; aucune regle metier nouvelle.
-qint64 solde_courant(const DepotTransaction *transactions, const Compte &compte)
-{
-    return compte.solde_initial
-           + transactions->somme(compte.id, TypeTransaction::revenu)
-           - transactions->somme(compte.id, TypeTransaction::depense);
-}
-}
-
-PageComptes::PageComptes(ServiceCompte *service, DepotTransaction *transactions, QWidget *parent)
+PageComptes::PageComptes(ServiceCompte *service, QWidget *parent)
     : QWidget(parent)
     , m_ui(new Ui::PageComptes)
     , m_service(service)
-    , m_transactions(transactions)
 {
     m_ui->setupUi(this);
 
@@ -119,7 +105,7 @@ void PageComptes::rafraichir()
     qint64 total = 0;
     for (const Compte &compte : comptes)
     {
-        const qint64 solde = solde_courant(m_transactions, compte);
+        const qint64 solde = m_service->solde(compte);
         total += solde;
 
         // Une ligne = un widget : le nom a gauche, le solde a droite, aligne comme dans un
@@ -244,7 +230,7 @@ void PageComptes::supprimer()
     if (compte.id == 0)
         return;
 
-    DialogueSuppressionCompte dialogue(m_service, m_transactions, compte, this);
+    DialogueSuppressionCompte dialogue(m_service, compte, this);
     if (dialogue.exec() != QDialog::Accepted)
         return;
 

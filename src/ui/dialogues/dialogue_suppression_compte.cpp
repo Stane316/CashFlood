@@ -8,20 +8,18 @@
 
 #include <QPushButton>
 
-#include "core/donnees/depot_transaction.h"
 #include "core/services/service_compte.h"
 #include "core/texte.h"
 #include "ui/theme.h"
 
 DialogueSuppressionCompte::DialogueSuppressionCompte(ServiceCompte *service,
-                                                     DepotTransaction *transactions,
                                                      const Compte &compte,
                                                      QWidget *parent)
     : QDialog(parent)
     , m_ui(new Ui::DialogueSuppressionCompte)
     , m_service(service)
     , m_compte(compte)
-    , m_nombre_transactions(transactions->compter_par_compte(compte.id))
+    , m_nombre_transactions(service->nombre_transactions(compte.id))
 {
     m_ui->setupUi(this);
     // La maquette reserve une hauteur fixe ; on laisse la disposition calculer la taille
