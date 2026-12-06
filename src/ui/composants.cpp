@@ -5,7 +5,10 @@
 // ----------------------------------------------------------------------------
 #include "composants.h"
 
+#include <QAbstractSpinBox>
 #include <QApplication>
+#include <QComboBox>
+#include <QHash>
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QHeaderView>
@@ -194,26 +197,101 @@ bool Composants::chiffres_tabulaires(const QFont &police)
     return true;
 }
 
-QFont Composants::police_montants()
+QFont Composants::police_montants(const QFont &depart, const QStringList &familles,
+                                 const std::function<bool(const QFont &)> &mesure)
 {
-    // 1. La police du produit convient-elle deja ? C'est le cas le plus frequent : on ne
-    //    change alors RIEN a l'apparence, on le constate.
-    QFont candidate = QApplication::font();
-    if (chiffres_tabulaires(candidate))
-        return candidate;
+    // 1. La police de depart convient-elle deja ? C'est le cas le plus frequent : on ne change
+    //    alors RIEN a l'apparence, on le constate.
+    if (mesure(depart))
+        return depart;
 
-    // 2. Sinon, on essaie les familles installees, en gardant le corps et la graisse du produit.
+    // 2. Sinon, on essaie les familles installees, en gardant le corps et la graisse du depart.
+    //    Une famille absente de la machine est sautee, pas inventee.
     const QStringList disponibles = QFontDatabase().families();
-    for (const char *famille : FAMILLES_A_CHIFFRES_TABULAIRES) {
-        const QString nom = QString::fromLatin1(famille);
+    for (const QString &nom : familles) {
         if (!disponibles.contains(nom, Qt::CaseInsensitive))
             continue;
-        candidate = QApplication::font();
+        QFont candidate = depart;
         candidate.setFamily(nom);
-        if (chiffres_tabulaires(candidate))
+        if (mesure(candidate))
             return candidate;
     }
 
-    // 3. Aucune : on renvoie la police d'origine plutot qu'une police au hasard.
-    return QApplication::font();
+    // 3. Aucune : on renvoie la police de depart plutot qu'une police au hasard.
+    return depart;
+}
+
+QFont Composants::police_montants()
+{
+    QStringList familles;
+    const int nombre = int(sizeof(FAMILLES_A_CHIFFRES_TABULAIRES)
+                           / sizeof(FAMILLES_A_CHIFFRES_TABULAIRES[0]));
+    for (int i = 0; i < nombre; ++i)
+        familles << QString::fromLatin1(FAMILLES_A_CHIFFRES_TABULAIRES[i]);
+
+    return police_montants(QApplication::font(), familles,
+                           [](const QFont &police) { return chiffres_tabulaires(police); });
+}
+
+int Composants::declarer_ordre_tabulation(QWidget *conteneur)
+{
+    if (conteneur == nullptr)
+        return 0;
+
+    // On ne chaine que ce que l'utilisateur peut atteindre : visible, actif, et arretable au Tab.
+    // Le QLineEdit interne d'un compteur ou d'une liste deroulante n'est pas un element d'ecran :
+    // c'est le relais de son parent, on garde le parent.
+    QList<QWidget *> elements;
+    const QList<QWidget *> candidats = conteneur->findChildren<QWidget *>();
+    for (QWidget *candidat : candidats) {
+        if (!candidat->isVisibleTo(conteneur) || !candidat->isEnabled())
+            continue;
+        if (!(candidat->focusPolicy() & Qt::TabFocus))
+            continue;
+        if (qobject_cast<QAbstractSpinBox *>(candidat->parentWidget()) != nullptr
+            || qobject_cast<QComboBox *>(candidat->parentWidget()) != nullptr)
+            continue;
+        elements << candidat;
+    }
+    if (elements.size() < 2)
+        return elements.size();
+
+    // Ordre visuel : on trie d'abord par ordonnee, puis on regroupe en lignes (8 px de tolerance)
+    // et on trie chaque ligne par abscisse. Deux tris a comparateur STRICT : une tolerance dans un
+    // comparateur n'est pas un ordre strict, std::sort peut alors boucler (mesure du 05/12).
+    const auto y_de = [conteneur](QWidget *widget) {
+        return widget->mapTo(conteneur, QPoint(0, 0)).y();
+    };
+    const auto x_de = [conteneur](QWidget *widget) {
+        return widget->mapTo(conteneur, QPoint(0, 0)).x();
+    };
+    QList<QWidget *> par_ordonnee = elements;
+    std::sort(par_ordonnee.begin(), par_ordonnee.end(), [&](QWidget *gauche, QWidget *droite) {
+        if (y_de(gauche) != y_de(droite))
+            return y_de(gauche) < y_de(droite);
+        return x_de(gauche) < x_de(droite);
+    });
+
+    QHash<QWidget *, int> ligne;
+    int numero = -1;
+    int ordonnee_precedente = std::numeric_limits<int>::min();
+    for (QWidget *widget : par_ordonnee) {
+        if (ordonnee_precedente == std::numeric_limits<int>::min()
+            || y_de(widget) - ordonnee_precedente > 8)
+            ++numero;
+        ligne.insert(widget, numero);
+        ordonnee_precedente = y_de(widget);
+    }
+
+    QList<QWidget *> ordonnes = par_ordonnee;
+    std::sort(ordonnes.begin(), ordonnes.end(), [&](QWidget *gauche, QWidget *droite) {
+        if (ligne.value(gauche) != ligne.value(droite))
+            return ligne.value(gauche) < ligne.value(droite);
+        return x_de(gauche) < x_de(droite);
+    });
+
+    for (int i = 1; i < ordonnes.size(); ++i)
+        QWidget::setTabOrder(ordonnes.at(i - 1), ordonnes.at(i));
+
+    return ordonnes.size();
 }

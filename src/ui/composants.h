@@ -14,6 +14,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
+
 #include "ui/icones.h"
 
 class QFont;
@@ -83,9 +85,21 @@ void informer(QWidget *parent, const QString &titre, const QString &texte);
 // d'origine : le produit reste lisible, et c'est la mesure qui le dit, pas une impression.
 QFont police_montants();
 
+// La MEME fonction, mais avec sa mesure et sa liste de familles INJECTEES (correctif M8U-4 du
+// 05/12). Sans cette surcharge, le repli vers une famille de secours n'est pas verifiable : sur
+// une machine dont la police a deja des chiffres tabulaires, l'appel normal rend la police
+// d'origine et les deux chemins sont indiscernables. Le harnais injecte donc la mesure.
+QFont police_montants(const QFont &depart, const QStringList &familles,
+                      const std::function<bool(const QFont &)> &mesure);
+
 // Vrai si les dix chiffres de la police ont exactement la meme avance (donc s'alignent
 // verticalement d'une ligne a l'autre). Public : le harnais du lot le verifie directement.
 bool chiffres_tabulaires(const QFont &police);
+
+// Ordre de tabulation (critere 8 de M8-U, correctif du 05/12) : remet la chaine de focus du
+// conteneur dans l'ordre VISUEL (de haut en bas, puis de gauche a droite). Rend le nombre de
+// widgets chaines. A appeler quand la geometrie est connue (page affichee, fenetre montree).
+int declarer_ordre_tabulation(QWidget *conteneur);
 }
 
 #endif // COMPOSANTS_H

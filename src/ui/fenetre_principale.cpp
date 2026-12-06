@@ -351,6 +351,17 @@ void FenetrePrincipale::afficher_page(int index)
 
     m_pages->setCurrentIndex(index);
 
+    // Critere 8 (correctif du 05/12) : la chaine de tabulation suit l'ordre VISUEL de la page
+    // affichee. Fait ici, en un seul endroit, plutot que page par page : une page ajoutee plus
+    // tard en herite sans rien ecrire. Mesure avant correctif : la page Transactions envoyait le
+    // focus sur « Reinitialiser » en dernier alors qu'il est en haut a droite, et les pages
+    // Budgets et Categories ne laissaient jamais atteindre leurs boutons au clavier.
+    if (m_pages->currentWidget() != nullptr) {
+        if (QLayout *disposition = m_pages->currentWidget()->layout())
+            disposition->activate();
+        Composants::declarer_ordre_tabulation(m_pages->currentWidget());
+    }
+
     for (int i = 0; i < m_boutons_navigation.size(); ++i)
         m_boutons_navigation.at(i)->setChecked(i == index);
 
@@ -500,6 +511,21 @@ void FenetrePrincipale::restaurer_geometrie()
         return;
 
     resize(1100, 700);
+}
+
+void FenetrePrincipale::showEvent(QShowEvent *evenement)
+{
+    QMainWindow::showEvent(evenement);
+
+    // Une seule fois : les positions des widgets ne changent plus apres la mise en page initiale.
+    static bool deja = false;
+    if (deja || m_pages == nullptr || m_pages->currentWidget() == nullptr)
+        return;
+    deja = true;
+
+    if (QLayout *disposition = m_pages->currentWidget()->layout())
+        disposition->activate();
+    Composants::declarer_ordre_tabulation(m_pages->currentWidget());
 }
 
 void FenetrePrincipale::closeEvent(QCloseEvent *evenement)
