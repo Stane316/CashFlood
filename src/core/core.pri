@@ -94,3 +94,7 @@ SOURCES += $$PWD/services/service_budget.cpp
 # --- M7-S : reinitialisation et sauvegarde (etapes S1-S2) -------------------
 HEADERS += $$PWD/services/service_donnees.h
 SOURCES += $$PWD/services/service_donnees.cpp
+
+# --- M8-ASM : contexte d'application (structure de pointeurs, RT-13) ------
+# Une structure seule : aucun .cpp, elle ne cree rien et ne possede rien.
+HEADERS += $$PWD/contexte_application.h
