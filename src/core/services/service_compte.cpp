@@ -15,7 +15,9 @@
 #include <utility>
 
 #include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
+#include "core/modele/type_transaction.h"
 
 namespace
 {
@@ -37,6 +39,20 @@ ServiceCompte::ServiceCompte(DepotCompte *depotCompte,
 QList<Compte> ServiceCompte::lister() const
 {
     return m_depotCompte->lister();
+}
+
+qint64 ServiceCompte::solde(const Compte &compte) const
+{
+    // Aucune regle metier nouvelle : le solde initial vient du compte, le reste est deja
+    // compte par le depot des operations (somme des revenus, somme des depenses).
+    return compte.solde_initial
+           + m_depotTransaction->somme(compte.id, TypeTransaction::revenu)
+           - m_depotTransaction->somme(compte.id, TypeTransaction::depense);
+}
+
+int ServiceCompte::nombre_transactions(int compte_id) const
+{
+    return m_depotTransaction->compter_par_compte(compte_id);
 }
 
 Resultat ServiceCompte::creer(const QString &nom, qint64 solde_initial)

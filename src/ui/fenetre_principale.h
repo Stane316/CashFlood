@@ -1,30 +1,23 @@
 // ----------------------------------------------------------------------------
 // fenetre_principale.h
-// Role : la fenetre du logiciel : ouvre la base, construit les services, affiche les pages.
+// Role : la fenetre du logiciel : affiche les pages et transmet les gestes du menu.
 // Module : assemblage (M8)   Date : 02/12/2026
-// Remarque : c'est le SEUL endroit ou l'application ouvre la base de donnees. Les pages
-//            recoivent des services deja construits et n'en savent pas plus (RT-13).
+//          CORRIGE le 06/12/2026 (sous-sprint S2b) : la fenetre n'ouvre plus la base et ne
+//          construit plus aucun service. Elle RECOIT un ContexteApplication rempli par
+//          main(). C'est la seule facon de tenir RT-13 : l'interface ne connait plus ni
+//          depot ni GestionnaireBase (COUCHE-02 : 14 -> 0).
+// Remarque : la fenetre ne possede rien de ce que le contexte lui designe ; elle n'a donc
+//            plus de destructeur.
 // ----------------------------------------------------------------------------
 #ifndef FENETRE_PRINCIPALE_H
 #define FENETRE_PRINCIPALE_H
 
 #include <QMainWindow>
 
-#include "core/donnees/gestionnaire_base.h"
+#include "core/contexte_application.h"
 #include "ui/icones.h"
 #include "ui/menu.h"
 
-class DepotBudget;
-class DepotCategorie;
-class DepotCompte;
-class DepotParametre;
-class DepotTransaction;
-class ServiceBudget;
-class ServiceCompte;
-class ServiceCategorie;
-class ServiceDonnees;
-class ServiceParametres;
-class ServiceTransaction;
 class PageBudgets;
 class PageComptes;
 class PageTransactions;
@@ -40,10 +33,9 @@ class FenetrePrincipale : public QMainWindow
     Q_OBJECT
 
 public:
-    // « chemin_base » vide : la base de l'utilisateur, dans son dossier de donnees.
-    // Un chemin explicite sert aux essais et aux captures d'ecran.
-    explicit FenetrePrincipale(const QString &chemin_base = QString(), QWidget *parent = nullptr);
-    ~FenetrePrincipale() override;
+    // Le contexte est rempli par main() : la base y est ouverte (ou non), et les six
+    // services y sont construits. « est_base_ouverte == false » : la fenetre affiche pourquoi.
+    explicit FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent = nullptr);
 
 protected:
     // La taille et la position de la fenetre sont memorisees a la fermeture et reprises au
@@ -78,24 +70,12 @@ private:
     QPushButton *ajouter_navigation(QWidget *parent, const QString &texte, int page,
                                     Icones::Nom icone);
 
-    bool ouvrir_base(const QString &chemin_base);
     void afficher_page(int index);
     void rafraichir_barre_etat();
 
-    // Declare en premier : detruit en dernier (les services et les pages en dependent).
-    GestionnaireBase m_gestionnaire;
-
-    DepotCompte *m_depot_comptes = nullptr;
-    DepotTransaction *m_depot_transactions = nullptr;
-    DepotCategorie *m_depot_categories = nullptr;
-    DepotBudget *m_depot_budgets = nullptr;
-    DepotParametre *m_depot_parametres = nullptr;
-    ServiceCompte *m_service_comptes = nullptr;
-    ServiceCategorie *m_service_categories = nullptr;
-    ServiceTransaction *m_service_transactions = nullptr;
-    ServiceParametres *m_service_parametres = nullptr;
-    ServiceBudget *m_service_budgets = nullptr;
-    ServiceDonnees *m_service_donnees = nullptr;
+    // Copie du contexte : des adresses, rien de plus. Les objets designes sont construits
+    // par main() et lui survivent, donc ils vivent plus longtemps que cette fenetre (S2b).
+    ContexteApplication m_contexte;
 
     // Les huit actions du menu (composant C9). Detruites par la fenetre, comme leurs menus.
     Menu::Actions m_actions;
@@ -112,7 +92,6 @@ private:
     QLabel *m_sous_titre_page = nullptr;
     QLabel *m_etiquette_etat = nullptr;
     QList<QPushButton *> m_boutons_navigation;
-    QString m_chemin_base;
 };
 
 #endif // FENETRE_PRINCIPALE_H

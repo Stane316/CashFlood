@@ -12,7 +12,6 @@
 #include "core/modele/compte.h"
 
 class ServiceCompte;
-class DepotTransaction;
 
 namespace Ui { class DialogueSuppressionCompte; }
 
@@ -21,8 +20,8 @@ class DialogueSuppressionCompte : public QDialog
     Q_OBJECT
 
 public:
+    // S2c : le nombre d'operations vient du service (nombre_transactions), plus du depot.
     DialogueSuppressionCompte(ServiceCompte *service,
-                              DepotTransaction *transactions,
                               const Compte &compte,
                               QWidget *parent = nullptr);
     ~DialogueSuppressionCompte() override;

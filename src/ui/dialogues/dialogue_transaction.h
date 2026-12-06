@@ -14,8 +14,8 @@
 #include "core/modele/transaction.h"
 
 class ServiceTransaction;
-class DepotCompte;
-class DepotCategorie;
+class ServiceCompte;
+class ServiceCategorie;
 class QLabel;
 
 namespace Ui { class DialogueTransaction; }
@@ -26,9 +26,11 @@ class DialogueTransaction : public QDialog
 
 public:
     // « existant » avec id == 0 : creation. Sinon modification de cette operation.
+    // S2c : les deux listes se remplissent par les services (lister(), divers()) ; le
+    // dialogue ne voit plus aucun depot.
     DialogueTransaction(ServiceTransaction *service,
-                        DepotCompte *comptes,
-                        DepotCategorie *categories,
+                        ServiceCompte *comptes,
+                        ServiceCategorie *categories,
                         const Transaction &existant,
                         QWidget *parent = nullptr);
     ~DialogueTransaction() override;
@@ -53,8 +55,8 @@ private:
 
     Ui::DialogueTransaction *m_ui;
     ServiceTransaction *m_service;
-    DepotCompte *m_comptes;
-    DepotCategorie *m_categories;
+    ServiceCompte *m_comptes;
+    ServiceCategorie *m_categories;
     Transaction m_existant;
     int m_id_enregistre = 0;
 

@@ -322,6 +322,54 @@ private slots:
         QVERIFY(!m_service->creer(QStringLiteral("    "), 0).est_succes());
         QCOMPARE(espion.count(), 0);
     }
+    // --- S2c : les deux lectures que les pages faisaient a travers le depot ---
+
+    void le_solde_additionne_revenus_et_depenses()
+    {
+        // Depuis S2c, la page des comptes ne calcule plus le solde elle-meme : elle appelle
+        // ce service. Le calcul deplace est donc fixe ici, une fois pour toutes.
+        QVERIFY(m_service->creer(QStringLiteral("Courant"), 10000).est_succes());
+        const Compte compte = m_service->lister().first();
+
+        Transaction revenu;
+        revenu.compte_id = compte.id;
+        revenu.categorie_id = 1;  // « Alimentation », creee au premier lancement
+        revenu.type = TypeTransaction::revenu;
+        revenu.montant = 2500;
+        revenu.date_operation = QDate(2026, 11, 20);
+        QVERIFY(m_depotTransaction->inserer(revenu) > 0);
+
+        Transaction depense = revenu;
+        depense.type = TypeTransaction::depense;
+        depense.montant = 700;
+        QVERIFY(m_depotTransaction->inserer(depense) > 0);
+
+        // 10000 de solde initial, plus 2500 de revenus, moins 700 de depenses.
+        QCOMPARE(m_service->solde(compte), qint64(11800));
+
+        // Un compte sans operation : le solde est exactement son solde initial.
+        QVERIFY(m_service->creer(QStringLiteral("Livret"), -300).est_succes());
+        QCOMPARE(m_service->solde(m_service->lister().last()), qint64(-300));
+    }
+
+    void le_nombre_de_transactions_est_celui_du_depot()
+    {
+        // S2c : c'est le nombre que la confirmation de suppression annonce avant d'agir.
+        QVERIFY(m_service->creer(QStringLiteral("Livret"), 0).est_succes());
+        const Compte compte = m_service->lister().first();
+        QCOMPARE(m_service->nombre_transactions(compte.id), 0);
+
+        Transaction transaction;
+        transaction.compte_id = compte.id;
+        transaction.categorie_id = 1;
+        transaction.type = TypeTransaction::depense;
+        transaction.montant = 500;
+        transaction.date_operation = QDate(2026, 11, 21);
+        QVERIFY(m_depotTransaction->inserer(transaction) > 0);
+        QVERIFY(m_depotTransaction->inserer(transaction) > 0);
+
+        QCOMPARE(m_service->nombre_transactions(compte.id), 2);
+    }
 };
 
 DECLARER_TEST(TestServiceCompte)

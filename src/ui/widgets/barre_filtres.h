@@ -18,8 +18,8 @@
 
 #include "core/modele/filtre_transactions.h"
 
-class DepotCategorie;
-class DepotCompte;
+class ServiceCategorie;
+class ServiceCompte;
 class QLabel;
 
 namespace Ui { class BarreFiltres; }
@@ -33,9 +33,9 @@ class BarreFiltres : public QWidget
     Q_OBJECT
 
 public:
-    // Les depots servent a remplir les listes deroulantes. Aucune requete n'est ecrite
-    // ici : on demande lister() et on affiche.
-    BarreFiltres(DepotCompte *comptes, DepotCategorie *categories, QWidget *parent = nullptr);
+    // S2c : les services servent a remplir les listes deroulantes (lister()). Aucune
+    // requete n'est ecrite ici, et plus aucun depot n'est atteint.
+    BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories, QWidget *parent = nullptr);
     ~BarreFiltres() override;
 
     // Le filtre courant, TEXTE COMPRIS, construit a partir de l'etat des champs. Un champ
@@ -84,8 +84,8 @@ private:
     bool lire_filtre(FiltreTransactions *filtre, QString *erreur) const;
 
     Ui::BarreFiltres *m_ui;
-    DepotCompte *m_comptes;
-    DepotCategorie *m_categories;
+    ServiceCompte *m_comptes;
+    ServiceCategorie *m_categories;
     // Retarde la recherche pendant la frappe : 4 lettres tapees vite = 1 seule recherche.
     QTimer m_minuterie_texte;
     // Vrai quand le message affiche vient de la barre (montant illisible) et non du

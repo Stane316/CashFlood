@@ -16,17 +16,17 @@
 #include <QRadioButton>
 #include <QVBoxLayout>
 
-#include "core/donnees/depot_categorie.h"
-#include "core/donnees/depot_compte.h"
 #include "core/formatage_montant.h"
+#include "core/services/service_categorie.h"
+#include "core/services/service_compte.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/jetons.h"
 #include "ui/theme.h"
 
 DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
-                                         DepotCompte *comptes,
-                                         DepotCategorie *categories,
+                                         ServiceCompte *comptes,
+                                         ServiceCategorie *categories,
                                          const Transaction &existant,
                                          QWidget *parent)
     : QDialog(parent)
@@ -150,7 +150,7 @@ void DialogueTransaction::remplir_listes()
             m_ui->liste_categorie->addItem(categorie.nom, categorie.id);
 
         // « Divers » par defaut (maquette 2) : c'est la categorie de repli du produit.
-        const Categorie divers = m_categories->trouver_divers();
+        const Categorie divers = m_categories->divers();
         const int rang = m_ui->liste_categorie->findData(divers.id);
         if (rang >= 0)
             m_ui->liste_categorie->setCurrentIndex(rang);

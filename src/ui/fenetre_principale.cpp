@@ -14,16 +14,10 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
-#include <QStandardPaths>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QVBoxLayout>
 
-#include "core/donnees/depot_budget.h"
-#include "core/donnees/depot_categorie.h"
-#include "core/donnees/depot_compte.h"
-#include "core/donnees/depot_parametre.h"
-#include "core/donnees/depot_transaction.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
@@ -43,23 +37,9 @@
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
 
-namespace
-{
-// Dossier de donnees de l'utilisateur, cree au besoin. C'est le seul chemin que
-// l'application invente : il vient de QStandardPaths, donc il est correct sur Windows,
-// Linux et macOS sans une seule ligne specifique a un systeme.
-QString chemin_par_defaut()
-{
-    QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    if (dossier.isEmpty())
-        dossier = QDir::homePath() + QStringLiteral("/.cashflood");
-    QDir().mkpath(dossier);
-    return dossier + QStringLiteral("/cashflood.db");
-}
-}
-
-FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent)
+FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent)
     : QMainWindow(parent)
+    , m_contexte(contexte)
 {
     setWindowTitle(tr("Ca$hfl00d — gestion de budget"));
     // Mesure du 05/12/2026 (lot U-5) : sous 960 px de large, la barre de boutons de la page
@@ -72,92 +52,66 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
     // Taille et position : celles de la derniere fois, ou 1100 x 700 au premier lancement.
     restaurer_geometrie();
 
-    const bool base_ouverte = ouvrir_base(chemin_base.isEmpty() ? chemin_par_defaut() : chemin_base);
-
-    if (base_ouverte) {
-        m_depot_comptes = new DepotCompte(&m_gestionnaire);
-        m_depot_transactions = new DepotTransaction(&m_gestionnaire);
-        m_depot_categories = new DepotCategorie(&m_gestionnaire);
-        m_service_comptes = new ServiceCompte(m_depot_comptes, m_depot_transactions, &m_gestionnaire);
-        // M4-S : le service des operations, construit comme les autres (injection, RT-13).
-        // M3-S : les categories, pour que renommer une categorie change son nom dans la
-        // liste des operations (troisieme signal de la fiche M4, etape U6).
-        // M3-S4/S5 : les categories ont besoin du depot des operations (reaffectation vers
-        // « Divers ») et du gestionnaire (la transaction SQL qui rend l'ensemble atomique).
-        m_service_categories = new ServiceCategorie(m_depot_categories, m_depot_transactions,
-                                                    &m_gestionnaire);
-        m_service_transactions = new ServiceTransaction(m_depot_transactions, m_depot_comptes,
-                                                        m_depot_categories);
-        // M5 (etage U, lot L8) : les budgets et leur reglage. ServiceBudget a besoin du depot
-        // des operations (il additionne les depenses de la periode) et du gestionnaire (il
-        // ecrit deux tables dans une transaction, S1 de la fiche M5).
-        m_depot_budgets = new DepotBudget(&m_gestionnaire);
-        m_depot_parametres = new DepotParametre(&m_gestionnaire);
-        m_service_parametres = new ServiceParametres(m_depot_parametres);
-        m_service_budgets = new ServiceBudget(m_depot_budgets, m_depot_transactions,
-                                              m_service_parametres, &m_gestionnaire);
-        // M7 : le service de sauvegarde et de remise a zero. Personne ne l'appelle encore
-        // (le dialogue arrive avec U1-U4 de la fiche M7) : il est construit pour que la page
-        // des budgets puisse s'abonner a donnees_reinitialisees() des maintenant (M5-U6).
-        m_service_donnees = new ServiceDonnees(&m_gestionnaire, m_depot_comptes,
-                                               m_depot_transactions, m_depot_budgets,
-                                               m_depot_categories);
-    }
+    // S2b : la base a ete ouverte par main(), qui a rempli le contexte. Cette ligne remplace
+    // l'ancien ouvrir_base() : la fenetre ne touche plus a la base, elle lit son etat.
+    const bool est_base_ouverte = m_contexte.est_base_ouverte;
 
     construire_interface();
     construire_menu();
 
-    if (base_ouverte) {
-        m_page_comptes = new PageComptes(m_service_comptes, m_depot_transactions);
+    if (est_base_ouverte) {
+        // S2c : les pages ne recoivent plus aucun depot, seulement des services. C'est le
+        // sous-sprint qui ferme les 8 derniers COUCHE-02 : ce qui etait demande au depot
+        // (lister, sommer, compter) est maintenant demande au service, qui tient deja ce
+        // depot et ne l'a jamais fait suivre.
+        m_page_comptes = new PageComptes(m_contexte.comptes);
         // L9 : les pages ne sont plus posees « a la place » d'une provisoire. La pile est
         // remplie a la fin, dans l'ordre exact de la barre laterale (bloc « L9 » plus bas) :
         // c'est le seul moyen simple de garantir qu'une entree de navigation tombe sur une
         // page et une seule.
-        connect(m_service_comptes, &ServiceCompte::comptes_modifies,
+        connect(m_contexte.comptes, &ServiceCompte::comptes_modifies,
                 this, &FenetrePrincipale::rafraichir_barre_etat);
 
         // M4-U1 : la page des operations remplace la page provisoire « Module a venir »
         // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
         // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
-        m_page_transactions = new PageTransactions(m_service_transactions, m_service_comptes,
-                                                   m_service_categories, m_depot_comptes,
-                                                   m_depot_categories);
+        m_page_transactions = new PageTransactions(m_contexte.transactions, m_contexte.comptes,
+                                                   m_contexte.categories);
 
         // Un ajout, une modification ou une suppression d'operation change le SOLDE du
         // compte (solde initial + revenus - depenses). La page des comptes doit donc se
         // redessiner : sans cette ligne, la recette R5 de la fiche M4 echoue (le solde
         // reste celui d'avant la suppression jusqu'au redemarrage).
-        connect(m_service_transactions, &ServiceTransaction::transactions_modifiees,
+        connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees,
                 m_page_comptes, &PageComptes::rafraichir);
 
         // M3-U1 a U6 (lot L5) : la page des categories remplace la page provisoire de
         // l'index 3. Meme precaution que pour les deux autres : on insere a la place, puis
         // on retire la provisoire, sinon les pages suivantes se decalent d'un cran.
-        m_page_categories = new PageCategories(m_service_categories);
+        m_page_categories = new PageCategories(m_contexte.categories);
 
         // Renommer une categorie change son nom dans la liste des operations (recette R8 de
         // la fiche M3), et supprimer une categorie deplace ses operations vers « Divers » :
         // les deux doivent se voir sans quitter l'ecran. Le troisieme signal de la fiche M4
         // etait deja prevu pour cela.
-        connect(m_service_categories, &ServiceCategorie::categories_modifiees,
+        connect(m_contexte.categories, &ServiceCategorie::categories_modifiees,
                 m_page_transactions, &PageTransactions::rafraichir);
         // Et la page des comptes ne bouge pas : seuls les soldes y sont, or aucune operation
         // ne change de compte ici. La ligne est volontairement absente, pas oubliee.
-
 
         // M5-U4/U6 (lot L8) : la page des budgets remplace la page provisoire de l'index 2.
         // Elle recoit les six services : les trois de son affichage (budgets, categories,
         // reglages) et les trois qui changent ses chiffres (operations, comptes, remise a
         // zero) — c'est l'etape U6 de la fiche M5, faite ici en une seule fois.
-        m_page_budgets = new PageBudgets(m_service_budgets, m_service_categories,
-                                         m_service_parametres, m_service_transactions,
-                                         m_service_comptes, m_service_donnees);
+        m_page_budgets = new PageBudgets(m_contexte.budgets, m_contexte.categories,
+                                         m_contexte.parametres, m_contexte.transactions,
+                                         m_contexte.comptes, m_contexte.donnees);
         // L9 (M5-U-2) : la page des reglages REMPLACE l'entree qui n'existait pas encore.
         // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
         // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
         // defaut M5-U-2 du registre, corrige ici.
-        m_page_reglages = new PageReglages(m_service_parametres, m_service_budgets,
-                                          m_service_donnees);
+        m_page_reglages = new PageReglages(m_contexte.parametres, m_contexte.budgets,
+                                           m_contexte.donnees);
 
         // Une seule fois, dans l'ordre de la barre laterale. Une page, un index, aucun
         // decalage possible : la lecon du 02/12/2026 est maintenant tenue par la structure.
@@ -170,31 +124,6 @@ FenetrePrincipale::FenetrePrincipale(const QString &chemin_base, QWidget *parent
     }
     rafraichir_barre_etat();
     afficher_page(0);
-}
-
-FenetrePrincipale::~FenetrePrincipale()
-{
-    // Ordre impose : les services tiennent des pointeurs vers les depots, qui tiennent un
-    // pointeur vers le gestionnaire. On les detruit donc avant lui.
-    delete m_service_donnees;
-    delete m_service_budgets;
-    delete m_service_parametres;
-    delete m_service_transactions;
-    delete m_service_categories;
-    delete m_service_comptes;
-    delete m_depot_parametres;
-    delete m_depot_budgets;
-    delete m_depot_categories;
-    delete m_depot_transactions;
-    delete m_depot_comptes;
-    m_gestionnaire.fermer();
-}
-
-bool FenetrePrincipale::ouvrir_base(const QString &chemin)
-{
-    m_chemin_base = chemin;
-    const Resultat resultat = m_gestionnaire.ouvrir(chemin);
-    return resultat.est_succes();
 }
 
 QWidget *FenetrePrincipale::construire_barre_laterale()
@@ -323,12 +252,13 @@ void FenetrePrincipale::construire_interface()
 
     m_pages = new QStackedWidget;
 
-    if (!m_depot_comptes) {
+    if (!m_contexte.est_base_ouverte) {
         // La base n'a pas pu s'ouvrir : on le dit a l'ecran, on ne laisse pas une fenetre vide.
         m_pages->addWidget(construire_page_a_venir(
             tr("La base de données n'a pas pu être ouverte"),
-            tr("Chemin essayé : %1\n\nVérifiez que le dossier existe et qu'il est accessible en "
-               "écriture, puis relancez l'application.").arg(m_chemin_base)));
+            tr("Chemin essayé : %1\n\n%2\n\nVérifiez que le dossier existe et qu'il est "
+               "accessible en écriture, puis relancez l'application.")
+                .arg(m_contexte.chemin_base, m_contexte.message_ouverture)));
     }
     // L9 : quand la base est ouverte, la pile reste VIDE ici. Les cinq vraies pages sont
     // ajoutees a la suite, dans l'ordre de la barre laterale. Plus aucune page « Module a
@@ -389,16 +319,16 @@ void FenetrePrincipale::rafraichir_barre_etat()
     if (!m_etiquette_etat)
         return;
 
-    if (!m_depot_comptes) {
-        m_etiquette_etat->setText(tr("Base indisponible — %1").arg(m_chemin_base));
+    if (!m_contexte.est_base_ouverte) {
+        m_etiquette_etat->setText(tr("Base indisponible — %1").arg(m_contexte.chemin_base));
         return;
     }
 
-    const int comptes = m_service_comptes ? m_service_comptes->lister().size() : 0;
+    const int comptes = m_contexte.comptes ? m_contexte.comptes->lister().size() : 0;
     m_etiquette_etat->setText(
         tr("Base : %1  ·  schéma v%2  ·  %3 compte(s)")
-            .arg(QDir::toNativeSeparators(m_chemin_base))
-            .arg(m_gestionnaire.version_schema())
+            .arg(QDir::toNativeSeparators(m_contexte.chemin_base))
+            .arg(m_contexte.version_schema)
             .arg(comptes));
 }
 
@@ -426,7 +356,7 @@ void FenetrePrincipale::construire_menu()
 
     // Sans base ouverte, les actions qui ecrivent n'ont pas de sens : on les desactive au lieu
     // de les laisser echouer en silence (meme regle que les boutons des pages).
-    const bool base_disponible = m_service_donnees != nullptr;
+    const bool base_disponible = m_contexte.donnees != nullptr;
     m_actions.nouveau->setEnabled(base_disponible);
     m_actions.supprimer->setEnabled(base_disponible);
     m_actions.rafraichir->setEnabled(base_disponible);
@@ -470,19 +400,19 @@ void FenetrePrincipale::effacer_filtres()
 
 void FenetrePrincipale::sauvegarder_base()
 {
-    if (m_service_donnees == nullptr)
+    if (m_contexte.donnees == nullptr)
         return;
     // Les memes deux fonctions que la page Reglages : un seul endroit connait le filtre de
     // fichiers et le dossier de depart (SauvegardeBase, fiche M7 etape U3).
-    SauvegardeBase::sauvegarder_avec_dialogue(m_service_donnees, this);
+    SauvegardeBase::sauvegarder_avec_dialogue(m_contexte.donnees, this);
 }
 
 void FenetrePrincipale::reinitialiser_donnees()
 {
-    if (m_service_donnees == nullptr)
+    if (m_contexte.donnees == nullptr)
         return;
 
-    DialogueReinitialisation dialogue(m_service_donnees, this);
+    DialogueReinitialisation dialogue(m_contexte.donnees, this);
     if (dialogue.exec() != QDialog::Accepted)
         return;
 

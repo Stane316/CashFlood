@@ -49,6 +49,14 @@ struct ContexteApplication
     // travailler : base == nullptr ou base non ouverte => rien n'est construit.
     GestionnaireBase *base = nullptr;
 
+    // Ce que la base a répondu à l'ouverture, recopié ici au démarrage (sous-sprint
+    // S2b). Ces trois valeurs existent pour une seule raison : que l'interface puisse
+    // dire l'état de sa base — « ouverte, schéma v3 », ou « pas ouverte, voilà
+    // pourquoi » — SANS inclure gestionnaire_base.h, donc sans jamais l'atteindre.
+    bool est_base_ouverte = false;
+    QString message_ouverture; // vide quand la base s'est ouverte
+    int version_schema = 0;
+
     // Les dépôts : ils portent la durée de vie des services et ne s'adressent
     // jamais à l'interface (RT-13). L'interface lit les services, pas ce bloc.
     DepotCompte *depot_comptes = nullptr;

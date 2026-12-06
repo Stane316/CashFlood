@@ -1,6 +1,52 @@
+// ----------------------------------------------------------------------------
+// main.cpp
+// Role : la racine de composition de l'application (sous-sprint S2b) : elle ouvre la
+//        base, construit les cinq depots et les six services, remplit le contexte, puis
+//        passe ce contexte a la fenetre. Personne d'autre ne construit rien.
+// Module : assemblage (M8)   Auteur : Stane   Date : 06/12/2026
+// Remarque : c'est le SEUL fichier qui ouvre la base de donnees. FenetrePrincipale ne
+//            connait plus ni depot ni GestionnaireBase : elle recoit des adresses deja
+//            pretes et n'en sait pas plus (RT-13, COUCHE-02).
+// ----------------------------------------------------------------------------
 #include <QApplication>
+#include <QCoreApplication>
+#include <QDir>
+#include <QStandardPaths>
+
+#include "core/contexte_application.h"
+#include "core/donnees/depot_budget.h"
+#include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_parametre.h"
+#include "core/donnees/depot_transaction.h"
+#include "core/donnees/gestionnaire_base.h"
+#include "core/modele/resultat.h"
+#include "core/services/service_budget.h"
+#include "core/services/service_categorie.h"
+#include "core/services/service_compte.h"
+#include "core/services/service_donnees.h"
+#include "core/services/service_parametres.h"
+#include "core/services/service_transaction.h"
 #include "ui/fenetre_principale.h"
 #include "ui/theme.h"
+
+namespace
+{
+// Dossier de donnees de l'utilisateur, cree au besoin. C'est le seul chemin que
+// l'application invente : il vient de QStandardPaths, donc il est correct sur Windows,
+// Linux et macOS sans une seule ligne specifique a un systeme. Deplace ici depuis
+// fenetre_principale.cpp au sous-sprint S2b : la fenetre n'ouvre plus la base.
+QString chemin_par_defaut()
+{
+    QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (dossier.isEmpty())
+    {
+        dossier = QDir::homePath() + QStringLiteral("/.cashflood");
+    }
+    QDir().mkpath(dossier);
+    return dossier + QStringLiteral("/cashflood.db");
+}
+}
 
 int main(int argc, char *argv[])
 {
@@ -16,7 +62,55 @@ int main(int argc, char *argv[])
     // fenetre ne definit de couleur elle-meme.
     application.setStyleSheet(Theme::feuille_de_style());
 
-    FenetrePrincipale fenetre;
+    // ------------------------------------------------------------------------
+    // La composition (S2b). Trois etages, toujours dans cet ordre : la connexion,
+    // les depots, les services. Chaque objet recoit ceux de l'etage precedent par
+    // pointeur (injection, RT-13) et ne les possede pas : leur duree de vie est
+    // celle de main(), donc plus longue que celle de la fenetre.
+    // ------------------------------------------------------------------------
+
+    // 1. La connexion unique.
+    const QString chemin_base = chemin_par_defaut();
+    GestionnaireBase base;
+    const Resultat ouverture = base.ouvrir(chemin_base);
+
+    // 2. Les cinq depots : ils portent la duree de vie des services et ne sortent pas d'ici.
+    DepotCompte depot_comptes(&base);
+    DepotTransaction depot_transactions(&base);
+    DepotCategorie depot_categories(&base);
+    DepotBudget depot_budgets(&base);
+    DepotParametre depot_parametres(&base);
+
+    // 3. Les six services : tout ce que l'interface a le droit d'appeler.
+    ServiceCompte service_comptes(&depot_comptes, &depot_transactions, &base);
+    ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
+    ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
+    ServiceParametres service_parametres(&depot_parametres);
+    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base);
+    ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
+                                   &depot_categories);
+
+    // 4. Le contexte : des adresses et l'etat de la base, rien de plus. Il ne possede
+    //    rien : le detruire ne detruit aucun des objets ci-dessus.
+    ContexteApplication contexte;
+    contexte.chemin_base = chemin_base;
+    contexte.base = &base;
+    contexte.est_base_ouverte = ouverture.est_succes();
+    contexte.message_ouverture = ouverture.est_succes() ? QString() : ouverture.message();
+    contexte.version_schema = contexte.est_base_ouverte ? base.version_schema() : 0;
+    contexte.depot_comptes = &depot_comptes;
+    contexte.depot_transactions = &depot_transactions;
+    contexte.depot_categories = &depot_categories;
+    contexte.depot_budgets = &depot_budgets;
+    contexte.depot_parametres = &depot_parametres;
+    contexte.comptes = &service_comptes;
+    contexte.categories = &service_categories;
+    contexte.transactions = &service_transactions;
+    contexte.budgets = &service_budgets;
+    contexte.donnees = &service_donnees;
+    contexte.parametres = &service_parametres;
+
+    FenetrePrincipale fenetre(contexte);
     fenetre.show();
 
     return application.exec();

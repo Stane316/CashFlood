@@ -18,8 +18,6 @@
 class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
-class DepotCompte;
-class DepotCategorie;
 class ModeleTransactions;
 class ProxyTransactions;
 class BarreFiltres;
@@ -33,11 +31,11 @@ class PageTransactions : public QWidget
     Q_OBJECT
 
 public:
+    // S2c : trois services, aucun depot. Les listes deroulantes des filtres et les deux
+    // dialogues se remplissent par serviceComptes->lister() et serviceCategories->lister().
     PageTransactions(ServiceTransaction *service,
                      ServiceCompte *serviceComptes,
                      ServiceCategorie *serviceCategories,
-                     DepotCompte *comptes,
-                     DepotCategorie *categories,
                      QWidget *parent = nullptr);
     ~PageTransactions() override;
 
@@ -74,8 +72,6 @@ private:
     ServiceTransaction *m_service = nullptr;
     ServiceCompte *m_service_comptes = nullptr;
     ServiceCategorie *m_service_categories = nullptr;
-    DepotCompte *m_comptes = nullptr;
-    DepotCategorie *m_categories = nullptr;
 
     // Le filtre est CONSERVE par la page (fiche M4, etape U6) : chaque rechargement
     // appelle rechercher(m_filtre_courant), donc les filtres survivent aux ajouts.

@@ -44,6 +44,17 @@ public:
     // Delegue au depot : tous les comptes, tries par ordre croissant.
     QList<Compte> lister() const;
 
+    // S2c : solde courant d'un compte (solde initial + revenus - depenses) et nombre
+    // d'operations qui lui sont rattachees. Ces deux lectures etaient faites par les pages
+    // a travers le depot des operations ; elles remontent ici, ou elles ont leur place :
+    // le service tient deja ce depot (m_depotTransaction). L'interface ne connait plus
+    // aucun depot (RT-13, COUCHE-02).
+    qint64 solde(const Compte &compte) const;
+
+    // Meme nom et meme role que ServiceCategorie::nombre_transactions() : c'est le nombre
+    // que la confirmation de suppression annonce a l'utilisateur.
+    int nombre_transactions(int compte_id) const;
+
     // Cree un compte : nom nettoye, 1 a 50 caracteres, unique, solde entier
     // (negatif autorise). Le nouveau compte va en dernier. id_cree porte son id.
     Resultat creer(const QString &nom, qint64 solde_initial);

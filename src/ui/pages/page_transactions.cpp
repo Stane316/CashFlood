@@ -12,8 +12,6 @@
 #include <QTableView>
 #include <QVBoxLayout>
 
-#include "core/donnees/depot_categorie.h"
-#include "core/donnees/depot_compte.h"
 #include "core/formatage_montant.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
@@ -31,15 +29,11 @@
 PageTransactions::PageTransactions(ServiceTransaction *service,
                                    ServiceCompte *serviceComptes,
                                    ServiceCategorie *serviceCategories,
-                                   DepotCompte *comptes,
-                                   DepotCategorie *categories,
                                    QWidget *parent)
     : QWidget(parent)
     , m_service(service)
     , m_service_comptes(serviceComptes)
     , m_service_categories(serviceCategories)
-    , m_comptes(comptes)
-    , m_categories(categories)
 {
     auto *disposition = new QVBoxLayout(this);
     disposition->setContentsMargins(0, 0, 0, 0);
@@ -59,7 +53,7 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     disposition->addWidget(carte_resume);
 
     // --- La barre de filtres (maquette M6, branchee ici) -------------------
-    m_barre_filtres = new BarreFiltres(m_comptes, m_categories, this);
+    m_barre_filtres = new BarreFiltres(m_service_comptes, m_service_categories, this);
     disposition->addWidget(m_barre_filtres);
 
     // --- Barre d'actions (fiche M4, maquette 1) ---------------------------
@@ -185,18 +179,18 @@ QWidget *PageTransactions::creer_bloc_resume(const QString &legende, QLabel *&va
 
 void PageTransactions::remplir_modeles()
 {
-    // Les noms viennent des depots, une fois par rechargement : le modele ne fait aucune
+    // Les noms viennent des services, une fois par rechargement : le modele ne fait aucune
     // requete et la vue ne connait que des chaines deja pretes.
     QHash<int, QString> comptes;
-    if (m_comptes != nullptr) {
-        const QList<Compte> liste = m_comptes->lister();
+    if (m_service_comptes != nullptr) {
+        const QList<Compte> liste = m_service_comptes->lister();
         for (const Compte &compte : liste)
             comptes.insert(compte.id, compte.nom);
     }
 
     QHash<int, QString> categories;
-    if (m_categories != nullptr) {
-        const QList<Categorie> liste = m_categories->lister();
+    if (m_service_categories != nullptr) {
+        const QList<Categorie> liste = m_service_categories->lister();
         for (const Categorie &categorie : liste)
             categories.insert(categorie.id, categorie.nom);
     }
@@ -344,14 +338,15 @@ void PageTransactions::ajouter()
 {
     // Recette R1 de la fiche M4 : sans compte, il n'y a rien a saisir, et on le dit
     // avant d'ouvrir une fenetre vide.
-    if (m_comptes != nullptr && m_comptes->lister().isEmpty()) {
+    if (m_service_comptes != nullptr && m_service_comptes->lister().isEmpty()) {
         Composants::informer(this, tr("Aucun compte"),
                              tr("Créez d'abord un compte : une opération se rattache "
                                 "toujours à un compte."));
         return;
     }
 
-    DialogueTransaction dialogue(m_service, m_comptes, m_categories, Transaction(), this);
+    DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories,
+                                 Transaction(), this);
     if (dialogue.exec() == QDialog::Accepted) {
         // Le service emet transactions_modifiees : la page s'est deja rechargee. Un
         // rechargement de plus ne coute rien et garantit l'etat si le signal changeait.
@@ -377,7 +372,8 @@ void PageTransactions::modifier_selection()
     if (existante.id == 0)
         return;
 
-    DialogueTransaction dialogue(m_service, m_comptes, m_categories, existante, this);
+    DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories, existante,
+                                 this);
     if (dialogue.exec() == QDialog::Accepted)
         rafraichir();
 }
