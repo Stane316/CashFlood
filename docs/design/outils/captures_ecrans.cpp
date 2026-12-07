@@ -397,10 +397,11 @@ int main(int argc, char *argv[])
         QWidget *zone = destinations.at(2);
         QMouseEvent survol(QEvent::MouseMove, QPointF(zone->width() / 2.0, zone->height() / 2.0),
                            Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        // UNIQUEMENT le vrai geste : un QEvent::MouseMove envoye a la zone, comme le fait la
+        // souris de l'utilisateur. Le 07/12 le banc appelait aussi `survoler()`, ce qui masquait
+        // le fait que le dock ne recevait aucun evenement de ses tuiles (filtre installe a
+        // l'envers). Mesurer par le raccourci, c'est ne rien mesurer.
         QCoreApplication::sendEvent(zone, &survol);
-        // Et en plus, le geste nominal : on ne pilote pas une vraie souris en offscreen, donc
-        // le composant sait aussi se mettre en survol sur demande.
-        QMetaObject::invokeMethod(dock, "survoler", Qt::DirectConnection, Q_ARG(int, 2));
         attendre_ms(500);   // le ressort doit se poser : 500 ms, pas 5 tours de boucle
         QString tailles;
         for (int i = 0; i < destinations.size(); ++i) {
@@ -413,19 +414,16 @@ int main(int argc, char *argv[])
         out() << "\nSurvol de la destination 2  -  tailles des 5 elements (px) : " << tailles << "\n";
         fenetre.grab().save(dossier + QStringLiteral("/dock_survol.png"));
         out() << "    capture : " << dossier << "/dock_survol.png\n";
-        // L'etiquette du dock vit dans sa propre fenetre (elle deborde du panneau) : fenetre.grab()
-        // ne la capture pas. On la demande au composant et on la capture seule.
-        QWidget *etiquette = nullptr;
-        const bool lue = QMetaObject::invokeMethod(dock, "etiquette", Qt::DirectConnection,
-                                                  Q_RETURN_ARG(QWidget *, etiquette));
-        if (lue && etiquette != nullptr && etiquette->isVisible()) {
-            etiquette->grab().save(dossier + QStringLiteral("/dock_etiquette.png"));
-            out() << "    etiquette : visible, " << etiquette->width() << " x "
-                  << etiquette->height() << " px -> " << dossier << "/dock_etiquette.png\n";
-        } else {
-            out() << "    etiquette : ABSENTE (« " << (lue ? "non visible" : "pas de methode")
-                  << " »)\n";
-        }
+        // Depuis le 07/12 l'etiquette est PEINTE dans le dock : elle figure donc dans la
+        // capture de la fenetre, et on lit son texte au composant.
+        bool etiquette_vue = false;
+        QString etiquette_lue;
+        QMetaObject::invokeMethod(dock, "etiquette_visible", Qt::DirectConnection,
+                                  Q_RETURN_ARG(bool, etiquette_vue));
+        QMetaObject::invokeMethod(dock, "etiquette_texte", Qt::DirectConnection,
+                                  Q_RETURN_ARG(QString, etiquette_lue));
+        out() << "    etiquette : " << (etiquette_vue ? "PEINTE au-dessus de la tuile" : "ABSENTE")
+              << " (« " << etiquette_lue << " ») -> " << dossier << "/dock_survol.png\n";
     }
 
     // L'etiquette apres un CLIC : la demande du 07/12 est qu'un clic montre le nom de la
@@ -436,12 +434,13 @@ int main(int argc, char *argv[])
         QMetaObject::invokeMethod(dock, "survoler", Qt::DirectConnection, Q_ARG(int, -1));
         attendre_ms(300);
         destinations.at(destinations.size() - 1)->click();
-        QWidget *etiquette = nullptr;
-        QMetaObject::invokeMethod(dock, "etiquette", Qt::DirectConnection,
-                                  Q_RETURN_ARG(QWidget *, etiquette));
-        const bool juste_apres = (etiquette != nullptr && etiquette->isVisible());
+        bool juste_apres = false;
+        QMetaObject::invokeMethod(dock, "etiquette_visible", Qt::DirectConnection,
+                                  Q_RETURN_ARG(bool, juste_apres));
         attendre_ms(2200);
-        const bool apres_delai = (etiquette != nullptr && etiquette->isVisible());
+        bool apres_delai = false;
+        QMetaObject::invokeMethod(dock, "etiquette_visible", Qt::DirectConnection,
+                                  Q_RETURN_ARG(bool, apres_delai));
         out() << "\nEtiquette apres un clic : visible tout de suite = "
               << (juste_apres ? "oui" : "NON") << " ; apres 2,2 s = "
               << (apres_delai ? "encore visible" : "effacee (attendu)") << "\n";

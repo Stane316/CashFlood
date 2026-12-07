@@ -134,9 +134,11 @@ public slots:
     // destination. -1 remet tout au repos.
     void survoler(int index);
 
-    // L'etiquette flottante, exposee pour la mesure : elle vit dans sa propre fenetre, donc
-    // une capture de la fenetre principale ne la montre pas.
-    Q_INVOKABLE QWidget *etiquette() const;
+    // L'etiquette est PEINTE dans le dock depuis le 07/12 (elle etait une fenetre separee, et
+    // sur le poste de Stane elle ne s'affichait qu'apres un clic). Ces deux lectures servent au
+    // banc de mesure, aux tests d'interface et a la recette.
+    Q_INVOKABLE bool etiquette_visible() const;
+    Q_INVOKABLE QString etiquette_texte() const;
 
 protected:
     void paintEvent(QPaintEvent *evenement) override;
@@ -164,8 +166,11 @@ private:
     void maj_geometrie_zones();
     void demarrer_animation();
     void cibles(double *cible, double *centre_repos) const;
-    void placer_etiquette(int index);
+
     void montrer_etiquette_bref(int index, int duree_ms);
+    void peindre_etiquette(QPainter &peintre);
+    int index_etiquette() const;      // la pastille a peindre, -1 s'il n'y en a pas
+    double hauteur_etiquette() const; // hauteur de la pastille, pour la reserve de place
     void ouvrir_menu(int index, const QPoint &position_globale);
     QRectF rect_panneau() const;
     QRectF rect_element(int index, double taille, double montee) const;
@@ -180,8 +185,7 @@ private:
     QButtonGroup *m_groupe;
     QTimer *m_minuteur;
     QElapsedTimer m_chrono;
-    QPointer<QWidget> m_etiquette;
-    QPropertyAnimation *m_fondu_etiquette;
+
 
     Dock::Ressort m_ressort;
     int m_taille_base;
