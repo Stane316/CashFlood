@@ -13,7 +13,7 @@ release/
 # Fichiers generes par qmake, moc, uic et rcc
 Makefile*
 .qmake.stash
-moc_*
+moc_*.cpp
 ui_*.h
 qrc_*.cpp
 *.o

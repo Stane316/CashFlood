@@ -1,3 +1,4 @@
+// qualite:ignore NOM-05 le fichier regroupe deux retours visibles, aucune classe « Retours »
 // ----------------------------------------------------------------------------
 // retours.h
 // Role : les retours visibles de l'application (lot U-4 du chantier M8-U).

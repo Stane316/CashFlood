@@ -179,7 +179,7 @@ private slots:
         QVERIFY(m_service->creer(QStringLiteral("B"), 0).est_succes());
         const QList<int> avant = identifiants();
 
-        QSignalSpy espion(m_service, SIGNAL(comptes_modifies()));
+        QSignalSpy espion(m_service, &ServiceCompte::comptes_modifies);
 
         QVERIFY(m_service->deplacer(avant.first(), haut).est_succes());
         QVERIFY(m_service->deplacer(avant.last(), bas).est_succes());
@@ -310,7 +310,7 @@ private slots:
 
     void la_creation_reussie_emet_un_signal()
     {
-        QSignalSpy espion(m_service, SIGNAL(comptes_modifies()));
+        QSignalSpy espion(m_service, &ServiceCompte::comptes_modifies);
         QVERIFY(m_service->creer(QStringLiteral("Wave"), 0).est_succes());
         QCOMPARE(espion.count(), 1);
 
@@ -320,7 +320,7 @@ private slots:
 
     void une_creation_refusee_n_emet_aucun_signal()
     {
-        QSignalSpy espion(m_service, SIGNAL(comptes_modifies()));
+        QSignalSpy espion(m_service, &ServiceCompte::comptes_modifies);
         QVERIFY(!m_service->creer(QString(), 0).est_succes());
         QVERIFY(!m_service->creer(QStringLiteral("    "), 0).est_succes());
         QCOMPARE(espion.count(), 0);
