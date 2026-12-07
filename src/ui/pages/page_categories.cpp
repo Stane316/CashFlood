@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_categories.cpp
 // Role : implementation de page_categories.h.
-// Module : M3 (categories), etapes U1 a U6   Date : 03/12/2026
+// Module : M3 (categories), etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_categories.h"
 #include "ui_page_categories.h"

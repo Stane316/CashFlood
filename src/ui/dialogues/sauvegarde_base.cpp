@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // sauvegarde_base.cpp
 // Role : implementation de sauvegarde_base.h.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Date : 05/12/2026
+// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "sauvegarde_base.h"
 

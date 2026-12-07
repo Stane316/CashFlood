@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// progression_budget.h
+// Rôle    : le suivi d'un budget sur une periode ; rien n'est stocke, la depense est recalculee.
+// Module  : M5 (budgets)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef PROGRESSION_BUDGET_H
 #define PROGRESSION_BUDGET_H
 

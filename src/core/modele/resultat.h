@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// resultat.h
+// Rôle    : le retour de toute operation qui peut echouer : succes, ou message deja destine a
+//           l'utilisateur.
+// Module  : M1 (modele), RT-07
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef RESULTAT_H
 #define RESULTAT_H
 

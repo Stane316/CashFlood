@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_transactions.cpp
 // Role : implementation de page_transactions.h.
-// Module : M4 (transactions), fiche etapes U1 a U6   Date : 03/12/2026
+// Module : M4 (transactions), fiche etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_transactions.h"
 

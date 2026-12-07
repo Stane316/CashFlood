@@ -3,7 +3,7 @@
 // Role : la page « Budgets » : le suivi de chaque budget sur la periode en cours, avec les
 //        boutons Nouveau / Modifier / Supprimer et l'acces aux reglages. Etape U4 de la fiche
 //        M5, abonnements de l'etape U6.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // Remarque : la page ne calcule RIEN. Elle affiche ce que ServiceBudget::progressions()
 //            fournit (RT-01) ; l'arrondi, le reste et le depassement viennent du modele.
 // ----------------------------------------------------------------------------

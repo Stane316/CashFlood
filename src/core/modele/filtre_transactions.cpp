@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// filtre_transactions.cpp
+// Rôle    : les deux operations du filtre : comparer une operation aux criteres, et decrire le
+//           filtre.
+// Module  : M6 (recherche et filtres)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include "filtre_transactions.h"
 
 bool FiltreTransactions::est_vide() const

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_reinitialisation.cpp
 // Role : implementation de dialogue_reinitialisation.h.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Date : 05/12/2026
+// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_reinitialisation.h"
 #include "ui_dialogue_reinitialisation.h"

@@ -3,7 +3,7 @@
 // Role : la fenetre de remise a zero : une seule fenetre, deux etapes. 1) l'utilisateur voit ce
 //        qui sera efface et choisit (ou refuse) une sauvegarde ; 2) il tape EFFACER pour
 //        debloquer le bouton rouge. Etapes U1 et U2 de la fiche M7.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Date : 05/12/2026
+// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // Remarque : elle ne connait QUE le service. Elle n'ecrit jamais dans la base elle-meme (RT-01),
 //            et elle ne decide pas de la regle de securite : si la sauvegarde echoue, c'est le
 //            service qui refuse, et la fenetre reste ouverte avec le message du service.

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // barre_filtres.cpp
 // Role : implementation de barre_filtres.h.
-// Module : M6 (recherche et filtres)   Date : 03/12/2026 (lot L7)
+// Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // ----------------------------------------------------------------------------
 #include "barre_filtres.h"
 #include "ui_barre_filtres.h"

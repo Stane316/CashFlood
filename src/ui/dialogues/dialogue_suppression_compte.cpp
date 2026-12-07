@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_suppression_compte.cpp
 // Role : implementation de dialogue_suppression_compte.h.
-// Module : M2 (comptes), etape U3   Date : 02/12/2026
+// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_suppression_compte.h"
 #include "ui_dialogue_suppression_compte.h"

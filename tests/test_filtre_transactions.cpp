@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// test_filtre_transactions.cpp
+// Rôle    : les criteres de recherche : chaque critere seul, puis tous ensemble.
+// Module  : M6 (recherche et filtres)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/filtre_transactions.h"
 #include "registre_tests.h"

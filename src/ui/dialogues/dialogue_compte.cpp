@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_compte.cpp
 // Role : implementation de dialogue_compte.h.
-// Module : M2 (comptes), etape U3   Date : 02/12/2026
+// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_compte.h"
 #include "ui_dialogue_compte.h"

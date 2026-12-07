@@ -3,7 +3,7 @@
 // Role : le composant C9 du chantier M8-U — la barre de menus du produit et ses raccourcis.
 //        Trois menus seulement : Fichier, Édition, Aide. Le clavier est complet (critere 8) :
 //        Ctrl+N, Suppr, F5, Echap, Ctrl+S, Ctrl+Q.
-// Module : M8-U, lots U-5 et U-6   Date : 05/12/2026
+// Module : M8-U, lots U-5 et U-6   Auteur : Stane   Date : 05/12/2026
 // Remarque : ce fichier CONSTruit les actions et ne les branche pas. La fenetre les relie a
 //            ses propres slots : un menu ne sait pas ce que fait « Nouveau », et il ne doit
 //            pas le savoir (RT-01). Une seule exception, voulue : les boutons sont des

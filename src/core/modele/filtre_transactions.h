@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// filtre_transactions.h
+// Rôle    : les criteres d'une recherche d'operations ; la valeur neutre veut dire « critere non
+//           utilise ».
+// Module  : M6 (recherche et filtres)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef FILTRE_TRANSACTIONS_H
 #define FILTRE_TRANSACTIONS_H
 

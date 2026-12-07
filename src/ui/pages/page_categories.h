@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_categories.h
 // Role : la page « Categories » : lister, ajouter, renommer, supprimer, reordonner.
-// Module : M3 (categories), etapes U1 a U6   Date : 03/12/2026
+// Module : M3 (categories), etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // Remarque : la page n'appelle QUE ServiceCategorie (critere 3.3 de la fiche M3). Elle ne
 //            lit jamais la base : les nombres d'operations viennent de nombre_transactions(),
 //            l'ordre vient de lister(), les refus viennent des messages du service.

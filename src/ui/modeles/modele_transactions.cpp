@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // modele_transactions.cpp
 // Role : implementation de modele_transactions.h.
-// Module : M4 (transactions), etape U2 de la fiche   Date : 03/12/2026
+// Module : M4 (transactions), etape U2 de la fiche   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_transactions.h"
 

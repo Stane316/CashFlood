@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_budget.h
 // Role : creer un budget, ou modifier celui qui existe. Etape U3 de la fiche M5.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // Remarque : le dialogue appelle le service lui-meme (RT-01) ; la page n'a rien a relayer, et
 //            le rechargement vient du signal budgets_modifies() (RT-17). Un refus du service
 //            laisse la fenetre ouverte avec son message : la saisie n'est jamais perdue.

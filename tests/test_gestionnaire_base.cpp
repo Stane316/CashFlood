@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// test_gestionnaire_base.cpp
+// Rôle    : la base elle-meme : schema v3, migrations, sauvegarde et reinitialisation.
+// Module  : M1 (base), RT-13
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlError>
 #include <QSqlQuery>

@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// transaction.h
+// Rôle    : une operation d'argent (achat, salaire...) ; elle porte des identifiants, jamais des
+//           noms.
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef TRANSACTION_H
 #define TRANSACTION_H
 

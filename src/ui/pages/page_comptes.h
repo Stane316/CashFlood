@@ -2,6 +2,7 @@
 // page_comptes.h
 // Role : la page « Mes comptes » : lister, ajouter, modifier, supprimer, deplacer.
 // Module : M2 (comptes), etape U3 — branchee sur ServiceCompte, jamais sur le depot.
+// Auteur  : Stane            Date : 02/12/2026
 // Date : 02/12/2026
 // Remarque : la page ne contient aucune regle metier : elle affiche ce que le service
 //            renvoie et montre ses messages d'erreur tels quels (RM-C1 a RM-C3).

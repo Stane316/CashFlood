@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // texte_recherche.h
 // Role : l'outil de la recherche par texte (M6, etape T1, exigence EX-R1 / PQ-1).
-// Module : M6 (recherche)   Date : 03/12/2026
+// Module : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
 // Remarque : "cafe" doit trouver "Café", "CAFE" et "cafe". La regle de comparaison
 //            n'est PAS ecrite ici : elle l'est deja une seule fois, dans Texte::
 //            (decision du 02/12, defaut M6-2 du registre). Ce fichier ajoute ce que la

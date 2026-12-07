@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // proxy_transactions.cpp
 // Role : implementation de proxy_transactions.h.
-// Module : M4 (transactions) et M6 (recherche)   Date : 03/12/2026 (lot L7)
+// Module : M4 (transactions) et M6 (recherche)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // ----------------------------------------------------------------------------
 #include "proxy_transactions.h"
 

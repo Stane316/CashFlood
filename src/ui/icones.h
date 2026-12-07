@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // icones.h
 // Role : les pictogrammes de l'application, dessines au trait (lot U-3).
-// Module : M8-U, lot U-3   Date : 03/12/2026
+// Module : M8-U, lot U-3   Auteur : Stane   Date : 03/12/2026
 // Remarque : aucune image externe, aucun fichier .qrc, aucune dependance QtSvg.
 //            Chaque icone est un trace QPainter dans une grille de 24 x 24,
 //            mis a l'echelle demandee. Meme famille, meme epaisseur de trait :

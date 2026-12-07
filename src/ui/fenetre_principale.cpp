@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // fenetre_principale.cpp
 // Role : implementation de fenetre_principale.h.
-// Module : assemblage (M8)   Date : 02/12/2026
+// Module : assemblage (M8)   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "fenetre_principale.h"
 

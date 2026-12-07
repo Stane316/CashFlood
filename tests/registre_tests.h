@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// registre_tests.h
+// Rôle    : l'enregistrement des classes de test : un seul executable, un seul main(), aucune
+//           classe oubliee.
+// Module  : socle des tests
+// Auteur  : Stane            Date : 27/11/2026
+// ----------------------------------------------------------------------------
 #ifndef REGISTRE_TESTS_H
 #define REGISTRE_TESTS_H
 

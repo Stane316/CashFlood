@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // theme.cpp
 // Role : la feuille de style de l'application (voir theme.h).
-// Module : UI (assemblage M8)   Date : 02/12/2026
+// Module : UI (assemblage M8)   Auteur : Stane   Date : 02/12/2026
 //          Refonte M8-U lot U-1 le 03/12/2026 : plus aucun nombre ni aucune
 //          couleur ecrits dans les regles. Tout passe par des jetons nommes
 //          (@espace-s, @typo-titre, @accent...), resolus par substituer_jetons().

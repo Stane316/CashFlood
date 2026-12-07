@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// periode_budgetaire.cpp
+// Rôle    : implementation de periode_budgetaire.h : bornes de la periode, avancement, duree.
+// Module  : M5 (budgets)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include "periode_budgetaire.h"
 
 PeriodeBudgetaire PeriodeBudgetaire::contenant(const QDate &date, int jour_debut)

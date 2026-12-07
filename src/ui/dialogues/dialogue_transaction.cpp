@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_transaction.cpp
 // Role : implementation de dialogue_transaction.h.
-// Module : M4 (transactions), fiche M4 etape U3   Date : 03/12/2026
+// Module : M4 (transactions), fiche M4 etape U3   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_transaction.h"
 #include "ui_dialogue_transaction.h"

@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// test_periode_budgetaire.cpp
+// Rôle    : les six exemples du tableau de la fiche M1, calcules a la main puis controles.
+// Module  : M5 (budgets)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/periode_budgetaire.h"
 #include "registre_tests.h"

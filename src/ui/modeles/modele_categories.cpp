@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // modele_categories.cpp
 // Role : implementation de modele_categories.h.
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_categories.h"
 

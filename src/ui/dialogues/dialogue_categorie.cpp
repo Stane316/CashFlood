@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_categorie.cpp
 // Role : implementation de dialogue_categorie.h.
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_categorie.h"
 #include "ui_dialogue_categorie.h"

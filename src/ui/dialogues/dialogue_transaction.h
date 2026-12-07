@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_transaction.h
 // Role : saisir une operation (creation) ou corriger une operation existante.
-// Module : M4 (transactions), fiche M4 etape U3 (maquette 2)   Date : 03/12/2026
+// Module : M4 (transactions), fiche M4 etape U3 (maquette 2)   Auteur : Stane   Date : 03/12/2026
 // Remarque : accept() est redefini (exigence de la fiche M4, U3) : la fenetre ne se
 //            ferme qu'en cas de succes. Un montant nul, une date invalide ou un
 //            refus du service laissent la fenetre ouverte, avec le message du service.

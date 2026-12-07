@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// gestionnaire_base.h
+// Rôle    : la connexion SQLite unique de l'application : ouverture, schema, migrations.
+// Module  : M1 (base), RT-13
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef GESTIONNAIRE_BASE_H
 #define GESTIONNAIRE_BASE_H
 

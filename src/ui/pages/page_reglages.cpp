@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_reglages.cpp
 // Role : implementation de page_reglages.h.
-// Module : M5 (budgets et reglages), etage U   Date : 05/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "page_reglages.h"
 #include "ui_page_reglages.h"

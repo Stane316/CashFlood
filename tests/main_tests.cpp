@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// main_tests.cpp
+// Rôle    : le main() unique des tests : il lance les classes enregistrees dans registre_tests.h.
+// Module  : socle des tests
+// Auteur  : Stane            Date : 27/11/2026
+// ----------------------------------------------------------------------------
 #include <QCoreApplication>
 #include <QtDebug>
 #include "registre_tests.h"

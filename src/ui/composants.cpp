@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // composants.cpp
 // Role : implementation de composants.h.
-// Module : M8-U, lots U-2 et U-4   Date : 03/12/2026
+// Module : M8-U, lots U-2 et U-4   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "composants.h"
 

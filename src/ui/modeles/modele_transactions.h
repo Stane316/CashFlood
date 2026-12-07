@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // modele_transactions.h
 // Role : fournir la liste des operations a une vue, avec ses roles (fiche M4, 2.4).
-// Module : M4 (transactions), etape U2 de la fiche   Date : 03/12/2026
+// Module : M4 (transactions), etape U2 de la fiche   Auteur : Stane   Date : 03/12/2026
 // Remarque : le modele ne connait ni base ni service : il recoit des listes et des tables
 //            identifiant -> nom. C'est ce qui le rend testable et ce qui evite qu'une
 //            requete soit ecrite ici.

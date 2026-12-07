@@ -2,7 +2,7 @@
 // composants.h
 // Role : les briques d'interface communes (lots U-2 et U-4 du chantier M8-U).
 //        C1 Carte · C2 Bouton · C6 EtatVide · C5 MessageAction.
-// Module : M8-U, lots U-2 et U-4   Date : 03/12/2026
+// Module : M8-U, lots U-2 et U-4   Auteur : Stane   Date : 03/12/2026
 // Remarque : un ecran ne compose plus son style a la main : il demande un
 //            composant. Les jetons viennent de jetons.h, les couleurs de
 //            theme.h — jamais l'inverse.

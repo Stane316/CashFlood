@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_comptes.cpp
 // Role : implementation de page_comptes.h.
-// Module : M2 (comptes), etape U3   Date : 02/12/2026
+// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "page_comptes.h"
 #include "ui_page_comptes.h"

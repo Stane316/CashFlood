@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// progression_budget.cpp
+// Rôle    : implementation de progression_budget.h : pourcentage, reste, etat du budget.
+// Module  : M5 (budgets)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include "progression_budget.h"
 
 qint64 ProgressionBudget::reste() const

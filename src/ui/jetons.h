@@ -2,7 +2,7 @@
 // jetons.h
 // Role : les jetons de design (espacements, rayons, tailles de texte, focus,
 //        mouvement). Une seule echelle pour toute l'application.
-// Module : M8-U, lot U-1   Date : 03/12/2026
+// Module : M8-U, lot U-1   Auteur : Stane   Date : 03/12/2026
 // Remarque : AUCUNE couleur ici : les couleurs vivent uniquement dans theme.cpp
 //            (critere de sortie 1 du chantier M8-U). Ce fichier ne contient que
 //            des nombres, pour que l'inventaire des marges et des tailles se

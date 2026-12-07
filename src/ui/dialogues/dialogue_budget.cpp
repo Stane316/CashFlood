@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_budget.cpp
 // Role : implementation de dialogue_budget.h.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_budget.h"
 #include "ui_dialogue_budget.h"

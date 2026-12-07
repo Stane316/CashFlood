@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// gestionnaire_base.cpp
+// Rôle    : implementation de gestionnaire_base.h : ouverture, schema v3, migrations.
+// Module  : M1 (base), RT-13
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include "gestionnaire_base.h"
 
 #include <QSqlError>

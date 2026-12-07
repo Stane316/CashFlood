@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // retours.cpp
 // Role : implementation de retours.h.
-// Module : M8-U, lot U-4   Date : 03/12/2026
+// Module : M8-U, lot U-4   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "retours.h"
 

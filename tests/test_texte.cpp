@@ -2,6 +2,7 @@
 // test_texte.cpp
 // Role : verifier la regle commune de comparaison des noms (casse et accents ignores).
 // Module : socle   Decision : Stane, 02/12/2026
+// Auteur  : Stane            Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include <QtTest>
 

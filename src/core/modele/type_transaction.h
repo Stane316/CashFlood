@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// type_transaction.h
+// Rôle    : la nature d'une transaction (revenu ou depense), en « enum class ».
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef TYPE_TRANSACTION_H
 #define TYPE_TRANSACTION_H
 

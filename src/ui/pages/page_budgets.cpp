@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_budgets.cpp
 // Role : implementation de page_budgets.h.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_budgets.h"
 #include "ui_page_budgets.h"
