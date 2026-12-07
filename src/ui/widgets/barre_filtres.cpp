@@ -89,6 +89,39 @@ BarreFiltres::~BarreFiltres()
     delete m_ui;
 }
 
+void BarreFiltres::rafraichir_listes()
+{
+    // On memorise des IDENTIFIANTS, pas des index : ajouter une categorie decale les index,
+    // et l'utilisateur se retrouverait filtre sur autre chose que ce qu'il avait choisi.
+    const int compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
+    const int categorie_id = m_ui->liste_deroulante_categorie->currentData().toInt();
+    const int type = m_ui->liste_deroulante_type->currentData().toInt();
+
+    // Vider puis remplir : sans le clear(), chaque rechargement doublerait les entrees.
+    // Les signaux sont bloques pour qu'un rechargement n'annonce pas trois filtres.
+    {
+        const QSignalBlocker bloque_compte(m_ui->liste_deroulante_compte);
+        const QSignalBlocker bloque_categorie(m_ui->liste_deroulante_categorie);
+        const QSignalBlocker bloque_type(m_ui->liste_deroulante_type);
+
+        m_ui->liste_deroulante_compte->clear();
+        m_ui->liste_deroulante_categorie->clear();
+        m_ui->liste_deroulante_type->clear();
+        remplir_listes();
+
+        // findData rend -1 quand la ligne a disparu : on retombe alors sur l'entree 0,
+        // qui est la valeur neutre (c'est exactement ce que demande R-17).
+        const int ligne_compte = m_ui->liste_deroulante_compte->findData(compte_id);
+        m_ui->liste_deroulante_compte->setCurrentIndex(ligne_compte >= 0 ? ligne_compte : 0);
+
+        const int ligne_categorie = m_ui->liste_deroulante_categorie->findData(categorie_id);
+        m_ui->liste_deroulante_categorie->setCurrentIndex(ligne_categorie >= 0 ? ligne_categorie : 0);
+
+        const int ligne_type = m_ui->liste_deroulante_type->findData(type);
+        m_ui->liste_deroulante_type->setCurrentIndex(ligne_type >= 0 ? ligne_type : 0);
+    }
+}
+
 void BarreFiltres::remplir_listes()
 {
     // La premiere entree est la valeur neutre : elle doit exister pour que l'utilisateur

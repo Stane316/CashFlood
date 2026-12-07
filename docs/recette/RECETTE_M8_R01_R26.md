@@ -149,3 +149,26 @@ indisponible, petite fenêtre). Elles sont citées par la ligne de recette qui l
 > pas. Les tests prouvent que le calcul est juste ; ce document prouve qu'un utilisateur peut saisir
 > un compte, une opération, un budget, et retrouver ses données après un redémarrage. C'est la
 > preuve de EX-Q5, et c'est la matière du rapport (Dossier 05).
+
+---
+
+## Passage de contrôle du correctif — 07/12/2026 (lot M6-fix-01)
+
+**Un troisième passage, sur la même grille, pour vérifier `DEF-FILTRES-01` et rien d'autre.**
+Instrument identique (le pilote), base neuve, mêmes 26 lignes. Les sorties brutes sont archivées :
+`PILOTE/sortie_avant_correctif.txt` (avant) et `PILOTE/sortie_apres_correctif.txt` (après).
+
+| Ligne | Avant le correctif | Après le correctif | Ce qui a changé |
+|---|---|---|---|
+| **R-10** | FAIL — « nouveau nom visible sans redémarrage dans : colonne Compte du tableau » | **PASS** — visible dans le filtre des comptes **et** dans le tableau | la barre relit ses listes à chaque rechargement |
+| **R-11** | FAIL — « visible dans le filtre des transactions = NON » | **PASS** — « Alimentation maison » apparaît dans le filtre | idem |
+| **R-17** | FAIL — le filtre reste sur « Alimentation » (index 1) | **PASS** — « Toutes les catégories » (index 0) | la page écoute désormais `donnees_reinitialisees()` |
+| R-09 | FAIL (instrument) | FAIL (instrument) | inchangé : le sélecteur de fichiers ne se referme pas sans écran |
+| R-26 | non atteint (délai du pilote) | non atteint (délai du pilote) | inchangé : à rejouer sous Windows |
+
+**Bilan de ce passage** : 24 PASS, 1 FAIL (R-09, instrument), 1 ligne non atteinte (R-26). Les
+**trois lignes du défaut sont vertes**. Le détail de la correction est au registre,
+`REGISTRE_DEFAUTS.md` § « Correction ».
+
+**Ce passage ne remplace pas le passage officiel** (Windows, Qt 5.12.12) : il prouve la correction,
+pas le rendu.

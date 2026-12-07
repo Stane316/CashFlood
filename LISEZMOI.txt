@@ -52,6 +52,15 @@ TESTS (projet separe)
 Ouvrir tests/tests.pro dans Qt Creator, compiler, lancer.
 Attendu : 423 tests, 0 echec.
 
+Il existe un SECOND projet de tests, tests/tests_ui.pro : il verifie l'INTERFACE
+(aujourd'hui : la barre de filtres, 12 cas). Il est separe parce qu'il a besoin de
+QtWidgets alors que tests.pro compile sans interface. Ouvrir tests_ui.pro, Executer
+qmake, compiler, lancer.
+
+Attendu : 12 tests, 0 echec.
+Sur une machine sans ecran (serveur, integration continue) :
+    QT_QPA_PLATFORM=offscreen ./tests_ui
+
 ---------------------------------------------------------------------------
 CONTROLE DE QUALITE (outils/controle_qualite.py)
 ---------------------------------------------------------------------------

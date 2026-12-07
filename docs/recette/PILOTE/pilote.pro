@@ -4,8 +4,8 @@ CONFIG -= app_bundle
 TARGET = pilote
 TEMPLATE = app
 DEFINES += QT_DEPRECATED_WARNINGS
-INCLUDEPATH += /tmp/s6/src
-include(/tmp/s6/src/core/core.pri)
-include(/tmp/s6/src/ui/ui.pri)
-include(/tmp/s6/src/bonus/bonus.pri)
+INCLUDEPATH += $$PWD/../../../src
+include($$PWD/../../../src/core/core.pri)
+include($$PWD/../../../src/ui/ui.pri)
+include($$PWD/../../../src/bonus/bonus.pri)
 SOURCES += pilote.cpp

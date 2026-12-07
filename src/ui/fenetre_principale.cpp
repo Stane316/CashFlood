@@ -96,6 +96,20 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // etait deja prevu pour cela.
         connect(m_contexte.categories, &ServiceCategorie::categories_modifiees,
                 m_page_transactions, &PageTransactions::rafraichir);
+
+        // DEF-FILTRES-01 (R-17) : la remise a zero avait deux consequences et une seule etait
+        // cablee. PageBudgets et PageReglages ecoutaient deja donnees_reinitialisees() ; les
+        // trois pages qui montrent des comptes, des operations et des categories, non. Elles
+        // gardaient donc a l'ecran — et dans la barre de filtres — des lignes qui n'existent
+        // plus. C'est la meme regle pour les trois : aprs un effacement, on relit tout.
+        if (m_contexte.donnees != nullptr) {
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_comptes, &PageComptes::rafraichir);
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_transactions, &PageTransactions::rafraichir);
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_categories, &PageCategories::rafraichir);
+        }
         // Et la page des comptes ne bouge pas : seuls les soldes y sont, or aucune operation
         // ne change de compte ici. La ligne est volontairement absente, pas oubliee.
 
