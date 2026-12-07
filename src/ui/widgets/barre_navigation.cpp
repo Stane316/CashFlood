@@ -1,126 +1,125 @@
 // ----------------------------------------------------------------------------
 // barre_navigation.cpp
 // Rôle    : implementation de barre_navigation.h.
-// Module  : M8-U (design I, sous-sprint S8a)   Auteur : Stane   Date : 07/12/2026
+// Module  : M8-U (design I, S8a)   Auteur : Stane   Date : 07/12/2026
 // ----------------------------------------------------------------------------
 #include "barre_navigation.h"
 
-#include <QButtonGroup>
+#include <QColor>
 #include <QHBoxLayout>
-#include <QKeyEvent>
-#include <QToolButton>
 
 #include "ui/jetons.h"
 #include "ui/theme.h"
 
 BarreNavigation::BarreNavigation(QWidget *parent)
-    : QFrame(parent)
-    , m_disposition(new QHBoxLayout(this))
-    , m_groupe(new QButtonGroup(this))
+    : QWidget(parent)
+    , m_dock(new DockNavigation(this))
+    , m_destinations()
     , m_page_courante(-1)
 {
     setObjectName(QStringLiteral("barreNavigation"));
-    setFixedHeight(BarreNavigationMesures::HAUTEUR_PX);
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
-    m_disposition->setContentsMargins(Jetons::Espace::l, 0, Jetons::Espace::l, 0);
-    m_disposition->setSpacing(Jetons::Espace::s);
+    auto *disposition = new QHBoxLayout(this);
+    disposition->setContentsMargins(0, 0, 0, 0);
+    disposition->setSpacing(0);
+    disposition->addWidget(m_dock);
 
-    // Un groupe exclusif : deux destinations ne peuvent pas etre actives a la fois, et
-    // cliquer sur celle qui l'est deja ne la decoche pas (contrairement a un bouton seul).
-    m_groupe->setExclusive(true);
+    // Les réglages du dock : les mêmes nombres que la maquette, nommés une seule fois.
+    m_dock->set_taille_base(BarreNavigationMesures::TAILLE_BASE_PX);
+    m_dock->set_grossissement(BarreNavigationMesures::GROSSISSEMENT_PX);
+    m_dock->set_hauteur_panneau(BarreNavigationMesures::PANNEAU_PX);
+    m_dock->set_ecart(BarreNavigationMesures::ECART_PX);
+    m_dock->set_arrondi(0.5);
+    m_dock->set_distance(150);
+    m_dock->set_rebond(true);
+    m_dock->set_couleur_accent(QColor(Theme::accent()));
+
+    setFixedHeight(m_dock->hauteur_totale());
+
+    // Le compteur de la barre suit la page : une seule source de vérité.
+    connect(m_dock, &DockNavigation::element_active, this, [this](int index) {
+        if (index >= 0 && index < m_destinations.size()) {
+            emit destination_demandee(m_destinations.at(index).page);
+        }
+    });
 }
 
 BarreNavigation::~BarreNavigation() = default;
 
 void BarreNavigation::ajouter_destination(const QString &texte, int page, Icones::Nom icone)
 {
-    auto *bouton = new QToolButton(this);
-    bouton->setObjectName(QStringLiteral("boutonDestination"));
-    bouton->setText(texte);
-    bouton->setCheckable(true);
-    bouton->setCursor(Qt::PointingHandCursor);
-    // Le clavier passe par les cinq destinations (critere 6 du chantier) : un QToolButton
-    // n'est pas dans la chaine de tabulation par defaut, on le declare explicitement.
-    bouton->setFocusPolicy(Qt::StrongFocus);
-    bouton->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-    bouton->setIcon(Icones::deux_etats(icone, BarreNavigationMesures::ICONE_PX,
-                                      QColor(Theme::texteSecondaire()),
-                                      QColor(Theme::accent())));
-    bouton->setIconSize(QSize(BarreNavigationMesures::ICONE_PX,
-                              BarreNavigationMesures::ICONE_PX));
-    bouton->setAccessibleName(texte);
-    bouton->setToolTip(texte);
-    bouton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    bouton->setMinimumWidth(96);
+    Destination destination;
+    destination.texte = texte;
+    destination.page = page;
+    destination.icone = icone;
+    m_destinations.append(destination);
+    reconstruire();
+}
 
-    m_groupe->addButton(bouton, page);
-    m_boutons.append(bouton);
-    m_disposition->addWidget(bouton, 1);
+void BarreNavigation::ajouter_action(int page, const QString &libelle,
+                                     std::function<void()> geste, bool separateur_avant)
+{
+    for (Destination &destination : m_destinations) {
+        if (destination.page != page) {
+            continue;
+        }
+        if (separateur_avant && !destination.menu.isEmpty()) {
+            Dock::LigneMenu trait;
+            trait.separateur = true;
+            destination.menu.append(trait);
+        }
+        Dock::LigneMenu ligne;
+        ligne.libelle = libelle;
+        ligne.geste = geste;
+        destination.menu.append(ligne);
+    }
+    reconstruire();
+}
 
-    connect(bouton, &QToolButton::clicked, this, [this, page]() {
-        // On ne change rien ici : la fenetre est seule a savoir changer de page.
-        emit destination_demandee(page);
-    });
+void BarreNavigation::reconstruire()
+{
+    QVector<Dock::Element> elements;
+    for (const Destination &destination : m_destinations) {
+        Dock::Element element;
+        // L'icone est dessinee a la taille maximale, puis reduite au repos : agrandir une
+        // icone de 16 px jusqu'a 24 la rendrait floue, la reduire ne se voit pas.
+        element.icone = Icones::deux_etats(destination.icone, BarreNavigationMesures::ICONE_PX,
+                                           QColor(Theme::texteSecondaire()),
+                                           QColor(Theme::accent()));
+        element.libelle = destination.texte;
+        element.menu = destination.menu;
+        element.actif = (destination.page == m_page_courante);
+        elements.append(element);
+    }
+    m_dock->set_elements(elements);
+    m_dock->set_element_actif(index_de_page(m_page_courante));
+    updateGeometry();
+}
+
+int BarreNavigation::index_de_page(int page) const
+{
+    for (int i = 0; i < m_destinations.size(); ++i) {
+        if (m_destinations.at(i).page == page) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 void BarreNavigation::set_page_courante(int page)
 {
     m_page_courante = page;
-    for (int i = 0; i < m_boutons.size(); ++i) {
-        const int identifiant = m_groupe->id(m_boutons.at(i));
-        m_boutons.at(i)->setChecked(identifiant == page);
-    }
-}
-
-void BarreNavigation::keyPressEvent(QKeyEvent *evenement)
-{
-    const int nombre = m_boutons.size();
-    if (nombre == 0)
-    {
-        QFrame::keyPressEvent(evenement);
-        return;
-    }
-
-    int courante = -1;
-    for (int i = 0; i < nombre; ++i)
-    {
-        if (m_boutons.at(i)->hasFocus())
-        {
-            courante = i;
-        }
-    }
-
-    int cible = -1;
-    switch (evenement->key())
-    {
-    case Qt::Key_Left:
-    case Qt::Key_Up:
-        cible = (courante <= 0) ? nombre - 1 : courante - 1;
-        break;
-    case Qt::Key_Right:
-    case Qt::Key_Down:
-        cible = (courante < 0 || courante == nombre - 1) ? 0 : courante + 1;
-        break;
-    case Qt::Key_Home:
-        cible = 0;
-        break;
-    case Qt::Key_End:
-        cible = nombre - 1;
-        break;
-    default:
-        // Tout le reste (Tab, Entree, Espace, raccourcis) garde son comportement normal.
-        QFrame::keyPressEvent(evenement);
-        return;
-    }
-
-    // On deplace le focus, on n'active pas : c'est Entree ou Espace qui ouvre la page.
-    // Deplacer ET activer ferait defiler les cinq pages en maintenant la fleche.
-    m_boutons.at(cible)->setFocus(Qt::ShortcutFocusReason);
-    evenement->accept();
+    // Le dock ne coche qu'un élément à la fois et redessine le point de l'élément actif :
+    // c'est tout ce que « la barre suit la pile » demande.
+    m_dock->set_element_actif(index_de_page(page));
 }
 
 int BarreNavigation::nombre_destinations() const
 {
-    return m_boutons.size();
+    return m_destinations.size();
+}
+
+DockNavigation *BarreNavigation::dock() const
+{
+    return m_dock;
 }

@@ -20,12 +20,14 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSqlDatabase>
 #include <QStackedWidget>
 #include <QTableView>
 #include <QTextStream>
+#include <QThread>
 #include <QToolButton>
 
 #include "core/contexte_application.h"
@@ -114,6 +116,19 @@ void remplir(ServiceCompte *comptes, ServiceCategorie *categories,
     budgets->creer(QStringLiteral("Vie courante"), 100000, { id_categories.at(0) });
     budgets->creer(QStringLiteral("Déplacements"), 40000,
                    { id_categories.at(id_categories.size() > 2 ? 2 : 0) });
+}
+
+// Une attente en temps REEL : processEvents() seul rend la main des que la file est vide, donc
+// un ressort anime n'a pas le temps de se poser. Indispensable pour mesurer le grossissement.
+void attendre_ms(int duree)
+{
+    QElapsedTimer chrono;
+    chrono.start();
+    while (chrono.elapsed() < duree)
+    {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        QThread::msleep(4);
+    }
 }
 
 void attendre()
@@ -216,7 +231,9 @@ int main(int argc, char *argv[])
     auto *pile = fenetre.findChild<QStackedWidget *>();
     // La barre du bas, si elle existe (elle n'existe pas sur develop : les deux passages
     // doivent produire le meme rapport, c'est ce qui rend l'ecart lisible).
-    QFrame *barre = fenetre.findChild<QFrame *>(QStringLiteral("barreNavigation"));
+    // Cherche par NOM D'OBJET, pas par classe : la barre est un QFrame sur la premiere
+    // version de S8a et un QWidget depuis le dock. Le banc doit mesurer les deux.
+    QWidget *barre = fenetre.findChild<QWidget *>(QStringLiteral("barreNavigation"));
     // Les entrees de navigation : boutons de la barre du bas apres le lot, boutons de la
     // barre laterale avant. On ne fabrique jamais la liste nous-memes : elle vient de l'ecran.
     QList<QAbstractButton *> destinations;
@@ -235,6 +252,7 @@ int main(int argc, char *argv[])
         }
     }
     QFrame *laterale = fenetre.findChild<QFrame *>(QStringLiteral("barreLaterale"));
+    QWidget *dock = fenetre.findChild<QWidget *>(QStringLiteral("dockNavigation"));
 
     out() << "BANC DE MESURE M8-U (design I)  -  fenetre demandee " << largeur << " x " << hauteur
           << ", plateforme offscreen\n";
@@ -301,6 +319,42 @@ int main(int argc, char *argv[])
             out() << "    " << ligne_tableaux(page) << "\n";
         }
         out() << "    capture : " << capture << "\n";
+    }
+
+    // --- Le grossissement : on pose le pointeur sur une destination et on lit les tailles.
+    if (dock != nullptr && destinations.size() >= 3) {
+        QWidget *zone = destinations.at(2);
+        QMouseEvent survol(QEvent::MouseMove, QPointF(zone->width() / 2.0, zone->height() / 2.0),
+                           Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(zone, &survol);
+        // Et en plus, le geste nominal : on ne pilote pas une vraie souris en offscreen, donc
+        // le composant sait aussi se mettre en survol sur demande.
+        QMetaObject::invokeMethod(dock, "survoler", Qt::DirectConnection, Q_ARG(int, 2));
+        attendre_ms(500);   // le ressort doit se poser : 500 ms, pas 5 tours de boucle
+        QString tailles;
+        for (int i = 0; i < destinations.size(); ++i) {
+            double taille = 0.0;
+            const bool lu = QMetaObject::invokeMethod(dock, "taille_element", Qt::DirectConnection,
+                                                      Q_RETURN_ARG(double, taille), Q_ARG(int, i));
+            tailles += QStringLiteral("%1%2").arg(i == 0 ? QString() : QStringLiteral(" / "))
+                          .arg(lu ? QString::number(taille, 'f', 1) : QStringLiteral("?"));
+        }
+        out() << "\nSurvol de la destination 2  -  tailles des 5 elements (px) : " << tailles << "\n";
+        fenetre.grab().save(dossier + QStringLiteral("/dock_survol.png"));
+        out() << "    capture : " << dossier << "/dock_survol.png\n";
+        // L'etiquette du dock vit dans sa propre fenetre (elle deborde du panneau) : fenetre.grab()
+        // ne la capture pas. On la demande au composant et on la capture seule.
+        QWidget *etiquette = nullptr;
+        const bool lue = QMetaObject::invokeMethod(dock, "etiquette", Qt::DirectConnection,
+                                                  Q_RETURN_ARG(QWidget *, etiquette));
+        if (lue && etiquette != nullptr && etiquette->isVisible()) {
+            etiquette->grab().save(dossier + QStringLiteral("/dock_etiquette.png"));
+            out() << "    etiquette : visible, " << etiquette->width() << " x "
+                  << etiquette->height() << " px -> " << dossier << "/dock_etiquette.png\n";
+        } else {
+            out() << "    etiquette : ABSENTE (« " << (lue ? "non visible" : "pas de methode")
+                  << " »)\n";
+        }
     }
 
     out() << "\nPages ouvertes par la navigation : " << (destinations.size() - echecs_navigation)

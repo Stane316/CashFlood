@@ -165,6 +165,43 @@ void FenetrePrincipale::construire_barre_navigation()
                                                 destination.icone);
     }
 
+    // --- Le menu de chaque destination (clic droit, ou touche Menu du clavier) -------------
+    // Ces gestes existent DEJA dans la barre de menu ; les reprendre ici ne cree aucun
+    // comportement nouveau, cela evite de remonter a la barre de menu pour un clic droit.
+    // Chaque geste commence par afficher sa page : « Nouveau budget » depuis Comptes ouvrirait
+    // sinon le dialogue des comptes (les gestes s'appliquent a la page AFFICHEE).
+    struct GesteMenu
+    {
+        int page;
+        const char *texte;
+        void (FenetrePrincipale::*methode)();
+        bool separateur_avant;
+    };
+    const GesteMenu gestes[] = {
+        { 0, QT_TR_NOOP("Nouveau compte"), &FenetrePrincipale::nouveau, false },
+        { 0, QT_TR_NOOP("Supprimer le compte sélectionné"), &FenetrePrincipale::supprimer_selection, false },
+        { 1, QT_TR_NOOP("Nouvelle opération"), &FenetrePrincipale::nouveau, false },
+        { 1, QT_TR_NOOP("Supprimer l'opération sélectionnée"), &FenetrePrincipale::supprimer_selection, false },
+        { 1, QT_TR_NOOP("Effacer les filtres"), &FenetrePrincipale::effacer_filtres, true },
+        { 2, QT_TR_NOOP("Nouveau budget"), &FenetrePrincipale::nouveau, false },
+        { 2, QT_TR_NOOP("Rafraîchir la page"), &FenetrePrincipale::rafraichir_page, true },
+        { 3, QT_TR_NOOP("Nouvelle catégorie"), &FenetrePrincipale::nouveau, false },
+        { 3, QT_TR_NOOP("Supprimer la catégorie sélectionnée"), &FenetrePrincipale::supprimer_selection, false },
+        { 4, QT_TR_NOOP("Sauvegarder la base…"), &FenetrePrincipale::sauvegarder_base, false },
+        { 4, QT_TR_NOOP("Réinitialiser les données…"), &FenetrePrincipale::reinitialiser_donnees, true },
+    };
+    for (const GesteMenu &geste : gestes) {
+        const int page = geste.page;
+        auto methode = geste.methode;
+        m_barre_navigation->ajouter_action(
+            page, tr(geste.texte),
+            [this, page, methode]() {
+                afficher_page(page);
+                (this->*methode)();
+            },
+            geste.separateur_avant);
+    }
+
     // La barre annonce, la fenetre decide : le composant ne connait aucune page.
     connect(m_barre_navigation, &BarreNavigation::destination_demandee, this,
             &FenetrePrincipale::afficher_page);
