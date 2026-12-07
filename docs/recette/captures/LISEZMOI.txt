@@ -1,0 +1,46 @@
+Regles de nommage et de prise des captures — recette M8
+==========================================================
+
+1. NOMS DE FICHIERS — exactement ces huit, en PNG, sans accent ni espace :
+
+   01_lancement.png
+   02_comptes_vide.png
+   03_transactions.png
+   04_budgets.png
+   05_categories.png
+   06_reglages.png
+   07_reinitialisation.png
+   08_a_propos.png
+
+   Le numero correspond a l'ordre du tableau « Bloc 7 » de RECETTE_M8_R01_R26.md.
+   Un fichier en trop ou manquant se voit en relecture : ne pas renommer, ne pas
+   ajouter de variante (pas de 03_transactions_2.png).
+
+2. COMMENT PRENDRE UNE CAPTURE (Windows, Qt Creator) :
+
+   - amener la fenetre de l'application au premier plan ;
+   - Alt + Impr. ecran : capture la FENETRE ACTIVE seulement (pas tout l'ecran) ;
+   - ouvrir Paint, Ctrl+V, enregistrer en PNG dans ce dossier.
+
+   Alt + Impr. ecran est prefere a Impr. ecran : la capture ne doit pas montrer le
+   bureau, ni une autre fenetre, ni le nom d'un dossier personnel.
+
+3. CE QU'UNE CAPTURE NE DOIT JAMAIS MONTRER :
+
+   - un chemin contenant le nom d'utilisateur (sauf la barre d'etat du R-01, qui doit
+     justement montrer le chemin : c'est son role) ;
+   - la console de Qt Creator ;
+   - une fenetre de dialogue par-dessus la page qu'on veut montrer.
+
+4. APRES LA RECETTE :
+
+   git add docs/recette/captures
+   git add docs/recette/RECETTE_M8_R01_R26.md
+   git status --short          # attendu : 9 lignes (8 captures + le document rempli)
+
+5. CES FICHIERS SONT DES PREUVES, PAS DES DECORATIONS :
+
+   - ils sont archives avec le document qui les cite ;
+   - ils ne se recompressent pas, ne se recadrent pas, ne se retouchent pas ;
+   - une capture qui ne correspond pas a la ligne citee est pire qu'une capture
+     manquante : elle fait douter de tout le document.
