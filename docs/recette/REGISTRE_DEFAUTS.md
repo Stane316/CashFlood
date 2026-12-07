@@ -15,8 +15,8 @@ et elle ne disparait que par une correction verifiee. Un FAIL ne se corrige pas 
 |---|---|
 | **Ouvert le** | 07 / 12 / 2026, au passage technique de la recette |
 | **Version** | `develop` = `93603a9` (fusion de la PR #36) |
-| **Defauts ouverts** | **1** |
-| **Defauts fermes** | 0 |
+| **Defauts ouverts** | **0** (au 07/12/2026, apres fermeture de `M8U-5`) |
+| **Defauts fermes** | **2** (`DEF-FILTRES-01`, `M8U-5`) |
 
 ---
 
@@ -111,4 +111,58 @@ fichiers natif ne se referme pas sans écran), et R-26 n'a pas été au bout (d�
 Ces deux lignes ne disent rien du produit ni du correctif ; elles sont à rejouer au passage officiel
 sous Windows.
 
-**Reste ouvert** : `M8U-5` (largeur du tableau des budgets), traité par le chantier de design S8.
+---
+
+# Mise a jour du 07/12/2026 (lot S8c) : `M8U-5` est FERME
+
+`M8U-5` est le dernier defaut ouvert du chantier M8-U. Il est ferme **par la mesure**, pas par une
+retouche du tableau : les trois lots de design (S8a, S8a-v3, S8b) ont fait passer assez de largeur
+au contenu pour que le tableau ne defile plus **horizontalement** a aucune des tailles de fenetre du
+produit.
+
+## M8U-5 — le tableau des budgets debordait horizontalement
+
+| | |
+|---|---|
+| **Gravite** | **Moyenne** — la sixieme colonne du tableau des budgets sortait de l'ecran : il fallait faire defiler pour lire le pourcentage de progression |
+| **Trouve par** | recette M8, mesure du banc de capture (`docs/design/outils/captures_ecrans.cpp`) |
+| **Symptome mesure** | a 1100 px de fenetre, avec la barre laterale de 232 px : viewport **802 px**, entetes **807 px**, soit **5 px de defilement horizontal** obligatoire |
+| **Etat** | **ferme** le 07/12/2026 |
+
+### Ce qui l'a ferme
+
+Le defaut n'etait pas un defaut du tableau : c'etait un **manque de largeur**. Trois lots s'y sont
+attaques, dans cet ordre :
+
+1. **S8a** (barre de navigation en bas) rend 232 px a la zone de contenu : la pile de pages passe de
+   804 a **1 036 px**. Le defilement horizontal tombe deja a **0** a 1100 px. C'est le constat qui a
+   transforme S8c : plus besoin de fusionner deux colonnes en une.
+2. **S8a-v3** agrandit le dock sans reprendre de largeur aux pages (il ne prend que de la hauteur).
+3. **S8b** termine le travail en largeur : les deux colonnes de texte du tableau des budgets prennent
+   l'espace libre (`Stretch`), la progression passe de 200 a **260 px**. Le tableau occupe enfin toute
+   la largeur disponible : `entetes = viewport`, **0 px** de defilement, et plus de trou gris a droite.
+
+### La mesure de fermeture
+
+Banc `captures_ecrans`, quatre tailles de fenetre, meme jeu de donnees, plateforme `offscreen` :
+
+| Fenetre | Tableau des budgets (viewport / entetes / defilement) | Tableau des operations | Tableau des categories |
+|---|---|---|---|
+| 896 x 600 | 880 / 880 / **0** | 880 / 880 / **0** | 880 / 880 / **0** |
+| 960 x 600 | 894 / 894 / **0** | 880 / 880 / **0** | 880 / 880 / **0** |
+| 1100 x 720 | 1 034 / 1 034 / **0** | 1 020 / 1 020 / **0** | 1 020 / 1 020 / **0** |
+| 1280 x 800 | 1 214 / 1 214 / **0** | 1 200 / 1 200 / **0** | 1 214 / 1 214 / **0** |
+
+**Ce que la fermeture ne pretend pas.** Un tableau de 25 operations defile **verticalement** a
+720 px : c'est normal, c'est ce que fait un tableau, et ce n'est pas M8U-5 (qui parlait de la
+largeur). La hauteur, elle, a augmente de **+146 px** pour le tableau des operations entre S8a-v2 et
+S8b (71 -> 217 px a 1100 x 720), ce qui donne quatre lignes visibles au lieu d'une.
+
+**Preuves.** `tests` **423 PASS / 0 FAIL**, `tests_ui` **12 PASS / 0 FAIL**, pilote **24 PASS / 1 FAIL**
+(R-09, instrument), compilation **0 erreur / 0 avertissement**, captures des quatre tailles dans
+`docs/design/captures/apres/`.
+
+**Reste ouvert a la date du 07/12/2026 : aucun defaut du chantier M8-U.** Le seul FAIL de recette
+encore constate est **R-09**, et il est qualifie : defaut d'instrument (le selecteur de fichiers natif
+ne se referme pas en mode `offscreen`), a rejouer au passage officiel sous Windows.
+
