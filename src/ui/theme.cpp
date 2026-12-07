@@ -336,8 +336,10 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
             " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("soldeTotal")) {
         feuille = QStringLiteral(
+            // S8b : une bande de 12 px de marge interieure, pas 16. Le total restait une
+            // carte de 63 px pour une seule ligne ; il en fait 51 et rend 12 px a la liste.
             "QLabel { background: @fond-surface; border: 1px solid @bordure;"
-            " border-radius: @rayon-carte; padding: @espace-l @espace-xl;"
+            " border-radius: @rayon-carte; padding: @espace-m @espace-xl;"
             " font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }");
     } else if (variante == QLatin1String("listeCartes")) {
         // Chaque compte est une carte : fond blanc, bord discret, coins arrondis,
@@ -347,8 +349,10 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
                       " padding: 2px 0; }"
                       "QListWidget:focus { border: @focus-anneau solid @accent;"
                       " border-radius: @rayon-carte; padding: 2px 0; }"
+                      // S8b : les cartes s'alignent sur les gouttieres de la page (plus de
+                      // debord de 2 px a gauche et a droite qui cassait l'axe du titre).
                       "QListWidget::item { background: @fond-surface; border: 1px solid @bordure;"
-                      " border-radius: @rayon-carte; margin: 3px 2px; }"
+                      " border-radius: @rayon-carte; margin: 3px 0; }"
                       "QListWidget::item:hover { border: 1px solid @accent; }"
                       "QListWidget::item:selected { background: @accent-clair;"
                       " border: 1px solid @accent; }");

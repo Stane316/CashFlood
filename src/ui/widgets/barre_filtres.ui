@@ -5,9 +5,19 @@
   <property name="windowTitle">
    <string>Filtres</string>
   </property>
+  <!-- S8b : quatre lignes au lieu de cinq. Les listes et les dates partagent une ligne, les
+       montants et les raccourcis de mois la suivante. Mesure du 07/12 : la barre prenait
+       171 px sur les 400 px de hauteur utile de la page, et le tableau n'avait plus que
+       71 px, soit une seule ligne visible. -->
   <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>6</number>
+   </property>
    <item>
     <layout class="QHBoxLayout" name="ligne_texte">
+     <property name="spacing">
+      <number>8</number>
+     </property>
      <item>
       <widget class="QLabel" name="etiquette_texte">
        <property name="text">
@@ -33,22 +43,39 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="ligne_listes">
+     <property name="spacing">
+      <number>8</number>
+     </property>
      <item>
       <widget class="QComboBox" name="liste_deroulante_compte">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+         <horstretch>1</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
       </widget>
      </item>
      <item>
       <widget class="QComboBox" name="liste_deroulante_categorie">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+         <horstretch>1</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
       </widget>
      </item>
      <item>
       <widget class="QComboBox" name="liste_deroulante_type">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+         <horstretch>1</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
       </widget>
      </item>
-    </layout>
-   </item>
-   <item>
-    <layout class="QHBoxLayout" name="ligne_dates">
      <item>
       <widget class="QCheckBox" name="case_date_min">
        <property name="text">
@@ -89,37 +116,13 @@
        </property>
       </widget>
      </item>
-     <item>
-      <widget class="QPushButton" name="bouton_ce_mois">
-       <property name="text">
-        <string>Ce mois</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPushButton" name="bouton_mois_dernier">
-       <property name="text">
-        <string>Mois dernier</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <spacer name="espace_dates">
-       <property name="orientation">
-        <enum>Qt::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
-     </item>
     </layout>
    </item>
    <item>
     <layout class="QHBoxLayout" name="ligne_montants">
+     <property name="spacing">
+      <number>8</number>
+     </property>
      <item>
       <widget class="QLabel" name="etiquette_montants">
        <property name="text">
@@ -129,6 +132,12 @@
      </item>
      <item>
       <widget class="QLineEdit" name="champ_montant_min">
+       <property name="maximumSize">
+        <size>
+         <width>160</width>
+         <height>16777215</height>
+        </size>
+       </property>
        <property name="placeholderText">
         <string>minimum</string>
        </property>
@@ -143,6 +152,12 @@
      </item>
      <item>
       <widget class="QLineEdit" name="champ_montant_max">
+       <property name="maximumSize">
+        <size>
+         <width>160</width>
+         <height>16777215</height>
+        </size>
+       </property>
        <property name="placeholderText">
         <string>maximum</string>
        </property>
@@ -152,6 +167,20 @@
       <widget class="QLabel" name="etiquette_fcfa">
        <property name="text">
         <string>FCFA</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_ce_mois">
+       <property name="text">
+        <string>Ce mois</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="bouton_mois_dernier">
+       <property name="text">
+        <string>Mois dernier</string>
        </property>
       </widget>
      </item>
@@ -172,6 +201,9 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="ligne_messages">
+     <property name="spacing">
+      <number>8</number>
+     </property>
      <item>
       <widget class="QLabel" name="etiquette_erreur">
        <property name="text">
@@ -179,16 +211,6 @@
        </property>
        <property name="wordWrap">
         <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="etiquette_resume">
-       <property name="text">
-        <string/>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignRight|Qt::AlignVCenter</set>
        </property>
       </widget>
      </item>
@@ -205,10 +227,10 @@
   <tabstop>selecteur_date_min</tabstop>
   <tabstop>case_date_max</tabstop>
   <tabstop>selecteur_date_max</tabstop>
-  <tabstop>bouton_ce_mois</tabstop>
-  <tabstop>bouton_mois_dernier</tabstop>
   <tabstop>champ_montant_min</tabstop>
   <tabstop>champ_montant_max</tabstop>
+  <tabstop>bouton_ce_mois</tabstop>
+  <tabstop>bouton_mois_dernier</tabstop>
   <tabstop>bouton_reinitialiser</tabstop>
  </tabstops>
  <resources/>

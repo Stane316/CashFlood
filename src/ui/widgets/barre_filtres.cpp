@@ -37,11 +37,15 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
 {
     m_ui->setupUi(this);
 
+    // S8b : la barre vit DANS la page, qui a deja ses marges. Les 9 px par defaut de Qt
+    // faisaient 18 px de marge doublee, pris sur la hauteur du tableau (mesure du 07/12 :
+    // la barre occupait 141 px, dont 18 de marge inutile).
+    m_ui->verticalLayout->setContentsMargins(0, 0, 0, 0);
+
     Composants::habiller_bouton(m_ui->bouton_reinitialiser, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_ce_mois, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_mois_dernier, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
-    Theme::appliquer_variante(m_ui->etiquette_resume, QStringLiteral("etiquetteSecondaire"));
     afficher_erreur(QString());
 
     remplir_listes();
@@ -242,8 +246,7 @@ void BarreFiltres::afficher_resume(int visibles, int total)
 {
     // Deux nombres, parce que « 3 opérations » ne dit pas si c'est tout ou si un filtre
     // en cache 12. C'est la question que se pose l'utilisateur, pas celle du developpeur.
-    m_ui->etiquette_resume->setText(
-        tr("%1 opération(s) affichée(s) sur %2").arg(visibles).arg(total));
+    emit resume_change(tr("%1 opération(s) affichée(s) sur %2").arg(visibles).arg(total));
 }
 
 void BarreFiltres::reinitialiser()

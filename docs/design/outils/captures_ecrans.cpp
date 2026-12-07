@@ -18,6 +18,7 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QHeaderView>
+#include <QLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -149,6 +150,34 @@ void attendre()
     {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
     }
+}
+
+// Les blocs verticaux d'une page et leur hauteur : c'est ce qui dit OU passe la place, et
+// donc ce que S8b doit reprendre. Une capture montre le symptome, ces nombres donnent la cause.
+QString ligne_blocs(QWidget *page)
+{
+    QString texte;
+    QLayout *disposition = page->layout();
+    if (disposition == nullptr)
+    {
+        return QStringLiteral("pas de disposition");
+    }
+    for (int i = 0; i < disposition->count(); ++i)
+    {
+        QWidget *bloc = disposition->itemAt(i)->widget();
+        if (bloc == nullptr || !bloc->isVisible())
+        {
+            continue;
+        }
+        const QString nom = bloc->objectName().isEmpty()
+                                ? QString::fromLatin1(bloc->metaObject()->className())
+                                : bloc->objectName();
+        texte += QStringLiteral("%1%2 : %3 px")
+                     .arg(texte.isEmpty() ? QString() : QStringLiteral(" | "))
+                     .arg(nom)
+                     .arg(bloc->height());
+    }
+    return texte.isEmpty() ? QStringLiteral("aucun bloc visible") : texte;
 }
 
 QString ligne_tableaux(QWidget *page)
@@ -287,8 +316,8 @@ int main(int argc, char *argv[])
     }
     if (pile != nullptr)
     {
-        out() << "Pile de pages : largeur " << pile->width() << " px, " << pile->count()
-              << " page(s)\n";
+        out() << "Pile de pages : largeur " << pile->width() << " px, hauteur "
+              << pile->height() << " px, " << pile->count() << " page(s)\n";
     }
     out() << "Barre de navigation du bas : "
           << (barre != nullptr ? QStringLiteral("PRESENTE  -  %1 destination(s), hauteur %2 px")
@@ -335,6 +364,8 @@ int main(int argc, char *argv[])
               << ", largeur page = " << (page != nullptr ? page->width() : -1) << " px\n";
         if (page != nullptr)
         {
+            out() << "    page   : hauteur " << page->height() << " px | blocs : "
+                  << ligne_blocs(page) << "\n";
             out() << "    " << ligne_tableaux(page) << "\n";
         }
         out() << "    capture : " << capture << "\n";

@@ -23,6 +23,11 @@
 #include "ui/retours.h"
 #include "ui/theme.h"
 
+// S8b : largeurs des deux colonnes de droite, mesurees sur leur en-tete et sur le contenu le
+// plus long (« Personnalisée »). Nommees une seule fois (RT-15).
+const int LARGEUR_COLONNE_TYPE = 160;
+const int LARGEUR_COLONNE_OPERATIONS = 120;
+
 PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     : QWidget(parent)
     , m_ui(new Ui::PageCategories)
@@ -44,10 +49,17 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     // contenu : c'est la colonne qui se lit qui doit s'étirer, pas celle des nombres.
     m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
         ModeleCategories::ColonneNom, QHeaderView::Stretch);
+    // S8b : les deux colonnes de droite se reglaient sur leur contenu et venaient se coller a
+    // la barre de defilement, sans air entre le dernier chiffre et le bord. Elles gardent une
+    // largeur fixe, mesuree sur leur en-tete et sur leur contenu le plus long.
     m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
-        ModeleCategories::ColonneType, QHeaderView::ResizeToContents);
+        ModeleCategories::ColonneType, QHeaderView::Fixed);
+    m_ui->tableau_categories->setColumnWidth(ModeleCategories::ColonneType,
+                                             LARGEUR_COLONNE_TYPE);
     m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
-        ModeleCategories::ColonneOperations, QHeaderView::ResizeToContents);
+        ModeleCategories::ColonneOperations, QHeaderView::Fixed);
+    m_ui->tableau_categories->setColumnWidth(ModeleCategories::ColonneOperations,
+                                             LARGEUR_COLONNE_OPERATIONS);
 
     Theme::appliquer_variante(m_ui->etiquette_resume, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->etiquette_aide, QStringLiteral("etiquetteSecondaire"));

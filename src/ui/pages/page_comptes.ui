@@ -14,8 +14,9 @@
    <string>Comptes</string>
   </property>
   <layout class="QVBoxLayout" name="disposition_principale">
+   <!-- S8b : 12 px entre deux blocs, le meme rythme que la page des operations. -->
    <property name="spacing">
-    <number>16</number>
+    <number>12</number>
    </property>
    <property name="leftMargin">
     <number>0</number>

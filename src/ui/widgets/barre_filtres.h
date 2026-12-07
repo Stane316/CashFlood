@@ -72,6 +72,10 @@ signals:
     // texte, tout de suite pour le reste. Jamais quand un montant n'est pas un nombre.
     void filtre_modifie();
 
+    // S8b : le compte des operations affichees ne vit plus dans la barre, il est annonce.
+    // La barre garde une ligne de moins (23 px) et la page l'affiche a droite de ses boutons.
+    void resume_change(const QString &texte);
+
 private slots:
     void sur_texte_modifie();
     void sur_critere_modifie();
