@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// budget.h
+// Rôle    : un plafond de depenses sur une ou plusieurs categories (structure pure).
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef BUDGET_H
 #define BUDGET_H
 

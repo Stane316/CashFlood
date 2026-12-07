@@ -25,8 +25,9 @@ private:
     qint64 compter(const QString &table)
     {
         QSqlQuery requete(m_gestionnaire.base());
-        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next())
+        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
@@ -52,7 +53,8 @@ private slots:
     void inserer_puis_trouver_redonne_les_memes_valeurs()
     {
         DepotBudget depot(&m_gestionnaire);
-        const int id = depot.inserer(budget(QStringLiteral("Courses"), 50000, QList<int>() << 1 << 2));
+        const int id =
+            depot.inserer(budget(QStringLiteral("Courses"), 50000, QList<int>() << 1 << 2));
         QVERIFY(id > 0);
 
         const Budget lu = depot.trouver(id);
@@ -84,7 +86,8 @@ private slots:
     void une_apostrophe_dans_le_nom_est_conservee()
     {
         DepotBudget depot(&m_gestionnaire);
-        const int id = depot.inserer(budget(QStringLiteral("L'essentiel"), 1000, QList<int>() << 1));
+        const int id =
+            depot.inserer(budget(QStringLiteral("L'essentiel"), 1000, QList<int>() << 1));
         QCOMPARE(depot.trouver(id).nom, QStringLiteral("L'essentiel"));
     }
 

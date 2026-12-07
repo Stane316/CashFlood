@@ -35,8 +35,9 @@ private:
     qint64 compter(const QString &table)
     {
         QSqlQuery requete(m_gestionnaire.base());
-        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next())
+        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
@@ -74,7 +75,8 @@ private slots:
     {
         QVERIFY(m_gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         QSqlQuery requete(m_gestionnaire.base());
-        QVERIFY(requete.exec(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Caisse', 1)")));
+        QVERIFY(
+            requete.exec(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Caisse', 1)")));
         m_compte = requete.lastInsertId().toInt();
         requete.finish();
 
@@ -114,14 +116,17 @@ private slots:
 
     void le_nom_est_nettoye_des_espaces()
     {
-        QVERIFY(m_service->creer(QStringLiteral(" Courses "), 1000, QList<int>() << 1).est_succes());
+        QVERIFY(
+            m_service->creer(QStringLiteral(" Courses "), 1000, QList<int>() << 1).est_succes());
         QCOMPARE(m_service->lister().first().nom, QStringLiteral("Courses"));
     }
 
     void un_nom_de_50_caracteres_passe_51_est_refuse()
     {
-        QVERIFY(m_service->creer(QString(50, QLatin1Char('a')), 1000, QList<int>() << 1).est_succes());
-        QVERIFY(!m_service->creer(QString(51, QLatin1Char('a')), 1000, QList<int>() << 1).est_succes());
+        QVERIFY(
+            m_service->creer(QString(50, QLatin1Char('a')), 1000, QList<int>() << 1).est_succes());
+        QVERIFY(
+            !m_service->creer(QString(51, QLatin1Char('a')), 1000, QList<int>() << 1).est_succes());
     }
 
     void le_plafond_doit_etre_strictement_positif()
@@ -175,7 +180,8 @@ private slots:
 
     void les_doublons_de_categories_sont_retires()
     {
-        QVERIFY(m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 1 << 1 << 2).est_succes());
+        QVERIFY(
+            m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 1 << 1 << 2).est_succes());
         QCOMPARE(m_service->lister().first().categories_ids, QList<int>() << 1 << 2);
     }
 
@@ -193,7 +199,8 @@ private slots:
     // ---- modifier ----
     void modifier_change_les_valeurs()
     {
-        const int id = int(m_service->creer(QStringLiteral("Avant"), 1000, QList<int>() << 1).id_cree());
+        const int id =
+            int(m_service->creer(QStringLiteral("Avant"), 1000, QList<int>() << 1).id_cree());
         Budget b = m_service->lister().first();
         QCOMPARE(b.id, id);
         b.nom = QStringLiteral("Apres");
@@ -244,7 +251,8 @@ private slots:
     // ---- supprimer ----
     void supprimer_un_budget()
     {
-        const int id = int(m_service->creer(QStringLiteral("A"), 1000, QList<int>() << 1).id_cree());
+        const int id =
+            int(m_service->creer(QStringLiteral("A"), 1000, QList<int>() << 1).id_cree());
         QVERIFY(m_service->supprimer(id).est_succes());
         QVERIFY(m_service->lister().isEmpty());
     }
@@ -262,7 +270,8 @@ private slots:
         QVERIFY(!m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 999).est_succes());
         QCOMPARE(espion.count(), 0);
 
-        const int id = int(m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 1).id_cree());
+        const int id =
+            int(m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 1).id_cree());
         QCOMPARE(espion.count(), 1);
         Budget b = m_service->lister().first();
         b.nom = QStringLiteral("Y");
@@ -366,7 +375,8 @@ private slots:
 
     void supprimer_un_identifiant_invalide_ne_touche_rien()
     {
-        const int id = int(m_service->creer(QStringLiteral("A"), 1000, QList<int>() << 1).id_cree());
+        const int id =
+            int(m_service->creer(QStringLiteral("A"), 1000, QList<int>() << 1).id_cree());
         QVERIFY(!m_service->supprimer(0).est_succes());
         QVERIFY(!m_service->supprimer(-5).est_succes());
         QCOMPARE(m_service->lister().size(), 1);

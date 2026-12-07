@@ -25,8 +25,9 @@ private:
     static qint64 compter(const QSqlDatabase &base, const QString &sql)
     {
         QSqlQuery requete(base);
-        if (!requete.exec(sql) || !requete.next())
+        if (!requete.exec(sql) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
@@ -96,8 +97,9 @@ private slots:
         QCOMPARE(categories.last().nom, QStringLiteral("Divers"));
         QVERIFY(categories.last().est_systeme);
 
-        for (int i = 1; i < categories.size(); ++i)
+        for (int i = 1; i < categories.size(); ++i) {
             QVERIFY(categories.at(i - 1).ordre <= categories.at(i).ordre);
+        }
 
         // Le rang de la nouvelle categorie est le dernier rang des categories de l'utilisateur
         // plus un : 9, juste avant le rang reserve de « Divers ».
@@ -129,8 +131,9 @@ private slots:
         const QList<Categorie> avant = depot.lister();
         QList<int> ordre_inverse;
         for (int i = avant.size() - 1; i >= 0; --i) {
-            if (!avant.at(i).est_systeme)
+            if (!avant.at(i).est_systeme) {
                 ordre_inverse.append(avant.at(i).id);
+            }
         }
 
         QVERIFY(depot.enregistrer_ordre(ordre_inverse));
@@ -444,7 +447,8 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         DepotCategorie depot(&gestionnaire);
 
-        const int transport = identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
+        const int transport =
+            identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
         QVERIFY(transport > 0);
 
         // Une catégorie ne doit pas se voir elle-même : sinon impossible de changer la casse

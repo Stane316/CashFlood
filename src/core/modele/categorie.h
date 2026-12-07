@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// categorie.h
+// Rôle    : une categorie de transactions (Alimentation, Transport...), ordre d'affichage compris.
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef CATEGORIE_H
 #define CATEGORIE_H
 

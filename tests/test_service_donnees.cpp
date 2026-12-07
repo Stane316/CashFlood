@@ -58,8 +58,9 @@ private:
     int executer(const QString &sql)
     {
         QSqlQuery requete(m_gestionnaire.base());
-        if (!requete.exec(sql))
+        if (!requete.exec(sql)) {
             return -1;
+        }
         return requete.lastInsertId().toInt();
     }
 
@@ -67,8 +68,9 @@ private:
     int compter(const QString &table)
     {
         QSqlQuery requete(m_gestionnaire.base());
-        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next())
+        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM ") + table) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toInt();
     }
 
@@ -128,8 +130,10 @@ private:
             base.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
             if (base.open()) {
                 QSqlQuery requete(base);
-                if (requete.exec(QStringLiteral("SELECT COUNT(*) FROM comptes")) && requete.next())
+                if (requete.exec(QStringLiteral("SELECT COUNT(*) FROM comptes")) &&
+                    requete.next()) {
                     nombre = requete.value(0).toInt();
+                }
                 requete.finish();
                 base.close();
             }
@@ -199,8 +203,9 @@ private slots:
 
     void nom_propose_avec_une_date_invalide_utilise_le_jour()
     {
-        const QString attendu = QStringLiteral("cashflood_%1.db")
-                                    .arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
+        const QString attendu =
+            QStringLiteral("cashflood_%1.db")
+                .arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
         QCOMPARE(m_service->nom_sauvegarde_propose(QDate()), attendu);
     }
 
@@ -306,7 +311,8 @@ private slots:
     {
         QFile faux(chemin(QStringLiteral("copie.db")));
         QVERIFY(faux.open(QIODevice::WriteOnly));
-        faux.write("ceci n'est pas une base SQLite, juste du texte assez long pour ne pas etre vide.");
+        faux.write(
+            "ceci n'est pas une base SQLite, juste du texte assez long pour ne pas etre vide.");
         faux.close();
         QVERIFY(!m_service->verifier_sauvegarde(chemin(QStringLiteral("copie.db"))));
     }
@@ -332,7 +338,8 @@ private slots:
                 && divers.next());
         QCOMPARE(divers.value(0).toInt(), 1);
 
-        QCOMPARE(m_service->resume().categories, int(NB_CATEGORIES_PAR_DEFAUT)); // "Tontine" a disparu
+        QCOMPARE(m_service->resume().categories,
+                 int(NB_CATEGORIES_PAR_DEFAUT)); // "Tontine" a disparu
     }
 
     void reinitialiser_sauvegarde_les_anciennes_donnees()
@@ -364,7 +371,8 @@ private slots:
         garnir();
         QSignalSpy espion(m_service, &ServiceDonnees::donnees_reinitialisees);
 
-        const Resultat resultat = m_service->reinitialiser(chemin(QStringLiteral("absent/copie.db")));
+        const Resultat resultat =
+            m_service->reinitialiser(chemin(QStringLiteral("absent/copie.db")));
         QVERIFY(!resultat.est_succes());
         QVERIFY(resultat.message().contains(QStringLiteral("Rien n'a été effacé")));
         QCOMPARE(compter(QStringLiteral("comptes")), 1);

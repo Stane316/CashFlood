@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // barre_filtres.cpp
 // Role : implementation de barre_filtres.h.
-// Module : M6 (recherche et filtres)   Date : 03/12/2026 (lot L7)
+// Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // ----------------------------------------------------------------------------
 #include "barre_filtres.h"
 #include "ui_barre_filtres.h"
@@ -63,8 +63,10 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
             this, &BarreFiltres::sur_critere_modifie);
     connect(m_ui->combo_type, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->champ_date_min, &QDateEdit::dateChanged, this, &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->champ_date_max, &QDateEdit::dateChanged, this, &BarreFiltres::sur_critere_modifie);
+    connect(m_ui->champ_date_min, &QDateEdit::dateChanged, this,
+            &BarreFiltres::sur_critere_modifie);
+    connect(m_ui->champ_date_max, &QDateEdit::dateChanged, this,
+            &BarreFiltres::sur_critere_modifie);
     connect(m_ui->case_date_min, &QCheckBox::toggled, this, &BarreFiltres::sur_critere_modifie);
     connect(m_ui->case_date_max, &QCheckBox::toggled, this, &BarreFiltres::sur_critere_modifie);
 
@@ -75,9 +77,11 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     connect(m_ui->champ_montant_max, &QLineEdit::editingFinished,
             this, &BarreFiltres::emettre_filtre);
 
-    connect(m_ui->bouton_reinitialiser, &QPushButton::clicked, this, &BarreFiltres::sur_reinitialiser);
+    connect(m_ui->bouton_reinitialiser, &QPushButton::clicked, this,
+            &BarreFiltres::sur_reinitialiser);
     connect(m_ui->bouton_ce_mois, &QPushButton::clicked, this, &BarreFiltres::sur_ce_mois);
-    connect(m_ui->bouton_mois_dernier, &QPushButton::clicked, this, &BarreFiltres::sur_mois_dernier);
+    connect(m_ui->bouton_mois_dernier, &QPushButton::clicked, this,
+            &BarreFiltres::sur_mois_dernier);
 }
 
 BarreFiltres::~BarreFiltres()
@@ -92,15 +96,17 @@ void BarreFiltres::remplir_listes()
     m_ui->combo_compte->addItem(tr("Tous les comptes"), 0);
     if (m_comptes != nullptr) {
         const QList<Compte> comptes = m_comptes->lister();
-        for (const Compte &compte : comptes)
+        for (const Compte &compte : comptes) {
             m_ui->combo_compte->addItem(compte.nom, compte.id);
+        }
     }
 
     m_ui->combo_categorie->addItem(tr("Toutes les catégories"), 0);
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
-        for (const Categorie &categorie : categories)
+        for (const Categorie &categorie : categories) {
             m_ui->combo_categorie->addItem(categorie.nom, categorie.id);
+        }
     }
 
     m_ui->combo_type->addItem(tr("Tous les types"), int(TypeFiltre::tous));
@@ -116,13 +122,15 @@ void BarreFiltres::activer_dates()
 
 LectureBorne BarreFiltres::lire_borne(const QString &texte, qint64 *valeur) const
 {
-    if (texte.trimmed().isEmpty())
+    if (texte.trimmed().isEmpty()) {
         return LectureBorne::absente;
+    }
 
     bool lisible = false;
     const qint64 montant = lire_montant(texte, &lisible);
-    if (!lisible || montant < 0)
+    if (!lisible || montant < 0) {
         return LectureBorne::illisible;
+    }
 
     *valeur = montant;
     return LectureBorne::lisible;
@@ -142,30 +150,36 @@ bool BarreFiltres::lire_filtre(FiltreTransactions *filtre, QString *erreur) cons
     lu.type = TypeFiltre(m_ui->combo_type->currentData().toInt());
 
     // Une date sans sa case cochee n'est pas un critere : c'est tout l'interet des cases.
-    if (m_ui->case_date_min->isChecked())
+    if (m_ui->case_date_min->isChecked()) {
         lu.date_min = m_ui->champ_date_min->date();
-    if (m_ui->case_date_max->isChecked())
+    }
+    if (m_ui->case_date_max->isChecked()) {
         lu.date_max = m_ui->champ_date_max->date();
+    }
 
     qint64 minimum = 0;
     const LectureBorne borne_min = lire_borne(m_ui->champ_montant_min->text(), &minimum);
     if (borne_min == LectureBorne::illisible) {
-        if (erreur != nullptr)
+        if (erreur != nullptr) {
             *erreur = tr("Le montant minimum doit être un nombre entier.");
+        }
         return false;
     }
-    if (borne_min == LectureBorne::lisible)
+    if (borne_min == LectureBorne::lisible) {
         lu.montant_min = minimum;
+    }
 
     qint64 maximum = 0;
     const LectureBorne borne_max = lire_borne(m_ui->champ_montant_max->text(), &maximum);
     if (borne_max == LectureBorne::illisible) {
-        if (erreur != nullptr)
+        if (erreur != nullptr) {
             *erreur = tr("Le montant maximum doit être un nombre entier.");
+        }
         return false;
     }
-    if (borne_max == LectureBorne::lisible)
+    if (borne_max == LectureBorne::lisible) {
         lu.montant_max = maximum;
+    }
 
     *filtre = lu;
     return true;
@@ -301,7 +315,8 @@ void BarreFiltres::sur_mois_dernier()
     {
         const QSignalBlocker bloque(m_ui->case_date_max);
         m_ui->case_date_max->setChecked(true);
-        m_ui->champ_date_max->setDate(QDate(premier.year(), premier.month(), premier.daysInMonth()));
+        m_ui->champ_date_max->setDate(
+            QDate(premier.year(), premier.month(), premier.daysInMonth()));
     }
     activer_dates();
     emettre_filtre();

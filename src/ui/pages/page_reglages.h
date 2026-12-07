@@ -2,7 +2,7 @@
 // page_reglages.h
 // Role : la page « Reglages » : le jour ou commence le mois budgetaire, et l'apercu de la
 //        periode que ce reglage fabrique. Etape M5-U-2 de la fiche M5 (lot L9).
-// Module : M5 (budgets et reglages), etage U   Date : 05/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 05/12/2026
 // Remarque : la page ne calcule RIEN non plus : le jour vient de ServiceParametres, la
 //            periode de PeriodeBudgetaire::contenant() (RT-01). Elle n'enregistre qu'un
 //            reglage, et seulement quand l'utilisateur le demande.

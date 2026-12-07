@@ -2,7 +2,7 @@
 // page_transactions.h
 // Role : la page « Transactions » : la liste des operations, ses filtres, et les trois
 //        gestes (ajouter, modifier, supprimer).
-// Module : M4 (transactions), fiche etapes U1 a U6   Date : 03/12/2026
+// Module : M4 (transactions), fiche etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // Remarque : depuis le lot L3, la page suit la fiche M4 (§2.4) : un MODELE et un PROXY,
 //            plus une QTableView. Le tri est numerique (Qt::UserRole) et la ligne se lit
 //            toujours par mapToSource. Le composant C8 (QTableWidget) reste disponible

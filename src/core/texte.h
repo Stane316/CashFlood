@@ -2,6 +2,7 @@
 // texte.h
 // Role : comparer des noms comme les compare un etre humain francophone.
 // Module : socle (outil partage)   Decision : Stane, 02/12/2026
+// Auteur  : Stane            Date : 02/12/2026
 // Remarque : une seule regle pour tout le projet. Tout endroit qui compare deux noms
 //            (comptes, categories, et demain la recherche de M6) passe par ici : sinon
 //            deux regles differentes coexistent et l'utilisateur voit un doublon

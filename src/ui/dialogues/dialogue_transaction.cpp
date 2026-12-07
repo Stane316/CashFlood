@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_transaction.cpp
 // Role : implementation de dialogue_transaction.h.
-// Module : M4 (transactions), fiche M4 etape U3   Date : 03/12/2026
+// Module : M4 (transactions), fiche M4 etape U3   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_transaction.h"
 #include "ui_dialogue_transaction.h"
@@ -62,14 +62,17 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
         m_ui->bouton_depense->setChecked(m_existant.type == TypeTransaction::depense);
         // Le montant est relu avec la meme fonction que partout (RT-02).
         m_ui->champ_montant->setText(formater_montant(m_existant.montant));
-        if (m_existant.date_operation.isValid())
+        if (m_existant.date_operation.isValid()) {
             m_ui->champ_date->setDate(m_existant.date_operation);
+        }
         const int rang_compte = m_ui->liste_compte->findData(m_existant.compte_id);
-        if (rang_compte >= 0)
+        if (rang_compte >= 0) {
             m_ui->liste_compte->setCurrentIndex(rang_compte);
+        }
         const int rang_categorie = m_ui->liste_categorie->findData(m_existant.categorie_id);
-        if (rang_categorie >= 0)
+        if (rang_categorie >= 0) {
             m_ui->liste_categorie->setCurrentIndex(rang_categorie);
+        }
         m_ui->champ_description->setText(m_existant.description);
     }
 
@@ -140,28 +143,32 @@ void DialogueTransaction::remplir_listes()
     // fiche M4).
     if (m_comptes != nullptr) {
         const QList<Compte> comptes = m_comptes->lister();
-        for (const Compte &compte : comptes)
+        for (const Compte &compte : comptes) {
             m_ui->liste_compte->addItem(compte.nom, compte.id);
+        }
     }
 
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
-        for (const Categorie &categorie : categories)
+        for (const Categorie &categorie : categories) {
             m_ui->liste_categorie->addItem(categorie.nom, categorie.id);
+        }
 
         // « Divers » par defaut (maquette 2) : c'est la categorie de repli du produit.
         const Categorie divers = m_categories->divers();
         const int rang = m_ui->liste_categorie->findData(divers.id);
-        if (rang >= 0)
+        if (rang >= 0) {
             m_ui->liste_categorie->setCurrentIndex(rang);
+        }
     }
 
     // Sans compte, il n'y a rien a saisir : le bouton ne peut pas valider. La page
     // previent avant d'ouvrir (recette R1 de la fiche M4) ; ceci est le dernier filet.
     const bool possible = m_ui->liste_compte->count() > 0 && m_ui->liste_categorie->count() > 0;
     m_ui->bouton_valider->setEnabled(possible);
-    if (!possible)
+    if (!possible) {
         m_ui->bouton_valider->setToolTip(tr("Créez d'abord un compte et vérifiez les catégories."));
+    }
 }
 
 void DialogueTransaction::effacer_erreurs()
@@ -179,8 +186,9 @@ void DialogueTransaction::effacer_erreurs()
 
 void DialogueTransaction::montrer_erreur(QLabel *etiquette, const QString &message)
 {
-    if (etiquette == nullptr)
+    if (etiquette == nullptr) {
         return;
+    }
 
     etiquette->setText(message);
     etiquette->setVisible(true);
@@ -191,16 +199,22 @@ QLabel *DialogueTransaction::etiquette_pour_message(const QString &message) cons
     // Les messages sont ceux du service, mot pour mot (fiche M4, section 2.3). On les
     // reclasse ici par sujet, sans les modifier : c'est le seul role de cette fonction.
     const QString texte = message.toLower();
-    if (texte.contains(QStringLiteral("montant")))
+    if (texte.contains(QStringLiteral("montant"))) {
         return m_erreur_montant;
-    if (texte.contains(QStringLiteral("date")))
+    }
+    if (texte.contains(QStringLiteral("date"))) {
         return m_erreur_date;
-    if (texte.contains(QStringLiteral("compte")))
+    }
+    if (texte.contains(QStringLiteral("compte"))) {
         return m_erreur_compte;
-    if (texte.contains(QStringLiteral("catégorie")) || texte.contains(QStringLiteral("categorie")))
+    }
+    if (texte.contains(QStringLiteral("catégorie")) ||
+        texte.contains(QStringLiteral("categorie"))) {
         return m_erreur_categorie;
-    if (texte.contains(QStringLiteral("description")))
+    }
+    if (texte.contains(QStringLiteral("description"))) {
         return m_erreur_description;
+    }
     return nullptr;
 }
 

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // theme.cpp
 // Role : la feuille de style de l'application (voir theme.h).
-// Module : UI (assemblage M8)   Date : 02/12/2026
+// Module : UI (assemblage M8)   Auteur : Stane   Date : 02/12/2026
 //          Refonte M8-U lot U-1 le 03/12/2026 : plus aucun nombre ni aucune
 //          couleur ecrits dans les regles. Tout passe par des jetons nommes
 //          (@espace-s, @typo-titre, @accent...), resolus par substituer_jetons().
@@ -110,16 +110,18 @@ QString substituer_jetons(QString modele)
     // On remplace donc TOUJOURS le jeton le plus long d'abord.
     QVector<Substitution> ordonnees;
     const int nombre = int(sizeof(table) / sizeof(table[0]));
-    for (int i = 0; i < nombre; ++i)
+    for (int i = 0; i < nombre; ++i) {
         ordonnees.append(table[i]);
+    }
 
     std::sort(ordonnees.begin(), ordonnees.end(),
               [](const Substitution &gauche, const Substitution &droite) {
                   return qstrlen(gauche.jeton) > qstrlen(droite.jeton);
               });
 
-    for (const Substitution &substitution : ordonnees)
+    for (const Substitution &substitution : ordonnees) {
         modele.replace(QLatin1String(substitution.jeton), substitution.valeur);
+    }
 
     return modele;
 }
@@ -203,9 +205,11 @@ QFrame#messageAction { border-radius: @rayon-bouton; border: 1px solid transpare
 QLabel#messageActionTexte { font-size: @typo-petit; }
 
 /* --- Page comptes ------------------------------------------------------- */
-QLabel#nomCompte    { font-size: @typo-sous-titre; font-weight: @graisse-moyenne; color: @texte-principal; }
+QLabel#nomCompte    { font-size: @typo-sous-titre; font-weight: @graisse-moyenne;
+                      color: @texte-principal; }
 QLabel#soldeCompte  { font-size: @typo-sous-titre; font-weight: @graisse-forte; }
-QLabel#soldeTotal   { font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }
+QLabel#soldeTotal   { font-size: @typo-titre; font-weight: @graisse-forte;
+                      color: @texte-principal; }
 QLabel#etiquetteSecondaire { font-size: @typo-petit; color: @texte-secondaire; }
 QLabel#etiquetteListeVide  { font-size: @typo-petit; color: @texte-secondaire; }
 
@@ -216,7 +220,8 @@ QPushButton {
 }
 QPushButton:hover   { background: @accent-clair; border-color: @accent; }
 QPushButton:pressed { background: @accent-clair; }
-QPushButton:disabled { color: @texte-secondaire; border-color: @bordure; background: @fond-application; }
+QPushButton:disabled { color: @texte-secondaire; border-color: @bordure;
+                       background: @fond-application; }
 /* Anneau de focus : 2 px d'accent, sans changer la geometrie du bouton
    (le rembourrage perd exactement l'epaisseur gagnee par la bordure). */
 QPushButton:focus {
@@ -291,50 +296,51 @@ QStatusBar::item { border: none; }
 
 void Theme::appliquer_variante(QWidget *widget, const QString &variante)
 {
-    if (widget == nullptr)
+    if (widget == nullptr) {
         return;
+    }
 
     QString feuille;
     if (variante == QLatin1String("boutonPrincipal")) {
         feuille = QStringLiteral(
-                      "QPushButton { background: @accent; border: 1px solid @accent;"
-                      " border-radius: @rayon-bouton; color: @fond-surface;"
-                      " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
-                      "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
-                      "QPushButton:pressed { background: @accent-survol; }"
-                      "QPushButton:disabled { background: @fond-application;"
-                      " border-color: @bordure; color: @texte-secondaire; }"
-                      "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
-                      // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
-                      // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
-                      // lire : il est gris, pas efface.
-                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-                      " color: @texte-secondaire; }");
+            "QPushButton { background: @accent; border: 1px solid @accent;"
+            " border-radius: @rayon-bouton; color: @fond-surface;"
+            " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
+            "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
+            "QPushButton:pressed { background: @accent-survol; }"
+            "QPushButton:disabled { background: @fond-application;"
+            " border-color: @bordure; color: @texte-secondaire; }"
+            "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
+            // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
+            // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
+            // lire : il est gris, pas efface.
+            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+            " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("boutonDanger")) {
         feuille = QStringLiteral(
-                      "QPushButton { background: @negatif; border: 1px solid @negatif;"
-                      " border-radius: @rayon-bouton; color: @fond-surface;"
-                      " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
-                      "QPushButton:hover { background: @negatif; border-color: @texte-principal; }"
-                      "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
-                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-                      " color: @texte-secondaire; }");
+            "QPushButton { background: @negatif; border: 1px solid @negatif;"
+            " border-radius: @rayon-bouton; color: @fond-surface;"
+            " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
+            "QPushButton:hover { background: @negatif; border-color: @texte-principal; }"
+            "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
+            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+            " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("boutonSecondaire")) {
         feuille = QStringLiteral(
-                      "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
-                      " border-radius: @rayon-bouton; color: @texte-principal;"
-                      " padding: @espace-s @espace-l; }"
-                      "QPushButton:hover { background: @selection; border-color: @accent; }"
-                      "QPushButton:focus { border: @focus-anneau solid @accent; }"
-                      "QPushButton:disabled { background: @fond-application;"
-                      " border-color: @bordure; color: @texte-secondaire; }"
-                      "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-                      " color: @texte-secondaire; }");
+            "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
+            " border-radius: @rayon-bouton; color: @texte-principal;"
+            " padding: @espace-s @espace-l; }"
+            "QPushButton:hover { background: @selection; border-color: @accent; }"
+            "QPushButton:focus { border: @focus-anneau solid @accent; }"
+            "QPushButton:disabled { background: @fond-application;"
+            " border-color: @bordure; color: @texte-secondaire; }"
+            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
+            " color: @texte-secondaire; }");
     } else if (variante == QLatin1String("soldeTotal")) {
         feuille = QStringLiteral(
-                      "QLabel { background: @fond-surface; border: 1px solid @bordure;"
-                      " border-radius: @rayon-carte; padding: @espace-l @espace-xl;"
-                      " font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }");
+            "QLabel { background: @fond-surface; border: 1px solid @bordure;"
+            " border-radius: @rayon-carte; padding: @espace-l @espace-xl;"
+            " font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }");
     } else if (variante == QLatin1String("listeCartes")) {
         // Chaque compte est une carte : fond blanc, bord discret, coins arrondis,
         // survol et selection discrets. La liste elle-meme laisse voir la page.

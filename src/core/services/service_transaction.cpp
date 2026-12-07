@@ -44,21 +44,24 @@ QList<Transaction> ServiceTransaction::rechercher(const FiltreTransactions &filt
     // « cafe » n'y trouverait jamais « Café ». C'est la normalisation partagee qui decide,
     // des deux cotes de la comparaison.
     const QStringList mots = mots_de_recherche(filtre.texte);
-    if (mots.isEmpty())
+    if (mots.isEmpty()) {
         return candidates;   // pas de texte : rien a retirer, l'ordre du depot est conserve
+    }
 
     // Les noms sont lus UNE fois pour toute la recherche, puis consultes par identifiant :
     // sans cela, on interrogerait la base une fois par transaction candidate (piege du N+1,
     // le meme que celui documente dans ServiceBudget).
     QHash<int, QString> noms_comptes;
     const QList<Compte> comptes = m_depotCompte->lister();
-    for (const Compte &compte : comptes)
+    for (const Compte &compte : comptes) {
         noms_comptes.insert(compte.id, normaliser_pour_recherche(compte.nom));
+    }
 
     QHash<int, QString> noms_categories;
     const QList<Categorie> categories = m_depotCategorie->lister();
-    for (const Categorie &categorie : categories)
+    for (const Categorie &categorie : categories) {
         noms_categories.insert(categorie.id, normaliser_pour_recherche(categorie.nom));
+    }
 
     QList<Transaction> trouvees;
     trouvees.reserve(candidates.size());
@@ -80,8 +83,9 @@ QList<Transaction> ServiceTransaction::rechercher(const FiltreTransactions &filt
                 break;
             }
         }
-        if (tous_presents)
+        if (tous_presents) {
             trouvees.append(transaction);
+        }
     }
 
     return trouvees;
@@ -91,13 +95,16 @@ Resultat ServiceTransaction::valider_filtre(const FiltreTransactions &filtre) co
 {
     // RM-R1. L'ordre des controles est celui de la fiche M6 (2.4) : les montants d'abord
     // (c'est la saisie la plus fautee), puis les dates, puis la comparaison des deux bornes.
-    if (filtre.montant_min < 0 || filtre.montant_max < 0)
+    if (filtre.montant_min < 0 || filtre.montant_max < 0) {
         return Resultat::erreur(tr("Les montants doivent être positifs."));
+    }
 
     // Une date invalide veut dire « pas de borne » : une seule date ne peut donc jamais etre
     // incoherente (recette : « Du 06/11 » tout seul est un filtre parfaitement valide).
-    if (filtre.date_min.isValid() && filtre.date_max.isValid() && filtre.date_min > filtre.date_max)
+    if (filtre.date_min.isValid() && filtre.date_max.isValid() &&
+        filtre.date_min > filtre.date_max) {
         return Resultat::erreur(tr("La date de début doit précéder la date de fin."));
+    }
 
     // 0 veut dire « pas de borne » : on ne compare que si les DEUX bornes sont utilisees.
     // Sans cette precaution, un montant maximum de 1 000 serait compare a 0 et refuse.
@@ -152,7 +159,8 @@ Resultat ServiceTransaction::modifier(const Transaction &transaction)
 
     if (!m_depotTransaction->mettre_a_jour(a_enregistrer))
     {
-        return Resultat::erreur(tr("Impossible d'enregistrer les modifications de la transaction."));
+        return Resultat::erreur(
+            tr("Impossible d'enregistrer les modifications de la transaction."));
     }
 
     emit transactions_modifiees();

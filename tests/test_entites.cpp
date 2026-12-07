@@ -1,3 +1,10 @@
+// ----------------------------------------------------------------------------
+// test_entites.cpp
+// Rôle    : les valeurs par defaut des entites du modele doivent etre saines, sinon un champ oublie
+//           est aleatoire.
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 30/11/2026
+// ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/budget.h"
 #include "core/modele/categorie.h"

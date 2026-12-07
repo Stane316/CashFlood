@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_parametres.cpp
 // Role : implementation de dialogue_parametres.h.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_parametres.h"
 #include "ui_dialogue_parametres.h"

@@ -22,8 +22,9 @@ const QString CODE_FCFA = QStringLiteral("FCFA");
 QString grouper_les_milliers(const QString &chiffres)
 {
     QString resultat = chiffres;
-    for (int position = resultat.size() - 3; position > 0; position -= 3)
+    for (int position = resultat.size() - 3; position > 0; position -= 3) {
         resultat.insert(position, ESPACE_INSECABLE);
+    }
     return resultat;
 }
 
@@ -44,8 +45,9 @@ QString formater_montant(qint64 montant)
 
 qint64 lire_montant(const QString &texte, bool *lisible)
 {
-    if (lisible != nullptr)
+    if (lisible != nullptr) {
         *lisible = false;
+    }
 
     // 1. Les séparateurs de toute sorte disparaissent : ils ne portent aucune information.
     QString propre = texte.trimmed();
@@ -55,18 +57,21 @@ qint64 lire_montant(const QString &texte, bool *lisible)
 
     // 2. Le suffixe « FCFA » est facultatif et insensible à la casse
     //    (« 1 000 FCFA » comme « 1 000 fcfa »).
-    if (propre.endsWith(CODE_FCFA, Qt::CaseInsensitive))
+    if (propre.endsWith(CODE_FCFA, Qt::CaseInsensitive)) {
         propre.chop(CODE_FCFA.size());
+    }
 
     // 3. Il ne doit rester qu'un entier. Une chaîne vide, une virgule, un point ou un exposant
     //    laissent toLongLong() en échec : c'est exactement le comportement voulu. Un nombre trop
     //    grand pour un qint64 le met aussi en échec (débordement détecté par Qt).
-    if (propre.isEmpty())
+    if (propre.isEmpty()) {
         return 0;
+    }
 
     bool convertible = false;
     const qint64 valeur = propre.toLongLong(&convertible);
-    if (lisible != nullptr)
+    if (lisible != nullptr) {
         *lisible = convertible;
+    }
     return convertible ? valeur : 0;
 }

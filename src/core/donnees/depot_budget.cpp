@@ -35,8 +35,9 @@ QList<Budget> DepotBudget::lister() const
                        << liaisons.lastError().text();
             return QList<Budget>();
         }
-        while (liaisons.next())
+        while (liaisons.next()) {
             categories_par_budget[liaisons.value(0).toInt()].append(liaisons.value(1).toInt());
+        }
     }
 
     QList<Budget> budgets;
@@ -62,8 +63,9 @@ Budget DepotBudget::trouver(int id) const
     // seule façon de lire évite que deux fonctions se mettent à lire différemment.
     const QList<Budget> budgets = lister();
     for (const Budget &budget : budgets) {
-        if (budget.id == id)
+        if (budget.id == id) {
             return budget;
+        }
     }
     return Budget();
 }
@@ -88,8 +90,9 @@ int DepotBudget::inserer(const Budget &budget)
     // Si une liaison échoue (catégorie inconnue), le budget vient déjà d'être écrit : le
     // dépôt renvoie 0 mais ne peut PAS l'effacer seul. C'est le service qui annule la
     // transaction.
-    if (!inserer_liaisons(id, budget.categories_ids))
+    if (!inserer_liaisons(id, budget.categories_ids)) {
         return 0;
+    }
     return id;
 }
 
@@ -110,8 +113,9 @@ bool DepotBudget::mettre_a_jour(const Budget &budget)
     }
     // Une requête UPDATE « réussit » même si aucun budget n'a cet identifiant : on regarde
     // donc combien de lignes ont été touchées.
-    if (requete.numRowsAffected() == 0)
+    if (requete.numRowsAffected() == 0) {
         return false;
+    }
     requete.finish();
 
     // Plus simple et plus sûr que de comparer ancienne et nouvelle liste : on efface les
@@ -169,8 +173,9 @@ bool DepotBudget::retirer_categorie(int budget_id, int categorie_id)
 
 bool DepotBudget::inserer_liaisons(int budget_id, const QList<int> &categories_ids)
 {
-    if (categories_ids.isEmpty())
+    if (categories_ids.isEmpty()) {
         return true;
+    }
 
     QSqlQuery requete(m_gestionnaire->base());
     if (!requete.prepare(QStringLiteral(

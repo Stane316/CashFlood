@@ -2,7 +2,7 @@
 // barre_filtres.h
 // Role : la barre de recherche et de filtres au-dessus de la liste des transactions
 //        (fiche M6, etapes U1 et U2 ; exigences EX-R1 a EX-R4).
-// Module : M6 (recherche et filtres)   Date : 03/12/2026 (lot L7)
+// Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // Remarque : depuis le lot L7 (M6-U2), le texte cherche fait partie du FILTRE
 //            (FiltreTransactions::texte) : c'est le service qui l'applique, en C++,
 //            sans casse ni accents (M6-S1). La barre ne filtre rien elle-meme : elle

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_texte_recherche.cpp
 // Rôle    : vérifie l'outil de recherche par texte (M6, étape T1, EX-R1 / PQ-1).
-// Module  : M6 (recherche)   Date : 03/12/2026
+// Module  : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
 // Remarque : aucun test n'ouvre de base ni de fenêtre : l'outil n'a aucune dépendance.
 //           Les cas sont ceux de la fiche M6 (12), plus un qui vérifie que la recherche
 //           ne s'est pas donné sa propre règle au lieu d'utiliser celle du projet (M6-2).

@@ -33,16 +33,18 @@ private:
     static qint64 compter(const QSqlDatabase &base, const QString &sql)
     {
         QSqlQuery requete(base);
-        if (!requete.exec(sql) || !requete.next())
+        if (!requete.exec(sql) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
     static QString lire_texte(const QSqlDatabase &base, const QString &sql)
     {
         QSqlQuery requete(base);
-        if (!requete.exec(sql) || !requete.next())
+        if (!requete.exec(sql) || !requete.next()) {
             return QString();
+        }
         return requete.value(0).toString();
     }
 
@@ -93,8 +95,9 @@ private:
                                                   QStringLiteral("Alimentation"));
         jeu.divers = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
 
-        if (jeu.compte <= 0 || jeu.alimentation <= 0 || jeu.divers <= 0)
+        if (jeu.compte <= 0 || jeu.alimentation <= 0 || jeu.divers <= 0) {
             return false;
+        }
 
         return ajouter(depot, jeu.compte, jeu.alimentation, TypeTransaction::revenu,
                        5000, QDate(2026, 11, 20), QStringLiteral("Salaire"))
@@ -530,8 +533,9 @@ private slots:
         const QList<Transaction> transactions = depot.lister(filtre);
 
         QCOMPARE(transactions.size(), 2);
-        for (const Transaction &transaction : transactions)
+        for (const Transaction &transaction : transactions) {
             QCOMPARE(transaction.compte_id, compte_a);
+        }
     }
 
     void lister_filtre_par_type()

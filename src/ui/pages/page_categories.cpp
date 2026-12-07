@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_categories.cpp
 // Role : implementation de page_categories.h.
-// Module : M3 (categories), etapes U1 a U6   Date : 03/12/2026
+// Module : M3 (categories), etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_categories.h"
 #include "ui_page_categories.h"
@@ -71,8 +71,10 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
                                 Icones::Nom::Descendre);
 
     connect(m_ui->bouton_ajouter, &QPushButton::clicked, this, &PageCategories::ajouter);
-    connect(m_ui->bouton_renommer, &QPushButton::clicked, this, &PageCategories::renommer_selection);
-    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this, &PageCategories::supprimer_selection);
+    connect(m_ui->bouton_renommer, &QPushButton::clicked, this,
+            &PageCategories::renommer_selection);
+    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this,
+            &PageCategories::supprimer_selection);
     connect(m_ui->bouton_monter, &QPushButton::clicked, this, &PageCategories::monter);
     connect(m_ui->bouton_descendre, &QPushButton::clicked, this, &PageCategories::descendre);
 
@@ -103,8 +105,9 @@ void PageCategories::rafraichir()
     int personnalisees = 0;
     for (const Categorie &categorie : categories) {
         nombres.insert(categorie.id, m_service->nombre_transactions(categorie.id));
-        if (!categorie.est_systeme)
+        if (!categorie.est_systeme) {
             ++personnalisees;
+        }
     }
 
     m_modele->definir(categories, nombres);
@@ -125,16 +128,18 @@ void PageCategories::rafraichir()
 int PageCategories::ligne_selectionnee() const
 {
     const QModelIndexList lignes = m_ui->vue_categories->selectionModel()->selectedRows();
-    if (lignes.isEmpty())
+    if (lignes.isEmpty()) {
         return -1;
+    }
     return lignes.first().row();
 }
 
 int PageCategories::identifiant_selectionne() const
 {
     const int ligne = ligne_selectionnee();
-    if (ligne < 0)
+    if (ligne < 0) {
         return 0;
+    }
     return m_modele->categorie_a(ligne).id;
 }
 
@@ -167,18 +172,21 @@ void PageCategories::mise_a_jour_boutons()
     // un bouton actif qui ne fait rien est un piege.
     int personnalisees = 0;
     for (int i = 0; i < m_modele->rowCount(); ++i) {
-        if (!m_modele->categorie_a(i).est_systeme)
+        if (!m_modele->categorie_a(i).est_systeme) {
             ++personnalisees;
+        }
     }
     int rang = -1;
     int rang_dans_personnalisees = -1;
     for (int i = 0; i < m_modele->rowCount(); ++i) {
         const Categorie vue = m_modele->categorie_a(i);
-        if (vue.est_systeme)
+        if (vue.est_systeme) {
             continue;
+        }
         ++rang;
-        if (vue.id == categorie.id)
+        if (vue.id == categorie.id) {
             rang_dans_personnalisees = rang;
+        }
     }
 
     m_ui->bouton_monter->setEnabled(modifiable && rang_dans_personnalisees > 0);
@@ -189,8 +197,9 @@ void PageCategories::mise_a_jour_boutons()
 void PageCategories::ajouter()
 {
     DialogueCategorie dialogue(m_service, Categorie(), this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     // Le service a deja emis son signal : la liste est a jour. On annonce seulement le geste,
     // avec le nom que le dialogue a fait enregistrer.
@@ -200,15 +209,17 @@ void PageCategories::ajouter()
 void PageCategories::renommer_selection()
 {
     const int id = identifiant_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     const int ligne = ligne_selectionnee();
     const Categorie existante = m_modele->categorie_a(ligne);
 
     DialogueCategorie dialogue(m_service, existante, this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     m_message->afficher(tr("Catégorie « %1 » renommée.").arg(dialogue.nom_enregistre()));
 }
@@ -216,8 +227,9 @@ void PageCategories::renommer_selection()
 void PageCategories::supprimer_selection()
 {
     const int id = identifiant_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     const Categorie categorie = m_modele->categorie_a(ligne_selectionnee());
 
@@ -225,8 +237,9 @@ void PageCategories::supprimer_selection()
     // mais c'est la suppression qui compte le nombre reel au moment du geste.
     DialogueSuppressionCategorie dialogue(m_service, categorie,
                                           m_service->nombre_transactions(id), this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     m_message->afficher(tr("Catégorie « %1 » supprimée. Ses opérations sont dans « Divers ».")
                             .arg(categorie.nom));
@@ -235,8 +248,9 @@ void PageCategories::supprimer_selection()
 void PageCategories::monter()
 {
     const int id = identifiant_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     const Resultat resultat = m_service->deplacer(id, ServiceCategorie::Sens::monter);
     if (!resultat.est_succes()) {
@@ -250,8 +264,9 @@ void PageCategories::monter()
 void PageCategories::descendre()
 {
     const int id = identifiant_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     const Resultat resultat = m_service->deplacer(id, ServiceCategorie::Sens::descendre);
     if (!resultat.est_succes()) {

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // icones.cpp
 // Role : implementation de icones.h (tracés QPainter, grille 24 x 24).
-// Module : M8-U, lot U-3   Date : 03/12/2026
+// Module : M8-U, lot U-3   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "icones.h"
 
@@ -166,8 +166,9 @@ QPixmap Icones::pixmap(Nom nom, int taille, const QColor &couleur)
     image.setDevicePixelRatio(rapport);
     image.fill(Qt::transparent);
 
-    if (nom == Nom::Aucune)
+    if (nom == Nom::Aucune) {
         return image;
+    }
 
     QPainter peintre(&image);
     peintre.setRenderHint(QPainter::Antialiasing, true);

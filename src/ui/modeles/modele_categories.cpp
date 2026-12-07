@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // modele_categories.cpp
 // Role : implementation de modele_categories.h.
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_categories.h"
 
@@ -23,8 +23,9 @@ int ModeleCategories::columnCount(const QModelIndex &parent) const
 
 QVariant ModeleCategories::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_categories.size())
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_categories.size()) {
         return QVariant();
+    }
 
     const Categorie &categorie = m_categories.at(index.row());
 
@@ -57,9 +58,10 @@ QVariant ModeleCategories::data(const QModelIndex &index, int role) const
                             "supprimez cette catégorie.")
                              .arg(nombre);
         }
-        if (categorie.est_systeme)
+        if (categorie.est_systeme) {
             return tr("Catégorie système : elle ne peut être ni renommée, ni supprimée, "
                       "ni déplacée.");
+        }
         return QVariant();
 
     case Qt::UserRole:
@@ -76,8 +78,9 @@ QVariant ModeleCategories::data(const QModelIndex &index, int role) const
 
 QVariant ModeleCategories::headerData(int section, Qt::Orientation orientation, int role) const
 {
-    if (role != Qt::DisplayRole || orientation != Qt::Horizontal)
+    if (role != Qt::DisplayRole || orientation != Qt::Horizontal) {
         return QVariant();
+    }
 
     switch (section) {
     case ColonneNom:
@@ -101,16 +104,18 @@ void ModeleCategories::definir(const QList<Categorie> &categories, const QHash<i
 
 Categorie ModeleCategories::categorie_a(int ligne) const
 {
-    if (ligne < 0 || ligne >= m_categories.size())
+    if (ligne < 0 || ligne >= m_categories.size()) {
         return Categorie();
+    }
     return m_categories.at(ligne);
 }
 
 int ModeleCategories::ligne_de_id(int id) const
 {
     for (int ligne = 0; ligne < m_categories.size(); ++ligne) {
-        if (m_categories.at(ligne).id == id)
+        if (m_categories.at(ligne).id == id) {
             return ligne;
+        }
     }
     return -1;
 }

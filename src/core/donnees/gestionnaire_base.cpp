@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// gestionnaire_base.cpp
+// Rôle    : implementation de gestionnaire_base.h : ouverture, schema v3, migrations.
+// Module  : M1 (base), RT-13
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #include "gestionnaire_base.h"
 
 #include <QSqlError>
@@ -52,43 +58,43 @@ QString ordre_creation_transactions(const QString &nom_table)
 QStringList ordres_schema()
 {
     return QStringList()
-        << QStringLiteral(
-            "CREATE TABLE comptes ("
-            "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
-            "  solde_initial INTEGER NOT NULL DEFAULT 0,"
-            "  ordre INTEGER NOT NULL,"
-            "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-        << QStringLiteral(
-            "CREATE TABLE categories ("
-            "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
-            "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
-            // Schema v3 (lot L5) : rang d'affichage. Le defaut 0 n'est jamais ecrit par
-            // l'application (le depot calcule le rang, le socle remplit les neuf categories) :
-            // il ne sert qu'a rendre la colonne obligatoire sans casser un ALTER TABLE.
-            "  ordre INTEGER NOT NULL DEFAULT 0,"
-            "  couleur TEXT NOT NULL DEFAULT '')")
-        << ordre_creation_transactions(QStringLiteral("transactions"))
-        << QStringLiteral(
-            "CREATE TABLE budgets ("
-            "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
-            "  nom TEXT NOT NULL,"
-            "  plafond INTEGER NOT NULL CHECK (plafond > 0),"
-            "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-        << QStringLiteral(
-            "CREATE TABLE budget_categories ("
-            "  budget_id INTEGER NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,"
-            "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,"
-            "  PRIMARY KEY (budget_id, categorie_id))")
-        << QStringLiteral(
-            "CREATE TABLE parametres ("
-            "  cle TEXT PRIMARY KEY,"
-            "  valeur TEXT NOT NULL)")
-        << QStringLiteral("CREATE INDEX idx_transactions_date ON transactions(date_operation)")
-        << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
-        << QStringLiteral("CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
-        << QStringLiteral("CREATE INDEX idx_budget_categories_categorie ON budget_categories(categorie_id)");
+           << QStringLiteral("CREATE TABLE comptes ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+                             "  solde_initial INTEGER NOT NULL DEFAULT 0,"
+                             "  ordre INTEGER NOT NULL,"
+                             "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+           << QStringLiteral(
+                  "CREATE TABLE categories ("
+                  "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                  "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+                  "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
+                  // Schema v3 (lot L5) : rang d'affichage. Le defaut 0 n'est jamais ecrit par
+                  // l'application (le depot calcule le rang, le socle remplit les neuf categories)
+                  // : il ne sert qu'a rendre la colonne obligatoire sans casser un ALTER TABLE.
+                  "  ordre INTEGER NOT NULL DEFAULT 0,"
+                  "  couleur TEXT NOT NULL DEFAULT '')")
+           << ordre_creation_transactions(QStringLiteral("transactions"))
+           << QStringLiteral("CREATE TABLE budgets ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  nom TEXT NOT NULL,"
+                             "  plafond INTEGER NOT NULL CHECK (plafond > 0),"
+                             "  cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+           << QStringLiteral(
+                  "CREATE TABLE budget_categories ("
+                  "  budget_id INTEGER NOT NULL REFERENCES budgets(id) ON DELETE CASCADE,"
+                  "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,"
+                  "  PRIMARY KEY (budget_id, categorie_id))")
+           << QStringLiteral("CREATE TABLE parametres ("
+                             "  cle TEXT PRIMARY KEY,"
+                             "  valeur TEXT NOT NULL)")
+           << QStringLiteral("CREATE INDEX idx_transactions_date ON transactions(date_operation)")
+           << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
+           << QStringLiteral(
+                  "CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
+           << QStringLiteral(
+                  "CREATE INDEX idx_budget_categories_categorie ON "
+                      "budget_categories(categorie_id)");
 }
 
 // Noms des categories creees au premier lancement (decision PQ-5). "Divers" est la derniere.
@@ -122,8 +128,9 @@ GestionnaireBase::~GestionnaireBase()
 
 Resultat GestionnaireBase::ouvrir(const QString &chemin)
 {
-    if (m_base.isOpen())
+    if (m_base.isOpen()) {
         return Resultat::erreur(tr("La base de données est déjà ouverte."));
+    }
 
     m_base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), m_nom_connexion);
     m_base.setDatabaseName(chemin);
@@ -150,12 +157,14 @@ Resultat GestionnaireBase::preparer_base()
 {
     {
         // Les cles etrangeres sont DESACTIVEES par defaut dans SQLite, a chaque ouverture, et
-        // l'ordre est sans effet a l'interieur d'une transaction : on le donne donc ici, avant tout.
+        // l'ordre est sans effet a l'interieur d'une transaction : on le donne donc ici, avant
+        // tout.
         QSqlQuery pragma(m_base);
         if (!pragma.exec(QStringLiteral("PRAGMA foreign_keys = ON"))) {
             const QString detail = pragma.lastError().text();
             qWarning() << "Activation des cles etrangeres impossible :" << detail;
-            return Resultat::erreur(tr("Impossible de préparer la base de données : %1").arg(detail));
+            return Resultat::erreur(
+                tr("Impossible de préparer la base de données : %1").arg(detail));
         }
     }
 
@@ -163,12 +172,15 @@ Resultat GestionnaireBase::preparer_base()
     // lecture a echoue : ce n'est PAS une base neuve. Confondre les deux ferait recreer un schema
     // par-dessus une base existante et masquerait l'erreur reelle (Dossier 02, 4.6).
     const int version = version_schema();
-    if (version < 0)
-        return Resultat::erreur(tr("Impossible de lire la version du schéma de la base de données."));
+    if (version < 0) {
+        return Resultat::erreur(
+            tr("Impossible de lire la version du schéma de la base de données."));
+    }
 
     // Base neuve : on cree directement le schema de la version actuelle.
-    if (version == 0)
+    if (version == 0) {
         return creer_schema();
+    }
 
     // Base d'une version anterieure : on la met a niveau, on ne la recree pas (les donnees de
     // l'utilisateur sont dedans).
@@ -176,13 +188,15 @@ Resultat GestionnaireBase::preparer_base()
         // Chaine : chaque etape met a niveau d'UNE version, et la suivante reprend la main.
         // Une base v1 traverse donc v1 -> v2 -> v3 dans la meme ouverture.
         const Resultat vers_v2 = migrer_v1_vers_v2();
-        if (!vers_v2.est_succes())
+        if (!vers_v2.est_succes()) {
             return vers_v2;
+        }
         return migrer_v2_vers_v3();
     }
 
-    if (version == 2)
+    if (version == 2) {
         return migrer_v2_vers_v3();
+    }
 
     // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
     // en arriere) : on refuse plutot que de lire un schema qu'on ne connait pas.
@@ -199,15 +213,17 @@ Resultat GestionnaireBase::preparer_base()
 
 void GestionnaireBase::fermer()
 {
-    if (m_base.isOpen())
+    if (m_base.isOpen()) {
         m_base.close();
+    }
 
     // On vide NOTRE copie avant de retirer la connexion : tant qu'une copie de QSqlDatabase
     // vit, Qt avertit "connection still in use".
     m_base = QSqlDatabase();
 
-    if (QSqlDatabase::contains(m_nom_connexion))
+    if (QSqlDatabase::contains(m_nom_connexion)) {
         QSqlDatabase::removeDatabase(m_nom_connexion);
+    }
 }
 
 QSqlDatabase GestionnaireBase::base() const
@@ -233,8 +249,9 @@ bool GestionnaireBase::annuler()
 int GestionnaireBase::version_schema() const
 {
     QSqlQuery requete(m_base);
-    if (!requete.exec(QStringLiteral("PRAGMA user_version")) || !requete.next())
+    if (!requete.exec(QStringLiteral("PRAGMA user_version")) || !requete.next()) {
         return -1;
+    }
     return requete.value(0).toInt();
 }
 
@@ -242,8 +259,9 @@ Resultat GestionnaireBase::creer_schema()
 {
     // Une seule transaction autour de TOUT : une erreur au milieu ne laisse jamais une base
     // a moitie creee, impossible a rouvrir proprement.
-    if (!commencer())
+    if (!commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer la création de la base."));
+    }
 
     QSqlQuery requete(m_base);
     const QStringList ordres = ordres_schema();
@@ -382,8 +400,9 @@ Resultat GestionnaireBase::migrer_v2_vers_v3()
     // affichait jusqu'ici (ORDER BY id), donc l'utilisateur retrouve ses categories dans le
     // meme ordre apres la mise a niveau. « Divers » recoit le rang reserve, pour rester la
     // derniere de la liste.
-    if (!commencer())
+    if (!commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
+    }
 
     QSqlQuery requete(m_base);
     const QStringList ordres = QStringList()
@@ -446,8 +465,9 @@ Resultat GestionnaireBase::inserer_categories_par_defaut()
 
 Resultat GestionnaireBase::vider_donnees()
 {
-    if (!commencer())
+    if (!commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer la réinitialisation."));
+    }
 
     // Ordre impose par les cles etrangeres : supprimer les categories AVANT les transactions
     // violerait la contrainte RESTRICT. "parametres" n'est volontairement pas touchee.

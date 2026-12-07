@@ -50,15 +50,18 @@ DepotCategorie::DepotCategorie(GestionnaireBase *base)
 {
     // Erreur de câblage dans main.cpp : on la signale, et chaque opération renverra une
     // valeur d'échec au lieu de faire planter l'application (RT-07 : pas d'exception).
-    if (m_base == nullptr)
-        qWarning() << "DepotCategorie construit sans GestionnaireBase : toutes les operations echoueront.";
+    if (m_base == nullptr) {
+        qWarning()
+            << "DepotCategorie construit sans GestionnaireBase : toutes les operations echoueront.";
+    }
 }
 
 QList<Categorie> DepotCategorie::lister() const
 {
     QList<Categorie> categories;
-    if (m_base == nullptr)
+    if (m_base == nullptr) {
         return categories;
+    }
 
     // m_base->base() rend une copie de la connexion qu'on ne conserve pas : c'est la règle
     // du Dossier 02 (E12), elle évite l'avertissement « connection still in use » à la
@@ -72,8 +75,9 @@ QList<Categorie> DepotCategorie::lister() const
         return categories;
     }
 
-    while (requete.next())
+    while (requete.next()) {
         categories.append(lire_categorie(requete));
+    }
 
     return categories;
 }
@@ -82,19 +86,22 @@ Categorie DepotCategorie::trouver(int id) const
 {
     // Convention de la fiche M3 : une catégorie absente est signalée par id == 0.
     Categorie categorie;
-    if (m_base == nullptr || id <= 0)
+    if (m_base == nullptr || id <= 0) {
         return categorie;
+    }
 
     QSqlQuery requete(m_base->base());
     requete.prepare(COLONNES_CATEGORIE + QStringLiteral(" WHERE id = ?"));
     requete.addBindValue(id);
     if (!requete.exec()) {
-        qWarning() << "Lecture de la categorie" << id << "impossible :" << requete.lastError().text();
+        qWarning() << "Lecture de la categorie" << id
+                   << "impossible :" << requete.lastError().text();
         return categorie;
     }
 
-    if (requete.next())
+    if (requete.next()) {
         categorie = lire_categorie(requete);
+    }
 
     return categorie;
 }
@@ -102,27 +109,31 @@ Categorie DepotCategorie::trouver(int id) const
 Categorie DepotCategorie::trouver_divers() const
 {
     Categorie categorie;
-    if (m_base == nullptr)
+    if (m_base == nullptr) {
         return categorie;
+    }
 
     // On cherche l'indicateur, pas le texte « Divers » : le nom pourra être traduit ou
     // modifié un jour, est_systeme non (fiche M3, piège 3).
     QSqlQuery requete(m_base->base());
-    if (!requete.exec(COLONNES_CATEGORIE + QStringLiteral(" WHERE est_systeme = 1 ORDER BY id LIMIT 1"))) {
+    if (!requete.exec(COLONNES_CATEGORIE +
+                      QStringLiteral(" WHERE est_systeme = 1 ORDER BY id LIMIT 1"))) {
         qWarning() << "Lecture de la categorie systeme impossible :" << requete.lastError().text();
         return categorie;
     }
 
-    if (requete.next())
+    if (requete.next()) {
         categorie = lire_categorie(requete);
+    }
 
     return categorie;
 }
 
 int DepotCategorie::inserer(const Categorie &categorie)
 {
-    if (m_base == nullptr)
+    if (m_base == nullptr) {
         return 0;
+    }
 
     // La contrainte UNIQUE de la table ne replie que l'ASCII : « L'Épargne » et
     // « l'épargne » y passeraient tous les deux. On refuse donc ici, avec la meme regle que
@@ -158,8 +169,9 @@ int DepotCategorie::inserer(const Categorie &categorie)
 
 bool DepotCategorie::mettre_a_jour(const Categorie &categorie)
 {
-    if (m_base == nullptr || categorie.id <= 0)
+    if (m_base == nullptr || categorie.id <= 0) {
         return false;
+    }
 
     // Meme filet qu'a l'insertion : renommer ne doit pas creer de doublon.
     if (nom_existe(texte_non_nul(categorie.nom), categorie.id)) {
@@ -187,8 +199,9 @@ bool DepotCategorie::mettre_a_jour(const Categorie &categorie)
 
 bool DepotCategorie::supprimer(int id)
 {
-    if (m_base == nullptr || id <= 0)
+    if (m_base == nullptr || id <= 0) {
         return false;
+    }
 
     QSqlQuery requete(m_base->base());
     requete.prepare(QStringLiteral("DELETE FROM categories WHERE id = ?"));
@@ -198,7 +211,8 @@ bool DepotCategorie::supprimer(int id)
         // Échec attendu : des transactions utilisent cette catégorie et la clé étrangère
         // est ON DELETE RESTRICT. Le service réaffecte d'abord les transactions à
         // « Divers », dans une seule transaction SQL (RM-K2, fiche M3 piège 1).
-        qWarning() << "Suppression de la categorie" << id << "refusee :" << requete.lastError().text();
+        qWarning() << "Suppression de la categorie" << id
+                   << "refusee :" << requete.lastError().text();
         return false;
     }
 
@@ -207,8 +221,9 @@ bool DepotCategorie::supprimer(int id)
 
 bool DepotCategorie::enregistrer_ordre(const QList<int> &ordre)
 {
-    if (m_base == nullptr || ordre.isEmpty())
+    if (m_base == nullptr || ordre.isEmpty()) {
         return true;   // rien a ecrire : ce n'est pas un echec
+    }
 
     QSqlQuery requete(m_base->base());
     if (!requete.prepare(QStringLiteral("UPDATE categories SET ordre = ? WHERE id = ?"))) {
@@ -235,8 +250,9 @@ bool DepotCategorie::enregistrer_ordre(const QList<int> &ordre)
 
 bool DepotCategorie::nom_existe(const QString &nom, int ignorer_id) const
 {
-    if (m_base == nullptr)
+    if (m_base == nullptr) {
         return false;
+    }
 
     QSqlQuery requete(m_base->base());
     // « id <> ? » avec 0 n'ignore aucune ligne : les identifiants commencent à 1.
@@ -254,8 +270,9 @@ bool DepotCategorie::nom_existe(const QString &nom, int ignorer_id) const
     // Texte::sans_casse_ni_accents() qui porte la regle, donc elle est la meme partout.
     const QString cible = Texte::sans_casse_ni_accents(nom);
     while (requete.next()) {
-        if (Texte::sans_casse_ni_accents(requete.value(0).toString()) == cible)
+        if (Texte::sans_casse_ni_accents(requete.value(0).toString()) == cible) {
             return true;
+        }
     }
 
     return false;

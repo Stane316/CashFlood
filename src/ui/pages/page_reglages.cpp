@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_reglages.cpp
 // Role : implementation de page_reglages.h.
-// Module : M5 (budgets et reglages), etage U   Date : 05/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "page_reglages.h"
 #include "ui_page_reglages.h"
@@ -186,8 +186,9 @@ void PageReglages::reinitialiser_donnees()
 
     // La fenetre peut rester ouverte (sauvegarde impossible) : exec() ne rend la main qu'une
     // fois la question tranchee, et le message ne s'affiche que si des donnees sont parties.
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     m_message->afficher(tr("Vos données ont été effacées. Les catégories par défaut ont été "
                            "recréées."),
@@ -199,8 +200,9 @@ void PageReglages::action_principale()
     // Ctrl+N enregistre le reglage : c'est la seule action de cet ecran, et elle est sans
     // danger. Le bouton reste la voie normale (il est inactif quand rien n'a change) ; ce slot
     // suit exactement la meme regle, puisque c'est le bouton qui decide.
-    if (m_ui->bouton_enregistrer->isEnabled())
+    if (m_ui->bouton_enregistrer->isEnabled()) {
         enregistrer();
+    }
 }
 
 void PageReglages::supprimer_ligne()

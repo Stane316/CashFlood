@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // page_budgets.cpp
 // Role : implementation de page_budgets.h.
-// Module : M5 (budgets et reglages), etage U   Date : 03/12/2026
+// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_budgets.h"
 #include "ui_page_budgets.h"
@@ -158,8 +158,9 @@ PageBudgets::~PageBudgets()
 int PageBudgets::id_selectionne() const
 {
     const int ligne = m_ui->tableau_budgets->currentRow();
-    if (ligne < 0 || m_ui->tableau_budgets->selectedItems().isEmpty())
+    if (ligne < 0 || m_ui->tableau_budgets->selectedItems().isEmpty()) {
         return 0;
+    }
     const QTableWidgetItem *cellule = m_ui->tableau_budgets->item(ligne, COL_NOM);
     return cellule == nullptr ? 0 : cellule->data(Qt::UserRole).toInt();
 }
@@ -186,8 +187,9 @@ void PageBudgets::recharger()
 
     QHash<int, QString> noms_categories;
     const QList<Categorie> categories = m_service_categorie->lister();
-    for (const Categorie &categorie : categories)
+    for (const Categorie &categorie : categories) {
         noms_categories.insert(categorie.id, categorie.nom);
+    }
 
     const QList<ProgressionBudget> progressions = m_service_budget->progressions(aujourd_hui);
     QTableWidget *tableau = m_ui->tableau_budgets;
@@ -205,8 +207,9 @@ void PageBudgets::recharger()
 
         QStringList noms;
         for (int id : budget.categories_ids) {
-            if (noms_categories.contains(id))
+            if (noms_categories.contains(id)) {
                 noms.append(noms_categories.value(id));
+            }
         }
 
         QTableWidgetItem *nom = Composants::cellule(budget.nom);
@@ -251,7 +254,8 @@ void PageBudgets::recharger()
         const QString couleur = progression.est_depasse() ? Theme::negatif()
                                 : (pourcentage >= SEUIL_ALERTE ? Theme::avertissement()
                                                                : Theme::positif());
-        barre->setStyleSheet(QStringLiteral("QProgressBar::chunk { background-color: %1; }").arg(couleur));
+        barre->setStyleSheet(
+            QStringLiteral("QProgressBar::chunk { background-color: %1; }").arg(couleur));
 
         // L'etiquette dit la verite (113 % reste 113 %) et porte « depasse » : la couleur seule
         // ne suffit pas a un daltonien.
@@ -273,12 +277,14 @@ void PageBudgets::recharger()
         disposition->addWidget(etiquette);
         tableau->setCellWidget(ligne, COL_PROGRESSION, conteneur);
 
-        if (budget.id == id_a_reselectionner)
+        if (budget.id == id_a_reselectionner) {
             ligne_a_selectionner = ligne;
+        }
     }
 
-    if (ligne_a_selectionner >= 0)
+    if (ligne_a_selectionner >= 0) {
         tableau->selectRow(ligne_a_selectionner);
+    }
     tableau->blockSignals(etait_bloque);
 
     // R01 : sans budget, on montre l'invitation et pas un tableau vide, qui ressemble a une
@@ -301,15 +307,17 @@ void PageBudgets::ajouter()
     // Aucun rechargement ici : budgets_modifies() s'en charge si l'enregistrement reussit.
     // Deux chemins feraient recharger deux fois (piège note dans la fiche M5 §U4).
     DialogueBudget dialogue(m_service_budget, m_service_categorie, this);
-    if (dialogue.exec() == QDialog::Accepted)
+    if (dialogue.exec() == QDialog::Accepted) {
         m_message->afficher(tr("Le budget « %1 » a été créé.").arg(dialogue.nom_enregistre()));
+    }
 }
 
 void PageBudgets::modifier()
 {
     const int id = id_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     // On relit le budget depuis le service plutot que depuis le tableau : le tableau n'affiche
     // que les NOMS des categories, pas leurs identifiants.
@@ -317,9 +325,10 @@ void PageBudgets::modifier()
     for (const Budget &budget : budgets) {
         if (budget.id == id) {
             DialogueBudget dialogue(m_service_budget, m_service_categorie, budget, this);
-            if (dialogue.exec() == QDialog::Accepted)
+            if (dialogue.exec() == QDialog::Accepted) {
                 m_message->afficher(
                     tr("Le budget « %1 » a été enregistré.").arg(dialogue.nom_enregistre()));
+            }
             return;
         }
     }
@@ -333,8 +342,9 @@ void PageBudgets::modifier()
 void PageBudgets::supprimer()
 {
     const int id = id_selectionne();
-    if (id == 0)
+    if (id == 0) {
         return;
+    }
 
     const QString nom = nom_de_la_ligne(m_ui->tableau_budgets->currentRow());
     // R14/R15 : la suppression demande confirmation, et le texte dit que les operations ne sont

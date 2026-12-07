@@ -241,8 +241,9 @@ private:
     int compter_transactions()
     {
         QSqlQuery requete(m_base->base());
-        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM transactions")) || !requete.next())
+        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM transactions")) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toInt();
     }
 

@@ -1,3 +1,9 @@
+// ----------------------------------------------------------------------------
+// compte.h
+// Rôle    : un espace financier (mobile money, epargne, portefeuille...). Structure pure.
+// Module  : M1 (modele)
+// Auteur  : Stane            Date : 26/11/2026
+// ----------------------------------------------------------------------------
 #ifndef COMPTE_H
 #define COMPTE_H
 

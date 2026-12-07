@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // modele_transactions.cpp
 // Role : implementation de modele_transactions.h.
-// Module : M4 (transactions), etape U2 de la fiche   Date : 03/12/2026
+// Module : M4 (transactions), etape U2 de la fiche   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_transactions.h"
 
@@ -43,8 +43,9 @@ int ModeleTransactions::columnCount(const QModelIndex &parent) const
 QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
 {
     // piege 7 : data() est appelee avant tout affichage, parfois avec un index invalide.
-    if (!index.isValid() || index.row() < 0 || index.row() >= m_transactions.size())
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_transactions.size()) {
         return QVariant();
+    }
 
     const Transaction &transaction = m_transactions.at(index.row());
     const bool depense = transaction.type == TypeTransaction::depense;
@@ -90,13 +91,15 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
 
     case Qt::ForegroundRole:
         // La couleur ne sert qu'au montant : ailleurs, elle distrairait.
-        if (index.column() == ColonneMontant)
+        if (index.column() == ColonneMontant) {
             return QColor(depense ? Theme::negatif() : Theme::positif());
+        }
         return QVariant();
 
     case Qt::TextAlignmentRole:
-        if (index.column() == ColonneMontant)
+        if (index.column() == ColonneMontant) {
             return int(Qt::AlignRight | Qt::AlignVCenter);
+        }
         return int(Qt::AlignLeft | Qt::AlignVCenter);
 
     case Qt::FontRole:
@@ -123,8 +126,9 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
 
 QVariant ModeleTransactions::headerData(int section, Qt::Orientation orientation, int role) const
 {
-    if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
+    if (orientation != Qt::Horizontal || role != Qt::DisplayRole) {
         return QVariant();
+    }
 
     switch (section) {
     case ColonneDate:
@@ -165,8 +169,9 @@ void ModeleTransactions::definir_noms_categories(const QHash<int, QString> &noms
 
 Transaction ModeleTransactions::transaction_a(int ligne) const
 {
-    if (ligne < 0 || ligne >= m_transactions.size())
+    if (ligne < 0 || ligne >= m_transactions.size()) {
         return Transaction();
+    }
     return m_transactions.at(ligne);
 }
 

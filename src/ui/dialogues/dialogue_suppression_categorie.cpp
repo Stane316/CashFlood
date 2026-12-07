@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_suppression_categorie.cpp
 // Role : implementation de dialogue_suppression_categorie.h.
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_suppression_categorie.h"
 #include "ui_dialogue_suppression_categorie.h"

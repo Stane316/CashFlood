@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // theme.h
 // Role : l'unique endroit ou vivent les couleurs et la feuille de style de l'application.
-// Module : UI (assemblage M8)   Date : 02/12/2026
+// Module : UI (assemblage M8)   Auteur : Stane   Date : 02/12/2026
 // Remarque : aucune autre classe n'ecrit de couleur en dur. Changer l'identite visuelle du
 //            logiciel doit se faire ici, et nulle part ailleurs (regle RT-02 appliquee au
 //            style, comme formater_montant() l'est aux montants).

@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_service_transaction_recherche.cpp
 // Rôle    : vérifie la partie « recherche » de ServiceTransaction (M6, étapes S1 et S2).
-// Module  : M6 (recherche)   Date : 03/12/2026
+// Module  : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
 // Remarque : base « :memory: » à chaque cas. Deux comptes, dont un nom ACCENTUÉ
 //           (« Café Bar ») : sans lui, on ne prouverait pas que la recherche regarde
 //           aussi le nom du compte. Catégories par défaut : 1 Alimentation, 2 Transport,
@@ -36,8 +36,9 @@ private:
         requete.prepare(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES (?, ?)"));
         requete.addBindValue(nom);
         requete.addBindValue(ordre);
-        if (!requete.exec())
+        if (!requete.exec()) {
             return 0;
+        }
         return requete.lastInsertId().toInt();
     }
 
@@ -59,8 +60,9 @@ private:
     static QList<int> ids(const QList<Transaction> &liste)
     {
         QList<int> resultat;
-        for (const Transaction &operation : liste)
+        for (const Transaction &operation : liste) {
             resultat.append(operation.id);
+        }
         return resultat;
     }
 

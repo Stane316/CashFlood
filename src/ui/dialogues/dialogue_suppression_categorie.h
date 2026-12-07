@@ -2,7 +2,7 @@
 // dialogue_suppression_categorie.h
 // Role : confirmer la suppression d'une categorie en ANNONCANT ce qui va se passer
 //        (etape U4 de la fiche M3, recette R6).
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // Remarque : le dialogue ne supprime rien. Il pose la question, annonce le nombre
 //            d'operations deplacees, et la page appelle le service si l'utilisateur
 //            confirme. Separer les deux rend le refus du service affichable ici meme,

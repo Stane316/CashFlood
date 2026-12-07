@@ -3,7 +3,7 @@
 // Role : les retours visibles de l'application (lot U-4 du chantier M8-U).
 //        C5 MessageAction : « c'est fait », discret, en bas de page.
 //        C6 EtatVide      : ce qu'on montre quand il n'y a encore rien.
-// Module : M8-U, lot U-4   Date : 03/12/2026
+// Module : M8-U, lot U-4   Auteur : Stane   Date : 03/12/2026
 // Remarque : un retour d'action n'est pas une boite modale. L'utilisateur ne
 //            doit jamais avoir a cliquer sur « OK » pour continuer a travailler :
 //            le message apparait, puis s'efface seul (3 s).

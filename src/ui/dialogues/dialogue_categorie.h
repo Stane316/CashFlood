@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_categorie.h
 // Role : creer ou renommer une categorie (etape U2 de la fiche M3).
-// Module : M3 (categories), etage U   Date : 03/12/2026
+// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // Remarque : accept() est redefini : la fenetre ne se ferme QUE si le service a accepte.
 //            C'est la meme regle que DialogueCompte et DialogueTransaction — un nom refuse
 //            laisse la fenetre ouverte, avec le message du service sous le champ.

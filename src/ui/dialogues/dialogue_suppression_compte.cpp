@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_suppression_compte.cpp
 // Role : implementation de dialogue_suppression_compte.h.
-// Module : M2 (comptes), etape U3   Date : 02/12/2026
+// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_suppression_compte.h"
 #include "ui_dialogue_suppression_compte.h"
@@ -54,7 +54,8 @@ DialogueSuppressionCompte::DialogueSuppressionCompte(ServiceCompte *service,
     connect(m_ui->champ_nom_confirmation, &QLineEdit::textChanged,
             this, &DialogueSuppressionCompte::verifier_saisie);
     connect(m_ui->bouton_annuler, &QPushButton::clicked, this, &QDialog::reject);
-    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this, &DialogueSuppressionCompte::supprimer);
+    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this,
+            &DialogueSuppressionCompte::supprimer);
 
     verifier_saisie();
     m_ui->champ_nom_confirmation->setFocus();

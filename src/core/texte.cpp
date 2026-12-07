@@ -2,6 +2,7 @@
 // texte.cpp
 // Role : implementation de texte.h (voir l'en-tete pour la regle et sa raison).
 // Module : socle (outil partage)   Decision : Stane, 02/12/2026
+// Auteur  : Stane            Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "texte.h"
 
@@ -53,8 +54,9 @@ QString Texte::sans_casse_ni_accents(const QString &texte)
     sans_marques.reserve(decompose.size());
     for (const QChar caractere : decompose)
     {
-        if (caractere.category() != QChar::Mark_NonSpacing)
+        if (caractere.category() != QChar::Mark_NonSpacing) {
             sans_marques += caractere;
+        }
     }
 
     // 4. Repli de la casse. toCaseFolded() (et non toLower()) : c'est la forme prevue pour

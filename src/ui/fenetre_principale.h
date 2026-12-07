@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // fenetre_principale.h
 // Role : la fenetre du logiciel : affiche les pages et transmet les gestes du menu.
-// Module : assemblage (M8)   Date : 02/12/2026
+// Module : assemblage (M8)   Auteur : Stane   Date : 02/12/2026
 //          CORRIGE le 06/12/2026 (sous-sprint S2b) : la fenetre n'ouvre plus la base et ne
 //          construit plus aucun service. Elle RECOIT un ContexteApplication rempli par
 //          main(). C'est la seule facon de tenir RT-13 : l'interface ne connait plus ni

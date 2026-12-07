@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // sauvegarde_base.cpp
 // Role : implementation de sauvegarde_base.h.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Date : 05/12/2026
+// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "sauvegarde_base.h"
 
@@ -34,8 +34,9 @@ QString choisir_destination(QWidget *parent, const ServiceDonnees *service)
 void sauvegarder_avec_dialogue(ServiceDonnees *service, QWidget *parent)
 {
     const QString destination = choisir_destination(parent, service);
-    if (destination.isEmpty())
+    if (destination.isEmpty()) {
         return; // l'utilisateur a annule : ce n'est pas une erreur, on ne dit rien
+    }
 
     const Resultat resultat = service->sauvegarder(destination);
 

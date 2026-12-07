@@ -27,7 +27,8 @@ private slots:
     {
         QCOMPARE(formater_montant(0), QStringLiteral("0 FCFA"));
         QCOMPARE(formater_montant(999), QStringLiteral("999 FCFA"));
-        QCOMPARE(formater_montant(1000), QStringLiteral("1") + INSECABLE + QStringLiteral("000 FCFA"));
+        QCOMPARE(formater_montant(1000),
+                 QStringLiteral("1") + INSECABLE + QStringLiteral("000 FCFA"));
         QCOMPARE(formater_montant(1234567),
                  QStringLiteral("1") + INSECABLE + QStringLiteral("234") + INSECABLE
                      + QStringLiteral("567 FCFA"));
@@ -57,8 +58,9 @@ private slots:
         QCOMPARE(formater_montant(1000000000),
                  QStringLiteral("1") + INSECABLE + QStringLiteral("000") + INSECABLE
                      + QStringLiteral("000") + INSECABLE + QStringLiteral("000 FCFA"));
-        QCOMPARE(formater_montant(100), QStringLiteral("100 FCFA"));     // exactement trois chiffres
-        QCOMPARE(formater_montant(1000), QStringLiteral("1") + INSECABLE + QStringLiteral("000 FCFA"));
+        QCOMPARE(formater_montant(100), QStringLiteral("100 FCFA")); // exactement trois chiffres
+        QCOMPARE(formater_montant(1000),
+                 QStringLiteral("1") + INSECABLE + QStringLiteral("000 FCFA"));
     }
 
     void le_plus_petit_entier_negatif_s_affiche_sans_deborder()
@@ -107,8 +109,9 @@ private slots:
         QVERIFY(lisible);
         // Espace fine insécable, celle que produit QLocale avec Qt 5.15 : un montant copié
         // depuis un autre affichage doit rester lisible.
-        QCOMPARE(lire_montant(QStringLiteral("1") + FINE_INSECABLE + QStringLiteral("234"), &lisible),
-                 qint64(1234));
+        QCOMPARE(
+            lire_montant(QStringLiteral("1") + FINE_INSECABLE + QStringLiteral("234"), &lisible),
+            qint64(1234));
         QVERIFY(lisible);
         // Suffixe saisi en minuscules.
         QCOMPARE(lire_montant(QStringLiteral("1 500 fcfa"), &lisible), qint64(1500));
@@ -128,7 +131,8 @@ private slots:
         for (const QString &texte : refuses) {
             bool lisible = true;   // volontairement vrai : la fonction doit le remettre à faux
             QCOMPARE(lire_montant(texte, &lisible), qint64(0));
-            QVERIFY2(!lisible, qPrintable(QStringLiteral("texte accepte a tort : « %1 »").arg(texte)));
+            QVERIFY2(!lisible,
+                     qPrintable(QStringLiteral("texte accepte a tort : « %1 »").arg(texte)));
         }
     }
 

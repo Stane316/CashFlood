@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // fenetre_principale.cpp
 // Role : implementation de fenetre_principale.h.
-// Module : assemblage (M8)   Date : 02/12/2026
+// Module : assemblage (M8)   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "fenetre_principale.h"
 
@@ -194,7 +194,8 @@ QPushButton *FenetrePrincipale::ajouter_navigation(QWidget *parent, const QStrin
     return bouton;
 }
 
-QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre, const QString &explication)
+QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre,
+                                                    const QString &explication)
 {
     auto *page = new QWidget;
     auto *disposition = new QVBoxLayout(page);
@@ -276,8 +277,9 @@ void FenetrePrincipale::construire_interface()
 
 void FenetrePrincipale::afficher_page(int index)
 {
-    if (index < 0 || index >= m_pages->count())
+    if (index < 0 || index >= m_pages->count()) {
         return;
+    }
 
     m_pages->setCurrentIndex(index);
 
@@ -287,13 +289,15 @@ void FenetrePrincipale::afficher_page(int index)
     // focus sur « Reinitialiser » en dernier alors qu'il est en haut a droite, et les pages
     // Budgets et Categories ne laissaient jamais atteindre leurs boutons au clavier.
     if (m_pages->currentWidget() != nullptr) {
-        if (QLayout *disposition = m_pages->currentWidget()->layout())
+        if (QLayout *disposition = m_pages->currentWidget()->layout()) {
             disposition->activate();
+        }
         Composants::declarer_ordre_tabulation(m_pages->currentWidget());
     }
 
-    for (int i = 0; i < m_boutons_navigation.size(); ++i)
+    for (int i = 0; i < m_boutons_navigation.size(); ++i) {
         m_boutons_navigation.at(i)->setChecked(i == index);
+    }
 
     // L'en-tete suit la page : un seul titre pour l'ecran, pas un titre par page.
     static const char *const titres[] = {
@@ -316,8 +320,9 @@ void FenetrePrincipale::afficher_page(int index)
 
 void FenetrePrincipale::rafraichir_barre_etat()
 {
-    if (!m_etiquette_etat)
+    if (!m_etiquette_etat) {
         return;
+    }
 
     if (!m_contexte.est_base_ouverte) {
         m_etiquette_etat->setText(tr("Base indisponible — %1").arg(m_contexte.chemin_base));
@@ -368,14 +373,16 @@ void FenetrePrincipale::construire_menu()
 void FenetrePrincipale::transmettre_a_la_page(const char *methode) const
 {
     QWidget *page = m_pages ? m_pages->currentWidget() : nullptr;
-    if (page == nullptr)
+    if (page == nullptr) {
         return;
+    }
 
     // Le contrat est declare par chaque page (quatre slots publics, meme nom partout) : on
     // verifie qu'il est la avant d'appeler, pour qu'une page ajoutee plus tard sans le contrat
     // ne fasse pas echouer le clavier — elle l'ignore simplement.
-    if (page->metaObject()->indexOfMethod(QByteArray(methode) + "()") >= 0)
+    if (page->metaObject()->indexOfMethod(QByteArray(methode) + "()") >= 0) {
         QMetaObject::invokeMethod(page, methode);
+    }
 }
 
 void FenetrePrincipale::nouveau()
@@ -400,8 +407,9 @@ void FenetrePrincipale::effacer_filtres()
 
 void FenetrePrincipale::sauvegarder_base()
 {
-    if (m_contexte.donnees == nullptr)
+    if (m_contexte.donnees == nullptr) {
         return;
+    }
     // Les memes deux fonctions que la page Reglages : un seul endroit connait le filtre de
     // fichiers et le dossier de depart (SauvegardeBase, fiche M7 etape U3).
     SauvegardeBase::sauvegarder_avec_dialogue(m_contexte.donnees, this);
@@ -409,12 +417,14 @@ void FenetrePrincipale::sauvegarder_base()
 
 void FenetrePrincipale::reinitialiser_donnees()
 {
-    if (m_contexte.donnees == nullptr)
+    if (m_contexte.donnees == nullptr) {
         return;
+    }
 
     DialogueReinitialisation dialogue(m_contexte.donnees, this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     // Les pages se rechargent par le signal donnees_reinitialisees() (RT-17) ; la barre d'etat,
     // elle, se contente de dire ce qui vient de se passer.
@@ -437,8 +447,9 @@ void FenetrePrincipale::restaurer_geometrie()
 
     // restoreGeometry() remet la taille ET la position, et se protege lui-meme d'un ecran qui
     // n'existe plus (la fenetre n'est alors jamais placee hors de l'ecran courant).
-    if (!geometrie.isEmpty() && restoreGeometry(geometrie))
+    if (!geometrie.isEmpty() && restoreGeometry(geometrie)) {
         return;
+    }
 
     resize(1100, 700);
 }
@@ -449,12 +460,14 @@ void FenetrePrincipale::showEvent(QShowEvent *evenement)
 
     // Une seule fois : les positions des widgets ne changent plus apres la mise en page initiale.
     static bool deja = false;
-    if (deja || m_pages == nullptr || m_pages->currentWidget() == nullptr)
+    if (deja || m_pages == nullptr || m_pages->currentWidget() == nullptr) {
         return;
+    }
     deja = true;
 
-    if (QLayout *disposition = m_pages->currentWidget()->layout())
+    if (QLayout *disposition = m_pages->currentWidget()->layout()) {
         disposition->activate();
+    }
     Composants::declarer_ordre_tabulation(m_pages->currentWidget());
 }
 
