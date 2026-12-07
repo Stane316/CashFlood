@@ -28,3 +28,10 @@ SOURCES += $$PWD/../src/ui/modeles/modele_categories.cpp
 # Tous les fichiers test_*.cpp sont pris automatiquement : personne n'a de ligne a ajouter.
 # Apres avoir cree un NOUVEAU fichier de test : Construire -> Executer qmake.
 SOURCES += $$files($$PWD/test_*.cpp)
+
+# SAUF ceux qui ont besoin de QtWidgets. Ce projet-ci compile SANS gui (QT -= gui) : y glisser
+# un test de widget fait echouer la compilation sur « QComboBox: No such file or directory »,
+# et c'est exactement ce qui est arrive quand test_barre_filtres.cpp est entre dans le depot
+# (mesure du 07/12/2026 : tests.pro ne compilait plus, alors qu'il annoncait 423 cas).
+# Ces tests-la vivent dans tests_ui.pro, qui demande widgets.
+SOURCES -= $$PWD/test_barre_filtres.cpp

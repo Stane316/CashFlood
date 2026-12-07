@@ -140,22 +140,30 @@ QWidget {
 QMainWindow, QWidget#zoneCentrale, QWidget#PageComptes { background: @fond-application; }
 
 /* --- Barre de navigation du bas (C11, S8a) ------------------------------ */
-QFrame#barreNavigation {
-    background: @fond-surface; border: none; border-top: 1px solid @bordure;
+/* Le conteneur et le dock ne peignent AUCUN fond : le panneau translucide et les tuiles
+   sont dessines a la main dans dock.cpp, parce que la feuille de style ne sait ni arrondir
+   deux couches l'une sur l'autre ni dessiner une ombre douce. */
+QWidget#barreNavigation, QWidget#dockNavigation { background: transparent; }
+
+/* Les zones cliquables posees sur chaque element ne peignent rien : elles portent le clic,
+   le focus et le clavier, et le dock dessine a leur place (y compris l'anneau de focus). */
+QToolButton#boutonDestination {
+    background: transparent; border: none; outline: none;
 }
 
-QToolButton#boutonDestination {
-    background: transparent; border: none; border-radius: @rayon-bouton;
-    color: @texte-secondaire; font-size: @typo-micro;
-    padding: 4px 6px; margin: 4px 2px;
+/* Le menu contextuel d'une destination : la meme famille que le panneau, sans le flou
+   (Qt 5.15 ne sait pas flouter l'arriere-plan d'un menu). Declare ici pour qu'aucune
+   couleur ne vive hors de theme.cpp. */
+QMenu#menuDock {
+    background: @fond-surface; border: 1px solid @bordure;
+    border-radius: @rayon-bouton; padding: @espace-xs;
 }
-QToolButton#boutonDestination:hover { background: @selection; color: @texte-principal; }
-/* La destination courante : fond teinte + texte et icone d'accent. Deux signaux, pas un :
-   la couleur seule ne suffirait pas en noir et blanc. */
-QToolButton#boutonDestination:checked {
-    background: @accent-clair; color: @accent; font-weight: @graisse-forte;
+QMenu#menuDock::item {
+    padding: @espace-xs @espace-m; border-radius: @espace-xs; color: @texte-principal;
 }
-QToolButton#boutonDestination:focus { border: @focus-anneau solid @accent-clair; }
+QMenu#menuDock::item:selected { background: @accent-clair; color: @accent; }
+QMenu#menuDock::item:disabled { color: @texte-secondaire; }
+QMenu#menuDock::separator { height: 1px; background: @bordure; margin: @espace-xs @espace-s; }
 
 /* La marque, remontee de la barre laterale dans l'en-tete. */
 QLabel#marqueFenetre {

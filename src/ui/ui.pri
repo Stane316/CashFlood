@@ -40,6 +40,8 @@ SOURCES += $$PWD/widgets/barre_filtres.cpp
 # --- Barre de navigation du bas (M8-U design I, S8a) ---
 HEADERS += $$PWD/widgets/barre_navigation.h
 SOURCES += $$PWD/widgets/barre_navigation.cpp
+HEADERS += $$PWD/widgets/dock.h
+SOURCES += $$PWD/widgets/dock.cpp
 
 # --- Modele de la liste des categories (lot L5) -------------------------
 HEADERS += $$PWD/modeles/modele_categories.h
