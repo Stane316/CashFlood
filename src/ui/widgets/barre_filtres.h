@@ -52,6 +52,14 @@ public:
     // sur_reinitialiser() qui annonce UNE fois (EX-R3 : on revient a la liste complete).
     void reinitialiser();
 
+    // Reconstruit les listes deroulantes a partir des services (DEF-FILTRES-01).
+    // Idempotente : on peut l'appeler a chaque rechargement de la page. La selection est
+    // CONSERVEE par identifiant — un renommage ne fait donc pas perdre le critere — et
+    // retombe sur la valeur neutre (« toutes les categories ») si l'identifiant n'existe
+    // plus, parce qu'on a supprime la ligne ou reinitialise les donnees (R-17).
+    // Aucun signal n'est emis : c'est la page qui decide de reappliquer son filtre.
+    void rafraichir_listes();
+
     // « 12 opération(s) affichée(s) sur 46 » : la page fournit les deux nombres.
     void afficher_resume(int visibles, int total);
 
@@ -75,6 +83,8 @@ private slots:
     void emettre_filtre();
 
 private:
+    // Ajoute les entrees aux trois listes. Ne les vide pas : c'est rafraichir_listes()
+    // qui vide avant d'appeler, et le constructeur qui part de listes neuves.
     void remplir_listes();
     void activer_dates();
     // Lit un champ de montant : ABSENTE (champ vide), LISIBLE, ou ILLISIBLE.

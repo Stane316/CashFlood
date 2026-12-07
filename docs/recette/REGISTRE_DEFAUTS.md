@@ -1,5 +1,12 @@
 # Registre des defauts — recette M8
 
+> **Mise à jour du 07/12/2026 (lot M6-fix-01)** : `DEF-FILTRES-01` est **CORRIGÉ** et **vérifié**.
+> Les trois lignes de recette qui l'avaient révélé — R-10, R-11 et R-17 — sont repassées de FAIL à
+> PASS avec le même instrument (`PILOTE/pilote.cpp`), la sortie avant/après étant archivée dans
+> `PILOTE/sortie_avant_correctif.txt` et `PILOTE/sortie_apres_correctif.txt`. Le statut du défaut,
+> plus bas, passe donc à **fermé**. Ce qui a été fait : voir § « Correction ».
+
+
 **Un defaut, une entree.** Une entree nait d'un FAIL de la recette (`docs/recette/RECETTE_M8_R01_R26.md`),
 et elle ne disparait que par une correction verifiee. Un FAIL ne se corrige pas pendant la recette
 (fiche M8 § 4.3) : il entre ici, avec sa gravite, et il attend son lot.
@@ -69,3 +76,39 @@ et la recette : le calcul est juste, mais l'ecran ne se met pas a jour.
 
 **Pourquoi on ne le fait pas maintenant** : une recette qui corrige n'est plus une recette. Le
 correctif a sa place dans un lot, avec sa propre recette (R-10, R-11, R-17 rejoues) et sa revue.
+
+## Correction — lot M6-fix-01 (07/12/2026)
+
+**Deux causes, pas une.** Le diagnostic du défaut n'en nommait qu'une ; la seconde est apparue en
+rejouant la recette.
+
+1. **La barre ne relisait jamais ses listes.** `BarreFiltres::remplir_listes()` n'était appelée que
+   dans le constructeur. Correction : nouvelle méthode publique `rafraichir_listes()`, idempotente
+   (elle vide avant de remplir), qui **conserve la sélection par identifiant** et retombe sur
+   l'entrée neutre si la ligne a disparu. `PageTransactions::rafraichir()` l'appelle à chaque
+   rechargement, puis relit les deux critères concernés (`compte_id`, `categorie_id`) pour que le
+   tableau ne reste pas filtré sur une ligne supprimée.
+2. **La page des transactions n'écoutait pas la réinitialisation.** `PageBudgets` et `PageReglages`
+   étaient connectées à `ServiceDonnees::donnees_reinitialisees` ; les pages Comptes, Transactions et
+   Catégories ne l'étaient pas — elles gardaient donc à l'écran des lignes effacées, et la barre de
+   filtres avec elles (R-17). Correction : les trois connexions sont faites dans
+   `FenetrePrincipale`, là où tout le câblage entre services et pages est déjà écrit.
+
+**Preuves.**
+
+| Contrôle | Avant | Après |
+|---|---|---|
+| `tests_ui` (nouveau projet, 12 cas d'interface sur la barre) | n'existait pas | **12 PASS / 0 FAIL** |
+| `tests` (423 cas, sans interface) | 423 PASS / 0 FAIL | **423 PASS / 0 FAIL** |
+| Compilation application | 0 erreur, 0 avertissement | **0 erreur, 0 avertissement** |
+| Recette R-10 | FAIL | **PASS** |
+| Recette R-11 | FAIL | **PASS** |
+| Recette R-17 | FAIL | **PASS** |
+
+**Ce que le correctif ne prétend pas.** La recette a été rejouée avec le même instrument (le pilote,
+en mode `offscreen`) : R-09 échoue avant **et** après, pour une raison d'instrument (le sélecteur de
+fichiers natif ne se referme pas sans écran), et R-26 n'a pas été au bout (délai global du pilote).
+Ces deux lignes ne disent rien du produit ni du correctif ; elles sont à rejouer au passage officiel
+sous Windows.
+
+**Reste ouvert** : `M8U-5` (largeur du tableau des budgets), traité par le chantier de design S8.

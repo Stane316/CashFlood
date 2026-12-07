@@ -222,6 +222,21 @@ void PageTransactions::rafraichir()
     }();
 
     remplir_modeles();
+
+    // DEF-FILTRES-01 : la barre de filtres lit les comptes et les categories au moment ou on
+    // la construit. Sans cette ligne, une categorie creee ou renommee apres le demarrage
+    // n'apparait dans sa liste qu'apres une relance (R-10, R-11, R-17 : FAIL).
+    // rafraichir_listes() est idempotente et conserve les identifiants choisis ; elle ne les
+    // invente pas : si la ligne selectionnee a disparu, elle retombe sur « toutes ».
+    if (m_barre_filtres != nullptr) {
+        m_barre_filtres->rafraichir_listes();
+        // Les deux seuls criteres qui peuvent changer tout seuls : les listes. On les relit,
+        // pour que le tableau ne reste pas filtre sur un compte ou une categorie supprimee.
+        const FiltreTransactions relu = m_barre_filtres->filtre();
+        m_filtre_courant.compte_id = relu.compte_id;
+        m_filtre_courant.categorie_id = relu.categorie_id;
+    }
+
     // LE point de l'etape U6 : le filtre courant est conserve et repasse a chaque
     // rechargement. Un ajout ne fait donc pas disparaitre les filtres (EX-R4).
     m_modele->definir_transactions(m_service->rechercher(m_filtre_courant));
