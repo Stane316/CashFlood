@@ -1,0 +1,66 @@
+QStandardPaths: XDG_RUNTIME_DIR not set, defaulting to '/tmp/runtime-user'
+PASS R-01 -- base ouverte = oui ; fichier = present ; barre d'etat = « Base : /tmp/recette/donnees/cashflood.db  ·  schéma v3  ·  0 compte(s) »
+PASS R-02 -- titre = « Ca$hfl00d — gestion de budget » ; menus = Fichier, Édition, Aide ; entrees = Comptes / Transactions / Budgets / Catégories / Réglages
+   capture : 01_lancement.png (ecrite)
+   capture : 09_menu_fichier.png (ecrite)
+PASS R-03 -- page affichee au lancement = « Mes comptes »
+   capture : annexe_refus_sans_compte.png (ecrite)
+PASS R-04 -- 5 pages visitees (Transactions / Budgets / Catégories / Réglages / Mes comptes) ; etat vide « Aucun compte » = oui ; refus de saisie = « Créez d'abord un compte : une opération se rattache toujours à un compte. »
+   capture : annexe_dialogue_compte.png (ecrite)
+PASS R-05 -- dialogue « Nouveau compte » ouvert depuis le bouton de l'etat vide ; page = « Mes comptes » ; erreur montree d'emblee = non
+   capture : annexe_dialogue_compte_rempli.png (ecrite)
+PASS R-06 -- compte cree : liste = 1 ligne(s) ; barre d'etat = « Base : /tmp/recette/donnees/cashflood.db  ·  schéma v3  ·  1 compte(s) » ; propose dans Transactions = Compte courant
+   capture : annexe_suppression_compte.png (ecrite)
+PASS R-07 -- etat vide = « Aucun compte pour l'instant » ; barre d'etat = « Base : /tmp/recette/donnees/cashflood.db  ·  schéma v3  ·  0 compte(s) » ; confirmation demandee = oui
+   capture : 02_comptes_vide.png (ecrite)
+   capture : annexe_dialogue_transaction.png (ecrite)
+PASS R-08 -- 1 operation avant la relance ; apres relance : 1 compte(s), barre d'etat = « Base : /tmp/recette/donnees/cashflood.db  ·  schéma v3  ·  1 compte(s) », chemin = /tmp/recette/donnees/cashflood.db
+   capture : annexe_apres_relance.png (ecrite)
+   capture : annexe_sauvegarde_faite.png (ecrite)
+PASS R-09 -- sauvegarde ecrite = oui ; dialogue(s) apres annulation = Sauvegarder la base
+   R-10 : dialogue de modification = « Modifier le compte »
+   R-10 : filtre des comptes = [Tous les comptes ; Courant]
+   capture : 03_transactions.png (ecrite)
+FAIL R-10 -- nouveau nom visible sans redemarrage dans : colonne Compte du tableau
+   R-11 : tableau des categories = 9 ligne(s), 3 colonne(s)
+   capture : 05_categories.png (ecrite)
+   R-11 : filtre des categories = [Toutes les catégories ; Alimentation ; Transport ; Logement ; Santé ; Loisirs ; Éducation ; Communication ; Revenus ; Divers]
+FAIL R-11 -- « Alimentation » renommee en « Alimentation maison » ; visible dans le filtre des transactions = NON
+PASS R-12 -- le dialogue annonce les operations = oui (« Le compte « Courant renommé » va être supprimé. | Il contient 1 transaction : elle sera supprimée avec lui. Cette action est définitive. | Tapez le nom du compte pour confirmer : ») ; apres suppression : 0 operation(s), barre d'etat = « Base : /tmp/recette/donnees/cashflood.db  ·  schéma v3  ·  0 compte(s) »
+   capture : annexe_suppression_categorie.png (ecrite)
+PASS R-13 -- categorie « Restaurant » encore presente = non ; operations conservees = 1 ; dialogue = « Supprimer « Restaurant » ? | L'opération rangée dans cette catégorie sera déplacée vers « Divers ». Aucune opération n'est perdue : elle change seulement de catégorie, et vous pourrez la reclasser plus tard. »
+   capture : 06_reglages.png (ecrite)
+   capture : 04_budgets.png (ecrite)
+PASS R-14 -- periode avant = « Période en cours : du 1 décembre 2026 au 31 décembre 2026 » ; apres le 15 = « Période en cours : du 15 novembre 2026 au 14 décembre 2026 » ; reglage enregistre = oui
+   filtre des comptes apres la preparation = [Tous les comptes ; Courant]
+   preparation : 2 compte(s), 5 operation(s), 2 budget(s), filtre categorie = index 1
+   capture : annexe_reinit_ouverture.png (ecrite)
+PASS R-15 -- apres Annuler : 2 compte(s) (avant 2), 5 operation(s) (avant 5)
+   R-16 : dialogue vu = « Réinitialiser les données » (DialogueReinitialisation)
+   capture : 07_reinitialisation.png (ecrite)
+   capture : annexe_apres_reinitialisation.png (ecrite)
+PASS R-16 -- bouton rouge inactif avant le mot = oui, actif apres = oui ; pages vides = oui ; sauvegarde ecrite = oui ; barre d'etat = « Vos données ont été effacées. »
+FAIL R-17 -- filtre de categorie apres reinitialisation = « Alimentation » (index 1)
+PASS R-18 -- apres recreation : 1 compte, 1 operation, 9 categorie(s) dont 1 systeme
+   capture : annexe_echec_sauvegarde.png (ecrite)
+PASS R-19 -- sans sauvegarde : le mot suffit = oui, donnees effacees = oui ; sauvegarde en echec : « Vous allez effacer définitivement :<br>• 1 compte<br>• 0 transaction<br>• 0 budget<br>• 9 catégories<br><br>Les catégories par défaut seront recréées.<br>Vos réglages sont conservés. | Sans sauvegarde, la perte sera définitive. | Pour confirmer, tapez EFFACER : | La copie a échoué. Vérifiez l'emplacement choisi et l'espace disponible. Rien n'a été effacé. », donnees intactes = oui, « Effacer sans sauvegarde » propose = oui
+PASS R-20 -- premier passage = fait, second passage = fait, base vide = oui, application vivante = oui
+PASS R-21 -- jour de debut de periode apres la reinitialisation = 15 (valeur du compteur a l'ecran = 15)
+   capture : 08_a_propos.png (ecrite)
+PASS R-22 -- boite « À propos de Ca$hfl00d » : Ca$hfl00d — gestion de finances personnelles
+Groupe 16 — IFRI/UAC — version 0.7 (MVP)
+
+Qt 5.15.15
+PASS R-23 -- fenetre fermee = oui ; confirmation demandee = non ; dialogues pendant la fermeture = []
+Ouverture de la base impossible : "unable to open database file Error opening database"
+   capture : annexe_base_indisponible.png (ecrite)
+PASS R-24 -- base ouverte = non ; page affichee = « Ca$hfl00d | GESTION DE BUDGET | Version 0.7 — MVP | Mes comptes | Suivez le solde de chacun de vos comptes. | La base de données n'a pas pu être ouverte | Chemin essayé : /tmp/recette/base_cassee/cashflood.db
+
+Impossible d'ouvrir la base de données : unable to open database file Error opening databa »
+   capture : annexe_petite_fenetre.png (ecrite)
+PASS R-25 -- petite fenetre : page large de 664 px, barre d'etat visible = oui ; plein ecran : barre d'etat visible = oui
+   R-26 : message de sauvegarde = « Sauvegarde enregistrée :
+/tmp/recette/cashflood_2026-12-07.db »
+PASS R-26 -- 5 pages parcourues (Mes comptes / Transactions / Budgets / Catégories / Réglages) ; 1 creation par page = oui ; sauvegarde faite ; dialogue d'erreur = aucun ; dialogues vus = Nouveau compte, Nouvelle catégorie, Nouvelle transaction, Sauvegarder la base, Sauvegarde
+
+TOTAUX : 23 PASS, 3 FAIL  (26 lignes)
