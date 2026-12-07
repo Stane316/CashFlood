@@ -29,8 +29,8 @@ DialogueBudget::DialogueBudget(ServiceBudget *service_budget, ServiceCategorie *
     m_ui->champ_nom->setMaxLength(ServiceBudget::NOM_LONGUEUR_MAX);
     m_ui->boutons->button(QDialogButtonBox::Save)->setText(tr("Enregistrer"));
     m_ui->boutons->button(QDialogButtonBox::Cancel)->setText(tr("Annuler"));
-    Theme::appliquer_variante(m_ui->label_erreur, QStringLiteral("etiquetteErreur"));
-    m_ui->label_erreur->clear();
+    Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
+    m_ui->etiquette_erreur->clear();
 
     connect(m_ui->boutons, &QDialogButtonBox::accepted, this, &DialogueBudget::accept);
     connect(m_ui->boutons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -71,7 +71,7 @@ void DialogueBudget::preparer(const QList<int> &cochees)
 
 void DialogueBudget::montrer_erreur(const QString &message)
 {
-    m_ui->label_erreur->setText(message);
+    m_ui->etiquette_erreur->setText(message);
 }
 
 Resultat DialogueBudget::enregistrer(qint64 plafond, const QList<int> &categories_ids)

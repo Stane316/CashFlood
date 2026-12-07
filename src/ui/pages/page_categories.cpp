@@ -31,22 +31,22 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
 {
     m_ui->setupUi(this);
 
-    m_ui->vue_categories->setModel(m_modele);
-    m_ui->vue_categories->setFrameShape(QFrame::NoFrame);
-    m_ui->vue_categories->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_ui->tableau_categories->setModel(m_modele);
+    m_ui->tableau_categories->setFrameShape(QFrame::NoFrame);
+    m_ui->tableau_categories->setEditTriggers(QAbstractItemView::NoEditTriggers);
     // Critere 8 (correctif du 05/12) : sans cette ligne, Tab reste dans le tableau et les boutons
     // places a cote ne sont jamais atteignables au clavier (meme defaut que la page Budgets).
-    m_ui->vue_categories->setTabKeyNavigation(false);
-    m_ui->vue_categories->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_ui->vue_categories->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_ui->vue_categories->verticalHeader()->setVisible(false);
+    m_ui->tableau_categories->setTabKeyNavigation(false);
+    m_ui->tableau_categories->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_ui->tableau_categories->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_ui->tableau_categories->verticalHeader()->setVisible(false);
     // Le nom prend la place disponible, les deux autres colonnes se règlent sur leur
     // contenu : c'est la colonne qui se lit qui doit s'étirer, pas celle des nombres.
-    m_ui->vue_categories->horizontalHeader()->setSectionResizeMode(
+    m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
         ModeleCategories::ColonneNom, QHeaderView::Stretch);
-    m_ui->vue_categories->horizontalHeader()->setSectionResizeMode(
+    m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
         ModeleCategories::ColonneType, QHeaderView::ResizeToContents);
-    m_ui->vue_categories->horizontalHeader()->setSectionResizeMode(
+    m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
         ModeleCategories::ColonneOperations, QHeaderView::ResizeToContents);
 
     Theme::appliquer_variante(m_ui->etiquette_resume, QStringLiteral("etiquetteSecondaire"));
@@ -78,10 +78,10 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     connect(m_ui->bouton_monter, &QPushButton::clicked, this, &PageCategories::monter);
     connect(m_ui->bouton_descendre, &QPushButton::clicked, this, &PageCategories::descendre);
 
-    connect(m_ui->vue_categories->selectionModel(), &QItemSelectionModel::selectionChanged,
+    connect(m_ui->tableau_categories->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &PageCategories::mise_a_jour_boutons);
     // Double-clic = renommer, le geste attendu sur une liste (meme choix que la page Comptes).
-    connect(m_ui->vue_categories, &QTableView::doubleClicked, this,
+    connect(m_ui->tableau_categories, &QTableView::doubleClicked, this,
             &PageCategories::renommer_selection);
 
     // Le service previent quand quelque chose a change : la page se redessine d'elle-meme,
@@ -127,7 +127,7 @@ void PageCategories::rafraichir()
 
 int PageCategories::ligne_selectionnee() const
 {
-    const QModelIndexList lignes = m_ui->vue_categories->selectionModel()->selectedRows();
+    const QModelIndexList lignes = m_ui->tableau_categories->selectionModel()->selectedRows();
     if (lignes.isEmpty()) {
         return -1;
     }
@@ -147,12 +147,12 @@ void PageCategories::selectionner_id(int id)
 {
     const int ligne = m_modele->ligne_de_id(id);
     if (ligne < 0) {
-        m_ui->vue_categories->clearSelection();
+        m_ui->tableau_categories->clearSelection();
         return;
     }
 
     const QModelIndex index = m_modele->index(ligne, ModeleCategories::ColonneNom);
-    m_ui->vue_categories->selectionModel()->setCurrentIndex(
+    m_ui->tableau_categories->selectionModel()->setCurrentIndex(
         index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
 }
 

@@ -36,7 +36,7 @@
     <number>16</number>
    </property>
    <item>
-    <widget class="QLabel" name="label_explication">
+    <widget class="QLabel" name="etiquette_explication">
      <property name="text">
       <string>Chaque période de budget commence ce jour-là du mois. Avec 1, une période est un mois calendaire ; avec 25, elle va du 25 d'un mois au 24 du suivant.</string>
      </property>
@@ -48,17 +48,17 @@
    <item>
     <layout class="QFormLayout" name="disposition_champs">
      <item row="0" column="0">
-      <widget class="QLabel" name="label_jour">
+      <widget class="QLabel" name="etiquette_jour">
        <property name="text">
         <string>Jour de début du mois :</string>
        </property>
        <property name="buddy">
-        <cstring>champ_jour</cstring>
+        <cstring>compteur_jour</cstring>
        </property>
       </widget>
      </item>
      <item row="0" column="1">
-      <widget class="QSpinBox" name="champ_jour">
+      <widget class="QSpinBox" name="compteur_jour">
        <property name="minimum">
         <number>1</number>
        </property>
@@ -83,7 +83,7 @@
     </spacer>
    </item>
    <item>
-    <widget class="QLabel" name="label_erreur">
+    <widget class="QLabel" name="etiquette_erreur">
      <property name="minimumSize">
       <size>
        <width>0</width>
@@ -111,7 +111,7 @@
   </layout>
  </widget>
  <tabstops>
-  <tabstop>champ_jour</tabstop>
+  <tabstop>compteur_jour</tabstop>
  </tabstops>
  <resources/>
  <connections/>

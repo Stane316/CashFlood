@@ -49,17 +49,17 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
 {
     m_ui->setupUi(this);
 
-    Theme::appliquer_variante(m_ui->label_section_periode, QStringLiteral("titreSection"));
-    Theme::appliquer_variante(m_ui->label_explication, QStringLiteral("etiquetteSecondaire"));
-    Theme::appliquer_variante(m_ui->label_apercu, QStringLiteral("etiquetteSecondaire"));
-    Theme::appliquer_variante(m_ui->label_etat, QStringLiteral("etiquetteSecondaire"));
-    Theme::appliquer_variante(m_ui->label_note, QStringLiteral("etiquetteSecondaire"));
-    Theme::appliquer_variante(m_ui->label_section_donnees, QStringLiteral("titreSection"));
-    Theme::appliquer_variante(m_ui->label_explication_donnees,
+    Theme::appliquer_variante(m_ui->etiquette_section_periode, QStringLiteral("titreSection"));
+    Theme::appliquer_variante(m_ui->etiquette_explication, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_apercu, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_etat, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_note, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_section_donnees, QStringLiteral("titreSection"));
+    Theme::appliquer_variante(m_ui->etiquette_explication_donnees,
                               QStringLiteral("etiquetteSecondaire"));
 
     // La borne haute est celle du service, pas un 28 recopie : une seule verite (RT-15).
-    m_ui->champ_jour->setRange(ServiceParametres::JOUR_DEBUT_MIN,
+    m_ui->compteur_jour->setRange(ServiceParametres::JOUR_DEBUT_MIN,
                                ServiceParametres::JOUR_DEBUT_MAX);
 
     // C2 : le bouton vient du composant commun, comme partout ailleurs.
@@ -80,9 +80,9 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
 
     // Entree, dans ce champ, veut dire « Enregistrer » (critere 8) : la page est un QWidget, le
     // bouton par defaut de Qt ne joue donc pas, c'est ce filtre qui porte la regle.
-    m_ui->champ_jour->installEventFilter(this);
+    m_ui->compteur_jour->installEventFilter(this);
 
-    connect(m_ui->champ_jour, QOverload<int>::of(&QSpinBox::valueChanged), this,
+    connect(m_ui->compteur_jour, QOverload<int>::of(&QSpinBox::valueChanged), this,
             &PageReglages::previsualiser);
     connect(m_ui->bouton_enregistrer, &QPushButton::clicked, this, &PageReglages::enregistrer);
     connect(m_ui->bouton_sauvegarder, &QPushButton::clicked, this,
@@ -112,19 +112,19 @@ void PageReglages::recharger()
 
     // Pas de signal pendant la remise en place : sinon previsualiser() repeint un apercu
     // identique et le bouton clignote pour rien.
-    const bool bloquait = m_ui->champ_jour->blockSignals(true);
-    m_ui->champ_jour->setValue(m_jour_enregistre);
-    m_ui->champ_jour->blockSignals(bloquait);
+    const bool bloquait = m_ui->compteur_jour->blockSignals(true);
+    m_ui->compteur_jour->setValue(m_jour_enregistre);
+    m_ui->compteur_jour->blockSignals(bloquait);
 
     previsualiser();
 }
 
 void PageReglages::previsualiser()
 {
-    const int jour = m_ui->champ_jour->value();
+    const int jour = m_ui->compteur_jour->value();
     const PeriodeBudgetaire periode = PeriodeBudgetaire::contenant(QDate::currentDate(), jour);
 
-    m_ui->label_apercu->setText(
+    m_ui->etiquette_apercu->setText(
         tr("Avec un mois qui commence le %1, la période en cours irait du %2 au %3.")
             .arg(jour_en_toutes_lettres(jour), format_date(periode.debut()),
                  format_date(periode.fin())));
@@ -133,7 +133,7 @@ void PageReglages::previsualiser()
     m_ui->bouton_enregistrer->setEnabled(modifie);
 
     if (!modifie) {
-        m_ui->label_etat->setText(tr("Réglage enregistré : le %1 du mois.")
+        m_ui->etiquette_etat->setText(tr("Réglage enregistré : le %1 du mois.")
                                       .arg(jour_en_toutes_lettres(jour)));
         return;
     }
@@ -142,12 +142,12 @@ void PageReglages::previsualiser()
     // deplace des plafonds deja poses, et l'utilisateur doit le savoir avant de cliquer.
     const int nombre_budgets = m_service_budget ? m_service_budget->lister().size() : 0;
     if (nombre_budgets == 0) {
-        m_ui->label_etat->setText(
+        m_ui->etiquette_etat->setText(
             tr("Réglage enregistré : le %1 du mois. Celui que vous venez de saisir n'est pas "
                "encore pris en compte.")
                 .arg(jour_en_toutes_lettres(m_jour_enregistre)));
     } else {
-        m_ui->label_etat->setText(
+        m_ui->etiquette_etat->setText(
             tr("Réglage enregistré : le %1 du mois. Changer le jour déplacera les périodes de "
                "vos %2 budget(s) déjà posés.")
                 .arg(jour_en_toutes_lettres(m_jour_enregistre))
@@ -157,7 +157,7 @@ void PageReglages::previsualiser()
 
 void PageReglages::enregistrer()
 {
-    const int jour = m_ui->champ_jour->value();
+    const int jour = m_ui->compteur_jour->value();
     const Resultat resultat = m_service_parametres->definir_jour_debut_mois(jour);
 
     if (!resultat.est_succes()) {
@@ -225,7 +225,7 @@ bool PageReglages::eventFilter(QObject *objet, QEvent *evenement)
     // Entree dans le champ du jour = « Enregistrer », a la meme condition que le bouton.
     // Un QSpinBox rend la touche non consommee (il se contente de lire sa saisie) : le filtre
     // la voit donc passer, et c'est ici qu'on decide de son sens une fois pour toutes.
-    if (objet == m_ui->champ_jour && evenement->type() == QEvent::KeyPress) {
+    if (objet == m_ui->compteur_jour && evenement->type() == QEvent::KeyPress) {
         const int touche = static_cast<QKeyEvent *>(evenement)->key();
         if (touche == Qt::Key_Return || touche == Qt::Key_Enter) {
             action_principale();

@@ -70,8 +70,8 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     m_ui->setupUi(this);
 
     // La periode est l'information qui commande tout le tableau : elle se lit en premier.
-    Theme::appliquer_variante(m_ui->label_periode, QStringLiteral("etiquetteSecondaire"));
-    Theme::appliquer_variante(m_ui->label_vide, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_periode, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_vide, QStringLiteral("etiquetteSecondaire"));
 
     // C8 : le tableau du produit. Mesure du 05/12 (defaut M8U-1) : avec toutes les colonnes en
     // Stretch, le reste de la place etait PARTAGE a parts egales entre « Budget » et
@@ -181,7 +181,7 @@ void PageBudgets::recharger()
     // peuvent pas se contredire si minuit tombe entre deux lectures.
     const QDate aujourd_hui = QDate::currentDate();
     const PeriodeBudgetaire periode = m_service_budget->periode_courante(aujourd_hui);
-    m_ui->label_periode->setText(
+    m_ui->etiquette_periode->setText(
         tr("Période en cours : du %1 au %2")
             .arg(format_date(periode.debut()), format_date(periode.fin())));
 
@@ -291,7 +291,7 @@ void PageBudgets::recharger()
     // erreur de chargement.
     const bool vide = progressions.isEmpty();
     tableau->setVisible(!vide);
-    m_ui->label_vide->setVisible(vide);
+    m_ui->etiquette_vide->setVisible(vide);
     mettre_a_jour_boutons();
 }
 

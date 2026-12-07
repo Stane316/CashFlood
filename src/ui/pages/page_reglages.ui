@@ -27,14 +27,14 @@
     <number>0</number>
    </property>
    <item>
-    <widget class="QLabel" name="label_section_periode">
+    <widget class="QLabel" name="etiquette_section_periode">
      <property name="text">
       <string>Périodes de budget</string>
      </property>
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="label_explication">
+    <widget class="QLabel" name="etiquette_explication">
      <property name="text">
       <string>Un budget se suit sur une période qui recommence chaque mois. Choisissez le jour où cette période commence : le 1 pour un mois calendaire, le 25 si votre salaire tombe le 25.</string>
      </property>
@@ -49,14 +49,14 @@
       <number>8</number>
      </property>
      <item>
-      <widget class="QLabel" name="label_jour">
+      <widget class="QLabel" name="etiquette_jour">
        <property name="text">
         <string>Le mois commence le</string>
        </property>
       </widget>
      </item>
      <item>
-      <widget class="QSpinBox" name="champ_jour">
+      <widget class="QSpinBox" name="compteur_jour">
        <property name="minimum">
         <number>1</number>
        </property>
@@ -69,7 +69,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label_du_mois">
+      <widget class="QLabel" name="etiquette_du_mois">
        <property name="text">
         <string>du mois.</string>
        </property>
@@ -98,7 +98,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="label_apercu">
+    <widget class="QLabel" name="etiquette_apercu">
      <property name="text">
       <string/>
      </property>
@@ -108,7 +108,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="label_etat">
+    <widget class="QLabel" name="etiquette_etat">
      <property name="text">
       <string/>
      </property>
@@ -131,14 +131,14 @@
     </spacer>
    </item>
    <item>
-    <widget class="QLabel" name="label_section_donnees">
+    <widget class="QLabel" name="etiquette_section_donnees">
      <property name="text">
       <string>Sauvegarde et réinitialisation</string>
      </property>
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="label_explication_donnees">
+    <widget class="QLabel" name="etiquette_explication_donnees">
      <property name="text">
       <string>La sauvegarde enregistre une copie complète de vos données dans un fichier que vous choisissez. La réinitialisation efface les comptes, les opérations, les budgets et vos catégories, puis recrée les catégories par défaut ; vos réglages, eux, sont conservés.</string>
      </property>
@@ -182,7 +182,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="label_note">
+    <widget class="QLabel" name="etiquette_note">
      <property name="text">
       <string>Ces deux actions figureront aussi dans le menu Fichier (fiche M8), avec leurs raccourcis.</string>
      </property>
