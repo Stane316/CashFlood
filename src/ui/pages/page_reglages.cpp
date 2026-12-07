@@ -49,6 +49,16 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
 {
     m_ui->setupUi(this);
 
+    // S8b : la page mesure maintenant 1 036 px de large et les paragraphes d'explication
+    // couraient sur toute cette largeur (plus de 110 caracteres par ligne, deux fois la
+    // limite de lecture confortable). On borne le texte, pas les champs : les commandes
+    // gardent leur place a droite.
+    const int LARGEUR_LECTURE = 760;
+    for (QLabel *paragraphe : {m_ui->etiquette_explication, m_ui->etiquette_explication_donnees,
+                               m_ui->etiquette_note, m_ui->etiquette_apercu}) {
+        paragraphe->setMaximumWidth(LARGEUR_LECTURE);
+    }
+
     Theme::appliquer_variante(m_ui->etiquette_section_periode, QStringLiteral("titreSection"));
     Theme::appliquer_variante(m_ui->etiquette_explication, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->etiquette_apercu, QStringLiteral("etiquetteSecondaire"));

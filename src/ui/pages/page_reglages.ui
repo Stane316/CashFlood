@@ -118,19 +118,6 @@
     </widget>
    </item>
    <item>
-    <spacer name="espace_vertical">
-     <property name="orientation">
-      <enum>Qt::Vertical</enum>
-     </property>
-     <property name="sizeHint" stdset="0">
-      <size>
-       <width>20</width>
-       <height>40</height>
-      </size>
-     </property>
-    </spacer>
-   </item>
-   <item>
     <widget class="QLabel" name="etiquette_section_donnees">
      <property name="text">
       <string>Sauvegarde et réinitialisation</string>
