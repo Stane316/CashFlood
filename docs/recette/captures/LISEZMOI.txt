@@ -1,7 +1,7 @@
 Regles de nommage et de prise des captures — recette M8
 ==========================================================
 
-1. NOMS DE FICHIERS — exactement ces huit, en PNG, sans accent ni espace :
+1. NOMS DE FICHIERS — exactement ces NEUF, en PNG, sans accent ni espace :
 
    01_lancement.png
    02_comptes_vide.png
@@ -11,6 +11,11 @@ Regles de nommage et de prise des captures — recette M8
    06_reglages.png
    07_reinitialisation.png
    08_a_propos.png
+   09_menu_fichier.png      (ajoute au passage du 07/12 : la fiche M8 § 4.3 demande le menu)
+
+   Les fichiers `annexe_*.png` ne font pas partie du tableau de la fiche : ce sont les preuves
+   des cas limites (refus sans compte, suppression d'un compte avec operations, echec de
+   sauvegarde, base indisponible, petite fenetre). Ils ne se renomment pas non plus.
 
    Le numero correspond a l'ordre du tableau « Bloc 7 » de RECETTE_M8_R01_R26.md.
    Un fichier en trop ou manquant se voit en relecture : ne pas renommer, ne pas
