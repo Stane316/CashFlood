@@ -33,10 +33,17 @@ namespace
 {
 // Les constantes du composant d'origine, nommees (RT-15) : aucune valeur en clair dans le
 // corps des fonctions. HOP, HOP_TIME et TAIL viennent telles quelles du fichier React.
-const double HOP = 0.4;          // hauteur du saut, en fraction de la taille de l'element
+// Mesure du 07/12 : a 0,40 le saut reservait 30 px de haut dans une barre de 74 px. A 0,18 il
+// se voit toujours (13 px) et la page garde le reste : a 960 x 600, chaque pixel de la barre est
+// un pixel de moins pour le tableau des operations, et le lot S8b doit lui en rendre.
+const double HOP = 0.18;          // hauteur du saut, en fraction de la taille de l'element
 const double HOP_TIME = 0.38;    // duree d'un saut, en secondes
 const double REBOND = 0.36;      // restitution : l'element retombe en rebondissant
 const double RATIO_ICONE = 0.58;  // part de la tuile occupee par l'icone
+// Un trait de separation n'est pas une tuile : sa case fait 2 px. Mesure du 07/12 : il
+// occupait une case de tuile entiere et laissait un trou de deux tailles entre la
+// derniere page de travail et les reglages.
+const double LARGEUR_SEPARATEUR = 2.0;
 const int INTERVALLE_MS = 16;    // environ 60 images par seconde
 const double REPOS = 0.01;       // seuil sous lequel on considere le ressort au repos
 
@@ -83,11 +90,17 @@ public:
     {
         m_texte = texte;
         QFont police = font();
-        police.setPixelSize(Jetons::Typo::petit);
-        police.setWeight(QFont::Medium);
+        // Mesure du 07/12 : a 13 px, le nom de la destination se devinait plus qu'il ne se
+        // lisait. Il faut qu'on sache ou l'on va sans se fier a l'icone (demande de Stane).
+        // La taille « titre » du projet (24 px), la meme que les titres de page. Pas une taille
+        // inventee : le projet tient a ses six tailles nommees. A 15 px il fallait plisser les
+        // yeux ; a 24, on sait ou l'on va sans se fier a l'icone (demande du 07/12).
+        police.setPixelSize(Jetons::Typo::titre);
+        police.setWeight(QFont::Bold);
         setFont(police);
         const QFontMetrics metriques(police);
-        resize(metriques.horizontalAdvance(m_texte) + 2 * Jetons::Espace::m, 26);
+        resize(metriques.horizontalAdvance(m_texte) + 2 * Jetons::Espace::l,
+               metriques.height() + Jetons::Espace::m);
         update();
     }
 
@@ -97,7 +110,7 @@ protected:
         QPainter peintre(this);
         peintre.setRenderHint(QPainter::Antialiasing);
 
-        const QRectF cadre = QRectF(rect()).adjusted(1, 1, -1, -1);
+        const QRectF cadre = QRectF(rect()).adjusted(2, 2, -2, -2);
         // Ombre douce, puis la carte blanche et son liseré : les trois couches du composant
         // d'origine (inset 0 0 0 1px, 0 8px 20px -8px).
         for (int i = 1; i <= 3; ++i) {
@@ -108,7 +121,7 @@ protected:
         }
         peintre.setBrush(QColor(Theme::fondSurface()));
         peintre.setPen(QPen(QColor(Theme::bordure()), 1));
-        peintre.drawRoundedRect(cadre, 8, 8);
+        peintre.drawRoundedRect(cadre, 9, 9);
 
         peintre.setPen(QColor(Theme::textePrincipal()));
         peintre.drawText(cadre, Qt::AlignCenter, m_texte);
@@ -133,6 +146,7 @@ DockNavigation::DockNavigation(QWidget *parent)
     , m_distance(150)
     , m_hauteur_panneau(50)
     , m_ecart(10)
+    , m_marge_interne(14.0)
     , m_arrondi(0.5)
     , m_rebond(true)
     , m_etiquettes(true)
@@ -143,6 +157,8 @@ DockNavigation::DockNavigation(QWidget *parent)
     , m_mouvements()
     , m_actif(-1)
     , m_survole(-1)
+    , m_etiquette_epinglee(-1)
+    , m_minuteur_etiquette(new QTimer(this))
     , m_pointeur_dedans(false)
     , m_focus_clavier(false)
     , m_pointeur_x(0.0)
@@ -160,6 +176,17 @@ DockNavigation::DockNavigation(QWidget *parent)
     m_minuteur->setInterval(INTERVALLE_MS);
     m_minuteur->setTimerType(Qt::PreciseTimer);
     connect(m_minuteur, &QTimer::timeout, this, &DockNavigation::avancer);
+
+    // L'etiquette reste affichee un instant apres un clic : on doit pouvoir lire ou l'on
+    // vient d'arriver, meme si le pointeur est deja reparti.
+    m_minuteur_etiquette->setSingleShot(true);
+    m_minuteur_etiquette->setInterval(1600);
+    connect(m_minuteur_etiquette, &QTimer::timeout, this, [this]() {
+        m_etiquette_epinglee = -1;
+        if (m_survole < 0 && m_etiquette != nullptr) {
+            m_etiquette->hide();
+        }
+    });
 
     m_fondu_etiquette->setPropertyName("windowOpacity");
     m_fondu_etiquette->setDuration(Jetons::Mouvement::rapide);
@@ -202,9 +229,25 @@ void DockNavigation::set_hauteur_panneau(int px)
     demarrer_animation();
 }
 
+void DockNavigation::set_marge_bas(int px)
+{
+    m_marge_bas = qMax(0, px);
+    setFixedHeight(hauteur_totale());
+    maj_geometrie_zones();
+    update();
+}
+
 void DockNavigation::set_ecart(int px)
 {
     m_ecart = qMax(0, px);
+    maj_geometrie_zones();
+    update();
+}
+
+void DockNavigation::set_marge_interne(double px)
+{
+    m_marge_interne = qMax(0.0, px);
+    updateGeometry();
     maj_geometrie_zones();
     update();
 }
@@ -267,9 +310,9 @@ int DockNavigation::hauteur_totale() const
     const double debordement = qMax(0.0, m_grossissement + marge - m_hauteur_panneau);
     // ... plus la hauteur du saut, qui part de la taille courante...
     const double saut = m_rebond ? m_grossissement * HOP : 0.0;
-    // ... plus de quoi poser l'ombre du panneau.
-    const double ombre = 12.0;
-    return static_cast<int>(m_hauteur_panneau + debordement + saut + ombre);
+    // ... plus de quoi poser l'ombre du panneau (quatre halos de 4 px, pas plus).
+    const double ombre = 7.0;
+    return static_cast<int>(m_marge_bas + m_hauteur_panneau + debordement + saut + ombre);
 }
 
 double DockNavigation::taille_element(int index) const
@@ -295,6 +338,15 @@ int DockNavigation::nombre_elements() const
 int DockNavigation::element_actif() const
 {
     return m_actif;
+}
+
+QString DockNavigation::pastille(int index) const
+{
+    if (index < 0 || index >= m_elements.size())
+    {
+        return QString();
+    }
+    return m_elements.at(index).pastille;
 }
 
 void DockNavigation::set_element_actif(int index)
@@ -358,17 +410,46 @@ void DockNavigation::maj_geometrie_zones()
     if (nombre == 0) {
         return;
     }
-    const double total = nombre * m_taille_base + (nombre - 1) * m_ecart + 2 * marge;
-    const double depart = (width() - total) / 2.0;
     const double bas = rect_panneau().bottom() - marge;
 
     for (int i = 0; i < nombre; ++i) {
-        const double x = depart + i * (m_taille_base + m_ecart);
+        const double largeur = largeur_element(i);
         // La zone reste a la taille de repos : c'est la tuile PEINTE qui grandit. La mise en
         // page ne bouge donc jamais sous le pointeur (regle du composant d'origine).
-        m_zones.at(i)->setGeometry(qRound(x), qRound(bas - m_taille_base), m_taille_base,
-                                   m_taille_base);
+        m_zones.at(i)->setGeometry(qRound(x_element(i)), qRound(bas - m_taille_base),
+                                   qMax(1, qRound(largeur)), m_taille_base);
     }
+}
+
+double DockNavigation::largeur_element(int index) const
+{
+    if (index < 0 || index >= m_elements.size()) {
+        return m_taille_base;
+    }
+    return m_elements.at(index).separateur ? LARGEUR_SEPARATEUR : double(m_taille_base);
+}
+
+double DockNavigation::largeur_contenu() const
+{
+    const int nombre = m_elements.size();
+    if (nombre == 0) {
+        return 2 * m_marge_interne;
+    }
+    double total = 0.0;
+    for (int i = 0; i < nombre; ++i) {
+        total += largeur_element(i);
+    }
+    return total + (nombre - 1) * m_ecart + 2 * m_marge_interne;
+}
+
+double DockNavigation::x_element(int index) const
+{
+    const double depart = (width() - largeur_contenu()) / 2.0 + m_marge_interne;
+    double x = depart;
+    for (int i = 0; i < index; ++i) {
+        x += largeur_element(i) + m_ecart;
+    }
+    return x;
 }
 
 // ---------------------------------------------------------------------------- dessin
@@ -376,21 +457,15 @@ QRectF DockNavigation::rect_panneau() const
 {
     // Le panneau epouse ses elements et se centre : dans le composant d'origine, le dock est
     // un bloc de la largeur de son contenu, pas une barre qui traverse l'ecran.
-    const double ombre = 8.0;
-    const double marge = (m_hauteur_panneau - m_taille_base) / 2.0;
-    const int nombre = qMax(1, m_elements.size());
-    const double contenu = nombre * m_taille_base + (nombre - 1) * m_ecart + 2 * marge;
+    const double contenu = qMax(double(m_taille_base), largeur_contenu());
     const double x = (width() - contenu) / 2.0;
-    return QRectF(x, height() - m_hauteur_panneau - ombre, contenu, m_hauteur_panneau);
+    return QRectF(x, height() - m_marge_bas - m_hauteur_panneau, contenu, m_hauteur_panneau);
 }
 
 QRectF DockNavigation::rect_element(int index, double taille, double montee) const
 {
     const double marge = (m_hauteur_panneau - m_taille_base) / 2.0;
-    const int nombre = m_elements.size();
-    const double total = nombre * m_taille_base + (nombre - 1) * m_ecart + 2 * marge;
-    const double depart = (width() - total) / 2.0;
-    const double centre = depart + index * (m_taille_base + m_ecart) + m_taille_base / 2.0;
+    const double centre = x_element(index) + largeur_element(index) / 2.0;
     const double bas = rect_panneau().bottom() - marge - montee;
     return QRectF(centre - taille / 2.0, bas - taille, taille, taille);
 }
@@ -432,11 +507,14 @@ void DockNavigation::paintEvent(QPaintEvent *)
         const Mouvement &mouvement = m_mouvements.at(i);
 
         if (element.separateur) {
-            const double hauteur = m_taille_base * 0.72;
-            const QRectF case_element = rect_element(i, 1, 0);
-            const double x = case_element.center().x();
-            const double centre_y = case_element.center().y();
-            peintre.setPen(QPen(QColor(24, 24, 27, 31), 1));
+            // Un trait franc, pas un fil : 1,5 px de large, la moitie de la hauteur de la tuile,
+            // et la meme couleur que les bordures des tuiles. Mesure du 07/12 : a 1 px et
+            // alpha 31, il ne se voyait pas du tout dans une capture.
+            const double hauteur = m_taille_base * 0.54;
+            const QRectF fente = rect_element(i, 1, 0);
+            const double x = fente.center().x();
+            const double centre_y = rect_panneau().center().y();
+            peintre.setPen(QPen(QColor(24, 24, 27, 56), 1.5, Qt::SolidLine, Qt::RoundCap));
             peintre.drawLine(QPointF(x, centre_y - hauteur / 2), QPointF(x, centre_y + hauteur / 2));
             continue;
         }
@@ -489,20 +567,29 @@ void DockNavigation::paintEvent(QPaintEvent *)
         }
 
         // La pastille de notification : un nombre, ou un simple point.
+        // Mesure du 07/12 : a 38 % de la tuile elle se perdait ; elle passe a 46 %, avec un
+        // cerne de la couleur du panneau qui la detache de l'icone (procédé de la reference).
         if (m_pastilles && !element.pastille.isEmpty()) {
             const bool point = element.pastille_point;
-            const double h = tuile.width() * (point ? 0.22 : 0.38);
-            const double y = tuile.top() + tuile.width() * 0.02;
-            const double x = tuile.right() - h - tuile.width() * 0.02;
-            const QRectF pastille(x, y, point ? h : qMax(h, h * 1.4), h);
+            const double h = tuile.width() * (point ? 0.26 : 0.46);
+            const double largeur = point ? h : qMax(h, h * 1.25);
+            const double cy = tuile.top() + h * 0.45;
+            const double cx = tuile.right() - largeur * 0.45;
+            const QRectF pastille(cx - largeur / 2.0, cy - h / 2.0, largeur, h);
+
+            QColor cerne(Theme::fondSurface());
+            cerne.setAlpha(242);
             peintre.setPen(Qt::NoPen);
+            peintre.setBrush(cerne);
+            peintre.drawRoundedRect(pastille.adjusted(-3, -3, 3, 3), (h + 6) / 2, (h + 6) / 2);
+
             peintre.setBrush(m_couleur_pastille);
             peintre.drawRoundedRect(pastille, h / 2, h / 2);
             if (!point) {
-                peintre.setPen(Qt::white);
+                peintre.setPen(QColor(Qt::white));
                 QFont police = font();
-                police.setPixelSize(qMax(7, qRound(tuile.width() * 0.22)));
-                police.setWeight(QFont::DemiBold);
+                police.setPixelSize(qMax(8, qRound(h * 0.62)));
+                police.setWeight(QFont::Bold);
                 peintre.setFont(police);
                 peintre.drawText(pastille, Qt::AlignCenter, element.pastille);
             }
@@ -661,7 +748,18 @@ void DockNavigation::clic_recu(int index)
         return;
     }
     sauter(index);
+    montrer_etiquette_bref(index, 1600);
     emit element_active(index);
+}
+
+void DockNavigation::montrer_etiquette_bref(int index, int duree_ms)
+{
+    if (!m_etiquettes || index < 0 || index >= m_elements.size()) {
+        return;
+    }
+    m_etiquette_epinglee = index;
+    m_minuteur_etiquette->start(duree_ms);
+    placer_etiquette(index);
 }
 
 void DockNavigation::survoler(int index)
@@ -779,7 +877,9 @@ void DockNavigation::leaveEvent(QEvent *evenement)
         m_survole = -1;
         emit survol_change(-1);
     }
-    if (m_etiquette != nullptr) {
+    // On ne cache pas l'etiquette si elle vient d'etre epinglee par un clic : elle a encore
+    // 1,6 s a vivre.
+    if (m_etiquette != nullptr && m_etiquette_epinglee < 0) {
         m_etiquette->hide();
     }
     demarrer_animation();

@@ -29,6 +29,20 @@ class QLabel;
 class QPushButton;
 class QCloseEvent;
 
+// Les cinq index de la pile, nommes une seule fois (RT-15). afficher_page(0..4) reste le
+// contrat de la fenetre : ces noms ne le remplacent pas, ils evitent le 2 en clair.
+namespace PagesFenetre
+{
+enum : int
+{
+    Comptes = 0,
+    Transactions = 1,
+    Budgets = 2,
+    Categories = 3,
+    Reglages = 4
+};
+}
+
 class FenetrePrincipale : public QMainWindow
 {
     Q_OBJECT
@@ -52,6 +66,9 @@ private slots:
     void nouveau();
     void supprimer_selection();
     void rafraichir_page();
+    // Recalcule les pastilles de la barre de navigation (alertes de budget). Appelee apres
+    // chaque geste qui peut changer une depense, et a la construction.
+    void rafraichir_pastilles();
     void effacer_filtres();
     void sauvegarder_base();
     void reinitialiser_donnees();

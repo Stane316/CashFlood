@@ -27,7 +27,7 @@ Rien n'est caché : pour chaque comportement du composant d'origine, il y a une 
 | 6 | **Arrondi** piloté par `roundness` (0 → carré, 1 → cercle) | **porté** | `rayon = taille × arrondi × 0,5`, tuiles ET panneau |
 | 7 | **Étiquette** au survol (bulle qui flotte au-dessus) | **porté** | petite fenêtre sans cadre (`EtiquetteDock`), opacité animée en 120 ms. Elle vit dans sa **propre fenêtre** : un enfant de widget ne peut pas peindre hors de sa géométrie, alors que le composant web, si. |
 | 8 | **Point de l'élément actif** | **porté** | disque de 4 px sous la tuile, teinté d'accent |
-| 9 | **Pastilles** (`badge`) : nombre ou point | **porté** | `Element::pastille` ; non utilisées par les 5 destinations aujourd'hui, mais le composant sait les dessiner |
+| 9 | **Pastilles** (`badge`) : nombre ou point | **porté et branché** | `Element::pastille` ; depuis S8a-v3, la destination **Budgets** porte le nombre de budgets dépassés (ou un point si un budget approche de son plafond). `FenetrePrincipale::rafraichir_pastilles()` le recalcule sur `budgets_modifies`, `transactions_modifiees`, `comptes_modifies` et `donnees_reinitialisees` — aucune minuterie. |
 | 10 | **Rebond au clic** (gravité déduite de la hauteur et de la durée) | **porté** | `sauter()` : `g = 8h/T²`, `v₀ = g·T/2`, restitution 0,36 — les constantes du fichier d'origine |
 | 11 | **Enfoncement** (`brightness(0.75)` à l'appui) | **non porté** | Qt ne donne pas d'état « appuyé » à un widget peint à la main sans intercepter `mousePress/Release` sur chaque case. Non prioritaire ; l'anneau de focus et le saut signalent déjà le clic. |
 | 12 | **Menu contextuel** (clic droit, touche Menu, appui long) avec sous-menus, coches, raccourcis, séparateurs | **porté, sauf l'appui long** | `QMenu` construit depuis `Dock::LigneMenu` (récursif). L'appui long est un geste tactile : il n'a pas de sens sur un poste de bureau. |
@@ -58,24 +58,36 @@ Ce qui s'ajoute, et qui vient du composant :
 Banc `docs/design/outils/captures_ecrans.cpp`, fenêtre **1100 × 720**, `offscreen`, même jeu de
 données dans les trois passages.
 
-| Mesure | `develop` avant S8a | S8a (barre plate) | S8a-v2 (dock) |
-|---|---|---|---|
-| Barre latérale | 232 px | absente | absente |
-| Barre du bas — hauteur | — | 62 px | **88 px** |
-| Pile de pages — largeur | 804 px | 1 036 px | **1 036 px** |
-| Budgets — défilement horizontal max | 5 | 0 | **0** |
-| Pages ouvertes par la navigation | 5 / 5 | 5 / 5 | **5 / 5** |
-| Grossissement au survol (5 tailles) | — | — | **40,6 / 47,0 / 50,0 / 47,0 / 40,6** |
-| Étiquette au survol | — | — | **77 × 26 px**, visible |
+| Mesure | `develop` avant S8a | S8a (barre plate) | S8a-v2 (dock) | S8a-v3 (retouches) |
+|---|---|---|---|---|
+| Barre latérale | 232 px | absente | absente | **absente** |
+| Barre du bas — hauteur | — | 62 px | 88 px | **121 px** |
+| Pile de pages — largeur | 804 px | 1 036 px | 1 036 px | **1 036 px** |
+| Budgets — défilement horizontal max | 5 | 0 | 0 | **0** |
+| Pages ouvertes par la navigation | 5 / 5 | 5 / 5 | 5 / 5 | **5 / 5** |
+| Grossissement au survol (5 tailles) | — | — | 40,6 / 47,0 / 50,0 / 47,0 / 40,6 | **56,8 / 68,0 / 76,0 / 68,0 / 56,0** |
+| Étiquette au survol | — | — | 77 × 26 px, visible | **144 × 41 px**, visible |
+| Étiquette après un clic | — | — | absente | **visible, puis effacée à 1,6 s** |
+| Pastille de notification | — | — | dessinée, jamais posée | **« 1 » sur Budgets** (budget dépassé) |
+
+**S8a-v3 est une retouche demandée par Stane le 07/12** : les tuiles étaient trop petites, trop
+serrées, collées au bas de la fenêtre, l'étiquette illisible et la pastille inutilisée. Les nombres
+du tableau § 5 sont le résultat de cette retouche ; la référence est la capture du composant
+`Dock` de React Bits (tuile 72 / écart 14 / pastille rouge cerclée / séparateur), ramenée à un
+écran de 1 100 × 720.
 
 **Le grossissement est mesuré, pas supposé** : le banc pose le survol sur la destination 2, attend
 500 ms que le ressort se pose, puis lit `DockNavigation::taille_element(i)` pour les cinq. La tuile
 survolée atteint exactement les 50 px demandés, ses voisines 47, et les extrémités 40,6 — une
 courbe en cloche, comme le composant d'origine.
 
-**Ce que le dock coûte** : **+26 px de hauteur** par rapport à la barre plate de S8a (88 contre 62).
-Avec `set_rebond(false)`, `hauteur_totale()` retombe à **68 px** : le saut est ce qui réclame de la
-place, et c'est le seul réglage à toucher si la hauteur gêne S8b.
+**Ce que le dock coûte, et ce qu'il coûte de plus depuis S8a-v3** : 121 px, soit **+33 px** par
+rapport à la barre plate de S8a (62) et **+12 px** par rapport au dock de S8a-v2 (109 px à réglages
+égaux). Ces 12 px ont été payés deux fois moins cher qu'ils n'auraient dû l'être : le saut est
+passé de 0,40 à 0,18 de la tuile (13 px au lieu de 30) et la réserve d'ombre de 12 à 7 px. Le
+reste est du panneau (60 → 74) et de la tuile (36 → 56), c'est-à-dire exactement ce que la
+retouche demandait. **Si S8b manque de hauteur, c'est ici qu'il faut regarder** : `set_rebond(false)`
+rend 13 px, et la marge du bas est réglable seule (`set_marge_bas`).
 
 ## 5. Les réglages, et où ils vivent
 
@@ -83,11 +95,18 @@ Tous les nombres sont dans `BarreNavigationMesures` (`barre_navigation.h`) — u
 
 | Nom | Valeur | Rôle |
 |---|---|---|
-`TAILLE_BASE_PX` | 36 | tuile au repos
-`GROSSISSEMENT_PX` | 50 | tuile sous le pointeur
-`PANNEAU_PX` | 48 | épaisseur du panneau
-`ECART_PX` | 10 | espace entre deux tuiles
-`ICONE_PX` | 24 | icône dessinée à la taille maximale puis réduite (jamais agrandie)
+| `TAILLE_BASE_PX` | 56 | tuile au repos (36 avant la retouche : « trop petits ») |
+| `GROSSISSEMENT_PX` | 76 | tuile sous le pointeur (56 × 1,36, le rapport de la référence) |
+| `PANNEAU_PX` | 74 | épaisseur du panneau |
+| `ECART_PX` | 18 | espace entre deux tuiles (10 avant : « trop collés ») |
+| `MARGE_INTERNE_PX` | 16 | air entre le bord du panneau et la première tuile |
+| `MARGE_BAS_PX` | 16 | le dock ne touche pas le bas de la fenêtre |
+| `ICONE_PX` | 36 | icône dessinée à la taille maximale puis réduite (jamais agrandie) |
+
+Deux autres nombres vivent dans `dock.cpp`, parce qu'ils font partie du dessin et non du réglage :
+`HOP` (0,18 : la hauteur du saut, en fraction de la tuile) et la réserve d'ombre (7 px). Le trait de
+séparation n'a pas de tuile : sa case fait 2 px (`LARGEUR_SEPARATEUR`), sinon il volait un
+emplacement complet et laissait un trou de deux tailles avant « Réglages ».
 
 Le ressort (`0,1 / 150 / 12`), l'arrondi (`0,5`), la distance (`150` px) et le rebond (`true`) sont
 posés dans le constructeur de `BarreNavigation`, aux mêmes valeurs que le composant d'origine.
