@@ -5,7 +5,6 @@ This plugin does not support setting window opacity
 This plugin does not support setting window opacity
 This plugin does not support setting window opacity
 This plugin does not support setting window opacity
-This plugin does not support setting window opacity
 This plugin does not support raise()
 This plugin does not support setting window opacity
 This plugin does not support setting window opacity
@@ -17,34 +16,39 @@ This plugin does not support setting window opacity
 This plugin does not support setting window opacity
 BANC DE MESURE M8-U (design I)  -  fenetre demandee 960 x 600, plateforme offscreen
 Version : APRES (barre du bas, S8a)
-Base    : /tmp/cap_v3_960/mesure.db (ouverte)
+Base    : /tmp/cap_s8b960/mesure.db (ouverte)
 Fenetre : 960 x 600 px
 Zone centrale : largeur 960 px
-Pile de pages : largeur 896 px, 5 page(s)
+Pile de pages : largeur 896 px, hauteur 349 px, 5 page(s)
 Barre de navigation du bas : PRESENTE  -  5 destination(s), hauteur 121 px
 Barre laterale : ABSENTE
 
 Page 0 (0_comptes) : ouverte par clic sur « Comptes » -> index de pile = 0 OK, largeur page = 896 px
+    page   : hauteur 349 px | blocs : liste_comptes : 234 px | etiquette_solde_total : 55 px
     aucun tableau
-    capture : /tmp/cap_v3_960/page_0_comptes.png
+    capture : /tmp/cap_s8b960/page_0_comptes.png
 Page 1 (1_transactions) : ouverte par clic sur « Transactions » -> index de pile = 1 OK, largeur page = 896 px
+    page   : hauteur 349 px | blocs : carte : 57 px | BarreFiltres : 110 px | QTableView : 186 px
     tableau « sans nom » : viewport 880 px, entetes 880 px, defilement horizontal max 0
-    capture : /tmp/cap_v3_960/page_1_transactions.png
+    capture : /tmp/cap_s8b960/page_1_transactions.png
 Page 2 (2_budgets) : ouverte par clic sur « Budgets » -> index de pile = 2 OK, largeur page = 896 px
-    tableau « tableau_budgets » : viewport 894 px, entetes 816 px, defilement horizontal max 0
-    capture : /tmp/cap_v3_960/page_2_budgets.png
+    page   : hauteur 349 px | blocs : tableau_budgets : 253 px
+    tableau « tableau_budgets » : viewport 894 px, entetes 894 px, defilement horizontal max 0
+    capture : /tmp/cap_s8b960/page_2_budgets.png
 Page 3 (3_categories) : ouverte par clic sur « Catégories » -> index de pile = 3 OK, largeur page = 896 px
+    page   : hauteur 349 px | blocs : etiquette_resume : 17 px | etiquette_aide : 32 px | tableau_categories : 228 px
     tableau « tableau_categories » : viewport 880 px, entetes 880 px, defilement horizontal max 0
-    capture : /tmp/cap_v3_960/page_3_categories.png
+    capture : /tmp/cap_s8b960/page_3_categories.png
 Page 4 (4_reglages) : ouverte par clic sur « Réglages » -> index de pile = 4 OK, largeur page = 896 px
+    page   : hauteur 349 px | blocs : etiquette_section_periode : 18 px | etiquette_explication : 32 px | etiquette_apercu : 17 px | etiquette_etat : 17 px | etiquette_section_donnees : 18 px | etiquette_explication_donnees : 47 px | etiquette_note : 17 px
     aucun tableau
-    capture : /tmp/cap_v3_960/page_4_reglages.png
+    capture : /tmp/cap_s8b960/page_4_reglages.png
 Pastilles      : Budgets = « 1 »
 
 
 Survol de la destination 2  -  tailles des 5 elements (px) : 56.8 / 68.0 / 76.0 / 68.0 / 56.0
-    capture : /tmp/cap_v3_960/dock_survol.png
-    etiquette : visible, 144 x 41 px -> /tmp/cap_v3_960/dock_etiquette.png
+    capture : /tmp/cap_s8b960/dock_survol.png
+    etiquette : visible, 144 x 41 px -> /tmp/cap_s8b960/dock_etiquette.png
 
 Etiquette apres un clic : visible tout de suite = oui ; apres 2,2 s = effacee (attendu)
 
