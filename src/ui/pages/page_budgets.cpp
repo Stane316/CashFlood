@@ -45,7 +45,9 @@ const int SEUIL_ALERTE = 80;
 // Largeur de la colonne de progression, MESUREE le 05/12 : l'etiquette la plus longue du produit
 // (« 113 % — dépassé », 123 px a la police de l'application), plus une barre qui reste lisible
 // (60 px), plus l'espacement et les marges de cellule = 200 px.
-const int LARGEUR_PROGRESSION = 200;
+// S8b : 260 px et non plus 200. Place disponible oblige, la barre de progression gagne 60 px
+// et le libelle « 121 % — dépassé » ne touche plus le bord de la cellule.
+const int LARGEUR_PROGRESSION = 260;
 
 QString format_date(const QDate &date)
 {
@@ -86,9 +88,15 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     //     defile horizontalement (le defilement se voit, l'ecrasement se devine) ;
     //   - les nombres gardent leur largeur (sinon « 1 234 567 FCFA » se coupe) ;
     //   - la progression a une largeur fixe, mesuree sur son contenu reel (barre + pourcentage).
+    // S8b : depuis que la barre de navigation est en bas, le tableau mesure 1 034 px et non
+    // plus 802. Les cinq colonnes de contenu en occupaient 607 et la progression 200 : il
+    // restait un trou gris de 227 px a droite, visible sur la capture du 07/12. Les deux
+    // colonnes de TEXTE prennent donc l'espace libre (Stretch) ; les nombres gardent leur
+    // largeur de contenu, sinon « 1 234 567 FCFA » se coupe. C'est le contraire de la
+    // tentative du 05/12, qui avait echoue en 802 px de viewport — a 1 034 px, elle tient.
     QHeaderView *entetes = m_ui->tableau_budgets->horizontalHeader();
-    entetes->setSectionResizeMode(COL_NOM, QHeaderView::ResizeToContents);
-    entetes->setSectionResizeMode(COL_CATEGORIES, QHeaderView::ResizeToContents);
+    entetes->setSectionResizeMode(COL_NOM, QHeaderView::Stretch);
+    entetes->setSectionResizeMode(COL_CATEGORIES, QHeaderView::Stretch);
     entetes->setSectionResizeMode(COL_DEPENSE, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_PLAFOND, QHeaderView::ResizeToContents);
     entetes->setSectionResizeMode(COL_RESTE, QHeaderView::ResizeToContents);
