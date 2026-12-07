@@ -8,6 +8,7 @@
 #include <QAction>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDate>
 #include <QDir>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -24,6 +25,7 @@
 #include "core/services/service_donnees.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
+#include "core/modele/progression_budget.h"
 #include "ui/composants.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
 #include "ui/dialogues/sauvegarde_base.h"
@@ -161,6 +163,11 @@ void FenetrePrincipale::construire_barre_navigation()
 
     m_barre_navigation = new BarreNavigation(this);
     for (const Destination &destination : destinations) {
+        // Un trait separe les quatre pages de travail des reglages : c'est la lecture de la
+        // reference React Bits, ou la corbeille est separee des applications.
+        if (destination.page == PagesFenetre::Reglages) {
+            m_barre_navigation->ajouter_separateur();
+        }
         m_barre_navigation->ajouter_destination(tr(destination.texte), destination.page,
                                                 destination.icone);
     }
@@ -205,6 +212,28 @@ void FenetrePrincipale::construire_barre_navigation()
     // La barre annonce, la fenetre decide : le composant ne connait aucune page.
     connect(m_barre_navigation, &BarreNavigation::destination_demandee, this,
             &FenetrePrincipale::afficher_page);
+
+    // Les pastilles ne sont pas un ornement : elles disent « ton budget deborde ». Elles se
+    // recalculent donc a chaque geste qui peut changer une depense — un budget cree ou
+    // modifie, une operation ajoutee ou supprimee, un compte supprime (il emporte ses
+    // operations), une remise a zero. Aucune minuterie, aucun sondage : des signaux.
+    if (m_contexte.budgets != nullptr) {
+        connect(m_contexte.budgets, &ServiceBudget::budgets_modifies, this,
+                &FenetrePrincipale::rafraichir_pastilles);
+    }
+    if (m_contexte.transactions != nullptr) {
+        connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees, this,
+                &FenetrePrincipale::rafraichir_pastilles);
+    }
+    if (m_contexte.comptes != nullptr) {
+        connect(m_contexte.comptes, &ServiceCompte::comptes_modifies, this,
+                &FenetrePrincipale::rafraichir_pastilles);
+    }
+    if (m_contexte.donnees != nullptr) {
+        connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees, this,
+                &FenetrePrincipale::rafraichir_pastilles);
+    }
+    rafraichir_pastilles();
 }
 
 QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre,
@@ -300,6 +329,39 @@ void FenetrePrincipale::construire_interface()
 
     m_etiquette_etat = new QLabel;
     statusBar()->addPermanentWidget(m_etiquette_etat);
+}
+
+void FenetrePrincipale::rafraichir_pastilles()
+{
+    if (m_barre_navigation == nullptr || m_contexte.budgets == nullptr) {
+        return;
+    }
+    // Le seuil d'approche est une decision de produit, pas un hasard : a 80 % du plafond, il
+    // reste un cinquieme du budget, c'est le moment ou l'on peut encore corriger le mois.
+    // (Le depassement, lui, est deja calcule par le modele : ProgressionBudget::est_depasse.)
+    const int seuil_approche = 80;
+
+    int depasses = 0;
+    int approches = 0;
+    for (const ProgressionBudget &progression : m_contexte.budgets->progressions(QDate::currentDate())) {
+        if (progression.est_depasse()) {
+            ++depasses;
+        } else if (progression.pourcentage() >= seuil_approche) {
+            ++approches;
+        }
+    }
+
+    if (depasses > 0) {
+        // Ce qui est depasse passe AVANT ce qui approche : le chiffre dit combien, et il est
+        // rouge. C'est la pastille « 3 » de la reference.
+        m_barre_navigation->set_pastille(PagesFenetre::Budgets, QString::number(depasses));
+    } else if (approches > 0) {
+        // Rien n'est depasse, mais quelque chose approche : un point, sans chiffre. On attire
+        // l'oeil sans dramatiser.
+        m_barre_navigation->set_pastille(PagesFenetre::Budgets, QString(), true);
+    } else {
+        m_barre_navigation->set_pastille(PagesFenetre::Budgets, QString());
+    }
 }
 
 void FenetrePrincipale::afficher_page(int index)

@@ -91,12 +91,19 @@ public:
     void set_distance(int px);             // distance
     void set_hauteur_panneau(int px);      // panelHeight
     void set_ecart(int px);                // gap
+    // Marge interieure du panneau, a gauche et a droite des tuiles. Le trait de separation
+    // n'occupe qu'une fente de 2 px : c'est un trait, pas une tuile.
+    void set_marge_interne(double px);
     void set_arrondi(double de_0_a_1);     // roundness
     void set_ressort(const Dock::Ressort &ressort);
     void set_rebond(bool actif);           // bounce
     void set_etiquettes(bool actives);     // showLabels
     void set_indicateurs(bool actifs);     // showIndicators
     void set_pastilles(bool actives);      // showBadges
+    // Hauteur laissee entre le bas du panneau et le bas de la fenetre. Le dock ne doit pas
+    // etre colle au bord : mesure du 07/12, il l'etait, et cela donnait l'impression d'une
+    // barre d'etat plutot que d'un menu.
+    void set_marge_bas(int px);
     void set_couleur_accent(const QColor &couleur);
     void set_couleur_pastille(const QColor &couleur);
 
@@ -108,6 +115,9 @@ public:
     // Q_INVOKABLE : le banc de mesure (docs/design) est compile aussi contre develop, ou ce
     // composant n'existe pas ; il l'interroge donc par son nom, sans dependre du type.
     Q_INVOKABLE double taille_element(int index) const;
+    // Le contenu de la pastille d'un element ("" s'il n'y en a pas). Sert a la mesure et a la
+    // recette : prouver qu'un nombre est pose, et lequel.
+    Q_INVOKABLE QString pastille(int index) const;
 
 signals:
     void element_active(int index);          // clic sur un element (la page n'est pas changee ici)
@@ -155,9 +165,15 @@ private:
     void demarrer_animation();
     void cibles(double *cible, double *centre_repos) const;
     void placer_etiquette(int index);
+    void montrer_etiquette_bref(int index, int duree_ms);
     void ouvrir_menu(int index, const QPoint &position_globale);
     QRectF rect_panneau() const;
     QRectF rect_element(int index, double taille, double montee) const;
+    // La largeur d'une case : la taille de repos, sauf pour un trait de separation, qui
+    // n'a pas de tuile et ne doit donc pas voler un emplacement de tuile.
+    double largeur_element(int index) const;
+    double largeur_contenu() const;     // cases + ecarts + marges interieures
+    double x_element(int index) const;  // bord gauche d'une case, avant centrage
 
     QVector<Dock::Element> m_elements;
     QVector<QToolButton *> m_zones;
@@ -172,7 +188,9 @@ private:
     int m_grossissement;
     int m_distance;
     int m_hauteur_panneau;
+    int m_marge_bas;
     int m_ecart;
+    double m_marge_interne;
     double m_arrondi;
     bool m_rebond;
     bool m_etiquettes;
@@ -184,6 +202,8 @@ private:
     std::vector<Mouvement> m_mouvements;
     int m_actif;
     int m_survole;
+    int m_etiquette_epinglee;   // etiquette affichee apres un clic, meme sans survol
+    QTimer *m_minuteur_etiquette;
     bool m_pointeur_dedans;
     bool m_focus_clavier;   // le focus vient-il du clavier (et non du demarrage) ?
     double m_pointeur_x;

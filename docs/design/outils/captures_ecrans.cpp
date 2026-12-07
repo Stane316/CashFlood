@@ -116,6 +116,18 @@ void remplir(ServiceCompte *comptes, ServiceCategorie *categories,
     budgets->creer(QStringLiteral("Vie courante"), 100000, { id_categories.at(0) });
     budgets->creer(QStringLiteral("Déplacements"), 40000,
                    { id_categories.at(id_categories.size() > 2 ? 2 : 0) });
+
+    // Une depense datee d'aujourd'hui qui fait deborder « Deplacements ». Sans elle, la
+    // pastille de la barre n'a rien a dire et sa capture ne prouve rien : mesure du 07/12,
+    // le banc annoncait « Pastilles : aucune » alors que le mecanisme etait branche.
+    Transaction depassement;
+    depassement.compte_id = id_compte;
+    depassement.categorie_id = id_categories.at(id_categories.size() > 2 ? 2 : 0);
+    depassement.type = TypeTransaction::depense;
+    depassement.montant = 45000;
+    depassement.date_operation = QDate::currentDate();
+    depassement.description = QStringLiteral("Réparation imprévue");
+    transactions->ajouter(depassement);
 }
 
 // Une attente en temps REEL : processEvents() seul rend la main des que la file est vide, donc
@@ -241,6 +253,13 @@ int main(int argc, char *argv[])
     {
         for (QToolButton *b : barre->findChildren<QToolButton *>())
         {
+            // Le trait de separation porte lui aussi une zone (non cochable, sans libelle).
+            // Il n'est pas une destination : mesure du 07/12, la barre en annoncait six
+            // pour cinq pages, et le clic sur la sixieme tombait dans le vide.
+            if (b->text().isEmpty())
+            {
+                continue;
+            }
             destinations.append(b);
         }
     }
@@ -322,6 +341,27 @@ int main(int argc, char *argv[])
     }
 
     // --- Le grossissement : on pose le pointeur sur une destination et on lit les tailles.
+    // Les pastilles : on demande au dock ce qu'il porte vraiment, element par element. Une
+    // pastille posee a la main par le banc ne prouverait rien ; celle-ci vient des budgets.
+    if (dock != nullptr)
+    {
+        QStringList lues;
+        for (int i = 0; i < destinations.size(); ++i)
+        {
+            QString texte;
+            const bool ok = QMetaObject::invokeMethod(dock, "pastille", Qt::DirectConnection,
+                                                      Q_RETURN_ARG(QString, texte),
+                                                      Q_ARG(int, i));
+            if (ok && !texte.isEmpty())
+            {
+                lues << QStringLiteral("%1 = « %2 »").arg(destinations.at(i)->text(), texte);
+            }
+        }
+        out() << "Pastilles      : "
+              << (lues.isEmpty() ? QStringLiteral("aucune") : lues.join(QStringLiteral(", ")))
+              << "\n\n";
+    }
+
     if (dock != nullptr && destinations.size() >= 3) {
         QWidget *zone = destinations.at(2);
         QMouseEvent survol(QEvent::MouseMove, QPointF(zone->width() / 2.0, zone->height() / 2.0),
@@ -355,6 +395,25 @@ int main(int argc, char *argv[])
             out() << "    etiquette : ABSENTE (« " << (lue ? "non visible" : "pas de methode")
                   << " »)\n";
         }
+    }
+
+    // L'etiquette apres un CLIC : la demande du 07/12 est qu'un clic montre le nom de la
+    // destination aussi, pas seulement le survol (« on ne peut pas se fier juste a l'icone »).
+    // Elle s'epingle 1,6 s puis s'efface : ici on verifie les deux moments, pointeur absent.
+    if (dock != nullptr && !destinations.isEmpty())
+    {
+        QMetaObject::invokeMethod(dock, "survoler", Qt::DirectConnection, Q_ARG(int, -1));
+        attendre_ms(300);
+        destinations.at(destinations.size() - 1)->click();
+        QWidget *etiquette = nullptr;
+        QMetaObject::invokeMethod(dock, "etiquette", Qt::DirectConnection,
+                                  Q_RETURN_ARG(QWidget *, etiquette));
+        const bool juste_apres = (etiquette != nullptr && etiquette->isVisible());
+        attendre_ms(2200);
+        const bool apres_delai = (etiquette != nullptr && etiquette->isVisible());
+        out() << "\nEtiquette apres un clic : visible tout de suite = "
+              << (juste_apres ? "oui" : "NON") << " ; apres 2,2 s = "
+              << (apres_delai ? "encore visible" : "effacee (attendu)") << "\n";
     }
 
     out() << "\nPages ouvertes par la navigation : " << (destinations.size() - echecs_navigation)
