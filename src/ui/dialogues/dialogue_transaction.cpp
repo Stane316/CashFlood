@@ -56,22 +56,23 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
     remplir_listes();
 
     if (creation) {
-        m_ui->champ_date->setDate(QDate::currentDate());
+        m_ui->selecteur_date_operation->setDate(QDate::currentDate());
     } else {
-        m_ui->bouton_revenu->setChecked(m_existant.type == TypeTransaction::revenu);
-        m_ui->bouton_depense->setChecked(m_existant.type == TypeTransaction::depense);
+        m_ui->case_revenu->setChecked(m_existant.type == TypeTransaction::revenu);
+        m_ui->case_depense->setChecked(m_existant.type == TypeTransaction::depense);
         // Le montant est relu avec la meme fonction que partout (RT-02).
         m_ui->champ_montant->setText(formater_montant(m_existant.montant));
         if (m_existant.date_operation.isValid()) {
-            m_ui->champ_date->setDate(m_existant.date_operation);
+            m_ui->selecteur_date_operation->setDate(m_existant.date_operation);
         }
-        const int rang_compte = m_ui->liste_compte->findData(m_existant.compte_id);
+        const int rang_compte = m_ui->liste_deroulante_compte->findData(m_existant.compte_id);
         if (rang_compte >= 0) {
-            m_ui->liste_compte->setCurrentIndex(rang_compte);
+            m_ui->liste_deroulante_compte->setCurrentIndex(rang_compte);
         }
-        const int rang_categorie = m_ui->liste_categorie->findData(m_existant.categorie_id);
+        const int rang_categorie =
+            m_ui->liste_deroulante_categorie->findData(m_existant.categorie_id);
         if (rang_categorie >= 0) {
-            m_ui->liste_categorie->setCurrentIndex(rang_categorie);
+            m_ui->liste_deroulante_categorie->setCurrentIndex(rang_categorie);
         }
         m_ui->champ_description->setText(m_existant.description);
     }
@@ -113,9 +114,9 @@ void DialogueTransaction::preparer_messages_erreur()
 
     const Paquet paquets[] = {
         { m_ui->champ_montant, &m_erreur_montant, 1 },
-        { m_ui->champ_date, &m_erreur_date, 2 },
-        { m_ui->liste_compte, &m_erreur_compte, 3 },
-        { m_ui->liste_categorie, &m_erreur_categorie, 4 },
+        { m_ui->selecteur_date_operation, &m_erreur_date, 2 },
+        { m_ui->liste_deroulante_compte, &m_erreur_compte, 3 },
+        { m_ui->liste_deroulante_categorie, &m_erreur_categorie, 4 },
         { m_ui->champ_description, &m_erreur_description, 5 },
     };
 
@@ -144,27 +145,28 @@ void DialogueTransaction::remplir_listes()
     if (m_comptes != nullptr) {
         const QList<Compte> comptes = m_comptes->lister();
         for (const Compte &compte : comptes) {
-            m_ui->liste_compte->addItem(compte.nom, compte.id);
+            m_ui->liste_deroulante_compte->addItem(compte.nom, compte.id);
         }
     }
 
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
         for (const Categorie &categorie : categories) {
-            m_ui->liste_categorie->addItem(categorie.nom, categorie.id);
+            m_ui->liste_deroulante_categorie->addItem(categorie.nom, categorie.id);
         }
 
         // « Divers » par defaut (maquette 2) : c'est la categorie de repli du produit.
         const Categorie divers = m_categories->divers();
-        const int rang = m_ui->liste_categorie->findData(divers.id);
+        const int rang = m_ui->liste_deroulante_categorie->findData(divers.id);
         if (rang >= 0) {
-            m_ui->liste_categorie->setCurrentIndex(rang);
+            m_ui->liste_deroulante_categorie->setCurrentIndex(rang);
         }
     }
 
     // Sans compte, il n'y a rien a saisir : le bouton ne peut pas valider. La page
     // previent avant d'ouvrir (recette R1 de la fiche M4) ; ceci est le dernier filet.
-    const bool possible = m_ui->liste_compte->count() > 0 && m_ui->liste_categorie->count() > 0;
+    const bool possible =
+        m_ui->liste_deroulante_compte->count() > 0 && m_ui->liste_deroulante_categorie->count() > 0;
     m_ui->bouton_valider->setEnabled(possible);
     if (!possible) {
         m_ui->bouton_valider->setToolTip(tr("Créez d'abord un compte et vérifiez les catégories."));
@@ -237,12 +239,12 @@ void DialogueTransaction::accept()
     //    le sens (decision D-05, RM-T1).
     Transaction transaction;
     transaction.id = m_existant.id;
-    transaction.type = m_ui->bouton_revenu->isChecked() ? TypeTransaction::revenu
+    transaction.type = m_ui->case_revenu->isChecked() ? TypeTransaction::revenu
                                                         : TypeTransaction::depense;
     transaction.montant = montant;
-    transaction.date_operation = m_ui->champ_date->date();
-    transaction.compte_id = m_ui->liste_compte->currentData().toInt();
-    transaction.categorie_id = m_ui->liste_categorie->currentData().toInt();
+    transaction.date_operation = m_ui->selecteur_date_operation->date();
+    transaction.compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
+    transaction.categorie_id = m_ui->liste_deroulante_categorie->currentData().toInt();
     transaction.description = m_ui->champ_description->text();
 
     // 3. Le service decide. L'interface ne reecrit aucune regle : elle affiche.

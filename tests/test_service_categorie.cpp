@@ -340,7 +340,7 @@ private slots:
         requete.finish();
         QCOMPARE(m_service->divers().id, 0);  // elle a bien disparu
 
-        QSignalSpy espion(m_service, SIGNAL(categories_modifiees()));
+        QSignalSpy espion(m_service, &ServiceCategorie::categories_modifiees);
         const Resultat resultat = m_service->supprimer(abonnements);
 
         QVERIFY(!resultat.est_succes());

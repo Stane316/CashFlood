@@ -38,7 +38,7 @@
    <item>
     <layout class="QFormLayout" name="disposition_champs">
      <item row="0" column="0">
-      <widget class="QLabel" name="label_nom">
+      <widget class="QLabel" name="etiquette_nom">
        <property name="text">
         <string>Nom :</string>
        </property>
@@ -58,7 +58,7 @@
       </widget>
      </item>
      <item row="1" column="0">
-      <widget class="QLabel" name="label_plafond">
+      <widget class="QLabel" name="etiquette_plafond">
        <property name="text">
         <string>Plafond (FCFA) :</string>
        </property>
@@ -77,7 +77,7 @@
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="label_categories">
+    <widget class="QLabel" name="etiquette_categories">
      <property name="text">
       <string>Catégories suivies par ce budget (au moins une) :</string>
      </property>
@@ -87,7 +87,7 @@
     <widget class="QListWidget" name="liste_categories"/>
    </item>
    <item>
-    <widget class="QLabel" name="label_erreur">
+    <widget class="QLabel" name="etiquette_erreur">
      <property name="minimumSize">
       <size>
        <width>0</width>

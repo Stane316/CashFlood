@@ -40,15 +40,15 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     Composants::habiller_bouton(m_ui->bouton_reinitialiser, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_ce_mois, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_mois_dernier, Composants::Variante::Secondaire);
-    Theme::appliquer_variante(m_ui->label_erreur, QStringLiteral("etiquetteErreur"));
-    Theme::appliquer_variante(m_ui->label_resume, QStringLiteral("etiquetteSecondaire"));
+    Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
+    Theme::appliquer_variante(m_ui->etiquette_resume, QStringLiteral("etiquetteSecondaire"));
     afficher_erreur(QString());
 
     remplir_listes();
     activer_dates();
 
-    m_ui->champ_date_min->setDate(QDate::currentDate());
-    m_ui->champ_date_max->setDate(QDate::currentDate());
+    m_ui->selecteur_date_min->setDate(QDate::currentDate());
+    m_ui->selecteur_date_max->setDate(QDate::currentDate());
 
     // Le texte passe par la minuterie : chaque lettre la relance, seule la derniere compte.
     m_minuterie_texte.setSingleShot(true);
@@ -57,15 +57,15 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     connect(m_ui->champ_texte, &QLineEdit::textChanged, this, &BarreFiltres::sur_texte_modifie);
 
     // Tout le reste s'applique tout de suite : une liste deroulante n'a pas de frappe.
-    connect(m_ui->combo_compte, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    connect(m_ui->liste_deroulante_compte, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->combo_categorie, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    connect(m_ui->liste_deroulante_categorie, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->combo_type, QOverload<int>::of(&QComboBox::currentIndexChanged),
+    connect(m_ui->liste_deroulante_type, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->champ_date_min, &QDateEdit::dateChanged, this,
+    connect(m_ui->selecteur_date_min, &QDateEdit::dateChanged, this,
             &BarreFiltres::sur_critere_modifie);
-    connect(m_ui->champ_date_max, &QDateEdit::dateChanged, this,
+    connect(m_ui->selecteur_date_max, &QDateEdit::dateChanged, this,
             &BarreFiltres::sur_critere_modifie);
     connect(m_ui->case_date_min, &QCheckBox::toggled, this, &BarreFiltres::sur_critere_modifie);
     connect(m_ui->case_date_max, &QCheckBox::toggled, this, &BarreFiltres::sur_critere_modifie);
@@ -93,31 +93,31 @@ void BarreFiltres::remplir_listes()
 {
     // La premiere entree est la valeur neutre : elle doit exister pour que l'utilisateur
     // puisse revenir a « tous les comptes ». On lit currentData(), jamais le texte.
-    m_ui->combo_compte->addItem(tr("Tous les comptes"), 0);
+    m_ui->liste_deroulante_compte->addItem(tr("Tous les comptes"), 0);
     if (m_comptes != nullptr) {
         const QList<Compte> comptes = m_comptes->lister();
         for (const Compte &compte : comptes) {
-            m_ui->combo_compte->addItem(compte.nom, compte.id);
+            m_ui->liste_deroulante_compte->addItem(compte.nom, compte.id);
         }
     }
 
-    m_ui->combo_categorie->addItem(tr("Toutes les catégories"), 0);
+    m_ui->liste_deroulante_categorie->addItem(tr("Toutes les catégories"), 0);
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
         for (const Categorie &categorie : categories) {
-            m_ui->combo_categorie->addItem(categorie.nom, categorie.id);
+            m_ui->liste_deroulante_categorie->addItem(categorie.nom, categorie.id);
         }
     }
 
-    m_ui->combo_type->addItem(tr("Tous les types"), int(TypeFiltre::tous));
-    m_ui->combo_type->addItem(tr("Revenus"), int(TypeFiltre::revenu));
-    m_ui->combo_type->addItem(tr("Dépenses"), int(TypeFiltre::depense));
+    m_ui->liste_deroulante_type->addItem(tr("Tous les types"), int(TypeFiltre::tous));
+    m_ui->liste_deroulante_type->addItem(tr("Revenus"), int(TypeFiltre::revenu));
+    m_ui->liste_deroulante_type->addItem(tr("Dépenses"), int(TypeFiltre::depense));
 }
 
 void BarreFiltres::activer_dates()
 {
-    m_ui->champ_date_min->setEnabled(m_ui->case_date_min->isChecked());
-    m_ui->champ_date_max->setEnabled(m_ui->case_date_max->isChecked());
+    m_ui->selecteur_date_min->setEnabled(m_ui->case_date_min->isChecked());
+    m_ui->selecteur_date_max->setEnabled(m_ui->case_date_max->isChecked());
 }
 
 LectureBorne BarreFiltres::lire_borne(const QString &texte, qint64 *valeur) const
@@ -145,16 +145,16 @@ bool BarreFiltres::lire_filtre(FiltreTransactions *filtre, QString *erreur) cons
     // normalise les espaces (mots_de_recherche), une seule fois, a un seul endroit.
     lu.texte = m_ui->champ_texte->text();
 
-    lu.compte_id = m_ui->combo_compte->currentData().toInt();
-    lu.categorie_id = m_ui->combo_categorie->currentData().toInt();
-    lu.type = TypeFiltre(m_ui->combo_type->currentData().toInt());
+    lu.compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
+    lu.categorie_id = m_ui->liste_deroulante_categorie->currentData().toInt();
+    lu.type = TypeFiltre(m_ui->liste_deroulante_type->currentData().toInt());
 
     // Une date sans sa case cochee n'est pas un critere : c'est tout l'interet des cases.
     if (m_ui->case_date_min->isChecked()) {
-        lu.date_min = m_ui->champ_date_min->date();
+        lu.date_min = m_ui->selecteur_date_min->date();
     }
     if (m_ui->case_date_max->isChecked()) {
-        lu.date_max = m_ui->champ_date_max->date();
+        lu.date_max = m_ui->selecteur_date_max->date();
     }
 
     qint64 minimum = 0;
@@ -201,26 +201,27 @@ QString BarreFiltres::texte() const
 
 void BarreFiltres::afficher_erreur(const QString &message)
 {
-    m_ui->label_erreur->setText(message);
-    m_ui->label_erreur->setVisible(!message.isEmpty());
+    m_ui->etiquette_erreur->setText(message);
+    m_ui->etiquette_erreur->setVisible(!message.isEmpty());
 }
 
 void BarreFiltres::afficher_resume(int visibles, int total)
 {
     // Deux nombres, parce que « 3 opérations » ne dit pas si c'est tout ou si un filtre
     // en cache 12. C'est la question que se pose l'utilisateur, pas celle du developpeur.
-    m_ui->label_resume->setText(tr("%1 opération(s) affichée(s) sur %2").arg(visibles).arg(total));
+    m_ui->etiquette_resume->setText(
+        tr("%1 opération(s) affichée(s) sur %2").arg(visibles).arg(total));
 }
 
 void BarreFiltres::reinitialiser()
 {
     // Un seul rechargement a la fin : on bloque les signaux pour ne pas en annoncer dix.
     const QSignalBlocker bloque_texte(m_ui->champ_texte);
-    const QSignalBlocker bloque_compte(m_ui->combo_compte);
-    const QSignalBlocker bloque_categorie(m_ui->combo_categorie);
-    const QSignalBlocker bloque_type(m_ui->combo_type);
-    const QSignalBlocker bloque_min(m_ui->champ_date_min);
-    const QSignalBlocker bloque_max(m_ui->champ_date_max);
+    const QSignalBlocker bloque_compte(m_ui->liste_deroulante_compte);
+    const QSignalBlocker bloque_categorie(m_ui->liste_deroulante_categorie);
+    const QSignalBlocker bloque_type(m_ui->liste_deroulante_type);
+    const QSignalBlocker bloque_min(m_ui->selecteur_date_min);
+    const QSignalBlocker bloque_max(m_ui->selecteur_date_max);
     const QSignalBlocker bloque_case_min(m_ui->case_date_min);
     const QSignalBlocker bloque_case_max(m_ui->case_date_max);
     const QSignalBlocker bloque_montant_min(m_ui->champ_montant_min);
@@ -228,13 +229,13 @@ void BarreFiltres::reinitialiser()
 
     m_minuterie_texte.stop();
     m_ui->champ_texte->clear();
-    m_ui->combo_compte->setCurrentIndex(0);
-    m_ui->combo_categorie->setCurrentIndex(0);
-    m_ui->combo_type->setCurrentIndex(0);
+    m_ui->liste_deroulante_compte->setCurrentIndex(0);
+    m_ui->liste_deroulante_categorie->setCurrentIndex(0);
+    m_ui->liste_deroulante_type->setCurrentIndex(0);
     m_ui->case_date_min->setChecked(false);
     m_ui->case_date_max->setChecked(false);
-    m_ui->champ_date_min->setDate(QDate::currentDate());
-    m_ui->champ_date_max->setDate(QDate::currentDate());
+    m_ui->selecteur_date_min->setDate(QDate::currentDate());
+    m_ui->selecteur_date_max->setDate(QDate::currentDate());
     m_ui->champ_montant_min->clear();
     m_ui->champ_montant_max->clear();
     m_erreur_de_saisie = false;
@@ -291,12 +292,12 @@ void BarreFiltres::sur_ce_mois()
     {
         const QSignalBlocker bloque(m_ui->case_date_min);
         m_ui->case_date_min->setChecked(true);
-        m_ui->champ_date_min->setDate(QDate(aujourd_hui.year(), aujourd_hui.month(), 1));
+        m_ui->selecteur_date_min->setDate(QDate(aujourd_hui.year(), aujourd_hui.month(), 1));
     }
     {
         const QSignalBlocker bloque(m_ui->case_date_max);
         m_ui->case_date_max->setChecked(true);
-        m_ui->champ_date_max->setDate(QDate(aujourd_hui.year(), aujourd_hui.month(),
+        m_ui->selecteur_date_max->setDate(QDate(aujourd_hui.year(), aujourd_hui.month(),
                                             aujourd_hui.daysInMonth()));
     }
     activer_dates();
@@ -310,12 +311,12 @@ void BarreFiltres::sur_mois_dernier()
     {
         const QSignalBlocker bloque(m_ui->case_date_min);
         m_ui->case_date_min->setChecked(true);
-        m_ui->champ_date_min->setDate(premier);
+        m_ui->selecteur_date_min->setDate(premier);
     }
     {
         const QSignalBlocker bloque(m_ui->case_date_max);
         m_ui->case_date_max->setChecked(true);
-        m_ui->champ_date_max->setDate(
+        m_ui->selecteur_date_max->setDate(
             QDate(premier.year(), premier.month(), premier.daysInMonth()));
     }
     activer_dates();

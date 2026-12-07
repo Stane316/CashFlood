@@ -36,7 +36,7 @@ DialogueReinitialisation::DialogueReinitialisation(ServiceDonnees *service, QWid
     // Le resume est calcule UNE fois, a l'ouverture : l'utilisateur confirme ce qu'il a vu.
     // S'il changeait pendant qu'il tape, il ne saurait plus ce qu'il confirme.
     const ServiceDonnees::Resume resume = m_service->resume();
-    m_ui->label_resume->setText(
+    m_ui->etiquette_resume->setText(
         tr("Vous allez effacer définitivement :<br>• %1<br>• %2<br>• %3<br>• %4"
            "<br><br>Les catégories par défaut seront recréées.<br>Vos réglages sont conservés.")
             .arg(avec_pluriel(resume.comptes, tr("compte"), tr("comptes")),
@@ -44,13 +44,13 @@ DialogueReinitialisation::DialogueReinitialisation(ServiceDonnees *service, QWid
                  avec_pluriel(resume.budgets, tr("budget"), tr("budgets")),
                  avec_pluriel(resume.categories, tr("catégorie"), tr("catégories"))));
 
-    m_ui->label_consigne->setText(tr("Pour confirmer, tapez %1 :").arg(mot_confirmation()));
+    m_ui->etiquette_consigne->setText(tr("Pour confirmer, tapez %1 :").arg(mot_confirmation()));
     m_ui->champ_confirmation->setPlaceholderText(mot_confirmation());
 
     // L'avertissement rouge et le bouton de secours sont des etats, pas des mises en page :
     // le texte est deja dans le .ui, seule son apparition depend de la case.
-    Theme::appliquer_variante(m_ui->label_avertissement, QStringLiteral("etiquetteErreur"));
-    Theme::appliquer_variante(m_ui->label_erreur, QStringLiteral("etiquetteErreur"));
+    Theme::appliquer_variante(m_ui->etiquette_avertissement, QStringLiteral("etiquetteErreur"));
+    Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
 
     // C2 : les quatre boutons passent par le composant commun, comme sur les autres ecrans.
     Composants::habiller_bouton(m_ui->bouton_parcourir, Composants::Variante::Secondaire);
@@ -96,7 +96,7 @@ void DialogueReinitialisation::definir_destination(const QString &chemin)
 {
     m_destination = chemin;
     m_ui->champ_destination->setText(chemin);
-    m_ui->label_erreur->clear();
+    m_ui->etiquette_erreur->clear();
     rafraichir_etat();
 }
 
@@ -124,7 +124,7 @@ void DialogueReinitialisation::rafraichir_etat()
 
     m_ui->champ_destination->setEnabled(avec_sauvegarde);
     m_ui->bouton_parcourir->setEnabled(avec_sauvegarde);
-    m_ui->label_avertissement->setVisible(!avec_sauvegarde);
+    m_ui->etiquette_avertissement->setVisible(!avec_sauvegarde);
     m_ui->bouton_effacer->setEnabled(peut_effacer());
 
     // Le bouton de secours n'a de sens que tant qu'une sauvegarde est demandee : decocher la case
@@ -147,14 +147,14 @@ void DialogueReinitialisation::accept()
                                               : m_service->reinitialiser_sans_sauvegarde();
 
     if (!resultat.est_succes()) {
-        m_ui->label_erreur->setText(resultat.message());
+        m_ui->etiquette_erreur->setText(resultat.message());
         // Echec de sauvegarde : rien n'est efface. On propose le choix explicite d'effacer quand
         // meme, et c'est ce second geste qui fait la double confirmation (RM-D2).
         m_ui->bouton_sans_sauvegarde->setVisible(avec_sauvegarde);
         return; // pas de QDialog::accept() : la fenetre reste ouverte
     }
 
-    m_ui->label_erreur->clear();
+    m_ui->etiquette_erreur->clear();
     QDialog::accept();
 }
 
@@ -166,10 +166,10 @@ void DialogueReinitialisation::effacer_sans_sauvegarde()
 
     const Resultat resultat = m_service->reinitialiser_sans_sauvegarde();
     if (!resultat.est_succes()) {
-        m_ui->label_erreur->setText(resultat.message());
+        m_ui->etiquette_erreur->setText(resultat.message());
         return;
     }
 
-    m_ui->label_erreur->clear();
+    m_ui->etiquette_erreur->clear();
     QDialog::accept();
 }

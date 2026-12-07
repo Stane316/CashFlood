@@ -9,7 +9,7 @@
    <item>
     <layout class="QHBoxLayout" name="ligne_texte">
      <item>
-      <widget class="QLabel" name="label_texte">
+      <widget class="QLabel" name="etiquette_texte">
        <property name="text">
         <string>Recherche :</string>
        </property>
@@ -34,15 +34,15 @@
    <item>
     <layout class="QHBoxLayout" name="ligne_listes">
      <item>
-      <widget class="QComboBox" name="combo_compte">
+      <widget class="QComboBox" name="liste_deroulante_compte">
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="combo_categorie">
+      <widget class="QComboBox" name="liste_deroulante_categorie">
       </widget>
      </item>
      <item>
-      <widget class="QComboBox" name="combo_type">
+      <widget class="QComboBox" name="liste_deroulante_type">
       </widget>
      </item>
     </layout>
@@ -57,7 +57,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QDateEdit" name="champ_date_min">
+      <widget class="QDateEdit" name="selecteur_date_min">
        <property name="enabled">
         <bool>false</bool>
        </property>
@@ -77,7 +77,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QDateEdit" name="champ_date_max">
+      <widget class="QDateEdit" name="selecteur_date_max">
        <property name="enabled">
         <bool>false</bool>
        </property>
@@ -121,7 +121,7 @@
    <item>
     <layout class="QHBoxLayout" name="ligne_montants">
      <item>
-      <widget class="QLabel" name="label_montants">
+      <widget class="QLabel" name="etiquette_montants">
        <property name="text">
         <string>Montant de</string>
        </property>
@@ -135,7 +135,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label_a">
+      <widget class="QLabel" name="etiquette_a">
        <property name="text">
         <string>à</string>
        </property>
@@ -149,7 +149,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label_fcfa">
+      <widget class="QLabel" name="etiquette_fcfa">
        <property name="text">
         <string>FCFA</string>
        </property>
@@ -173,7 +173,7 @@
    <item>
     <layout class="QHBoxLayout" name="ligne_messages">
      <item>
-      <widget class="QLabel" name="label_erreur">
+      <widget class="QLabel" name="etiquette_erreur">
        <property name="text">
         <string/>
        </property>
@@ -183,7 +183,7 @@
       </widget>
      </item>
      <item>
-      <widget class="QLabel" name="label_resume">
+      <widget class="QLabel" name="etiquette_resume">
        <property name="text">
         <string/>
        </property>
@@ -198,13 +198,13 @@
  </widget>
  <tabstops>
   <tabstop>champ_texte</tabstop>
-  <tabstop>combo_compte</tabstop>
-  <tabstop>combo_categorie</tabstop>
-  <tabstop>combo_type</tabstop>
+  <tabstop>liste_deroulante_compte</tabstop>
+  <tabstop>liste_deroulante_categorie</tabstop>
+  <tabstop>liste_deroulante_type</tabstop>
   <tabstop>case_date_min</tabstop>
-  <tabstop>champ_date_min</tabstop>
+  <tabstop>selecteur_date_min</tabstop>
   <tabstop>case_date_max</tabstop>
-  <tabstop>champ_date_max</tabstop>
+  <tabstop>selecteur_date_max</tabstop>
   <tabstop>bouton_ce_mois</tabstop>
   <tabstop>bouton_mois_dernier</tabstop>
   <tabstop>champ_montant_min</tabstop>

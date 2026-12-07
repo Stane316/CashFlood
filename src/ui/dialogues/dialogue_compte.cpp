@@ -73,6 +73,7 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
         // relit exactement ce qu'il a lu dans la liste.
         m_ui->champ_solde_initial->setText(formater_montant(m_existant.solde_initial));
     } else {
+        // qualite:ignore TR-01 un zero affiche n'est pas un texte a traduire.
         m_ui->champ_solde_initial->setText(QStringLiteral("0"));
     }
 

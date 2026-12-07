@@ -78,7 +78,7 @@ SOURCES += $$PWD/services/service_categorie.cpp
   # --- M4-S : service des transactions ----------------------------------------
   HEADERS += $$PWD/services/service_transaction.h
   SOURCES += $$PWD/services/service_transaction.cpp
-  
+
 # --- M5-R : service des reglages -------------------------------------------
 HEADERS += $$PWD/services/service_parametres.h
 SOURCES += $$PWD/services/service_parametres.cpp

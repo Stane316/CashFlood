@@ -32,7 +32,7 @@
       <number>8</number>
      </property>
      <item>
-      <widget class="QLabel" name="label_periode">
+      <widget class="QLabel" name="etiquette_periode">
        <property name="text">
         <string>Période en cours</string>
        </property>
@@ -116,7 +116,7 @@
     </widget>
    </item>
    <item>
-    <widget class="QLabel" name="label_vide">
+    <widget class="QLabel" name="etiquette_vide">
      <property name="text">
       <string>Aucun budget pour le moment. Cliquez sur « Nouveau budget » pour fixer un plafond de dépenses.</string>
      </property>

@@ -69,7 +69,7 @@
          <number>0</number>
         </property>
         <item>
-         <widget class="QRadioButton" name="bouton_depense">
+         <widget class="QRadioButton" name="case_depense">
           <property name="text">
            <string>Dépense</string>
           </property>
@@ -79,7 +79,7 @@
          </widget>
         </item>
         <item>
-         <widget class="QRadioButton" name="bouton_revenu">
+         <widget class="QRadioButton" name="case_revenu">
           <property name="text">
            <string>Revenu</string>
           </property>
@@ -124,12 +124,12 @@
         <string>Date</string>
        </property>
        <property name="buddy">
-        <cstring>champ_date</cstring>
+        <cstring>selecteur_date_operation</cstring>
        </property>
       </widget>
      </item>
      <item row="2" column="1">
-      <widget class="QDateEdit" name="champ_date">
+      <widget class="QDateEdit" name="selecteur_date_operation">
        <property name="calendarPopup">
         <bool>true</bool>
        </property>
@@ -144,12 +144,12 @@
         <string>Compte</string>
        </property>
        <property name="buddy">
-        <cstring>liste_compte</cstring>
+        <cstring>liste_deroulante_compte</cstring>
        </property>
       </widget>
      </item>
      <item row="3" column="1">
-      <widget class="QComboBox" name="liste_compte"/>
+      <widget class="QComboBox" name="liste_deroulante_compte"/>
      </item>
      <item row="4" column="0">
       <widget class="QLabel" name="etiquette_categorie">
@@ -157,12 +157,12 @@
         <string>Catégorie</string>
        </property>
        <property name="buddy">
-        <cstring>liste_categorie</cstring>
+        <cstring>liste_deroulante_categorie</cstring>
        </property>
       </widget>
      </item>
      <item row="4" column="1">
-      <widget class="QComboBox" name="liste_categorie"/>
+      <widget class="QComboBox" name="liste_deroulante_categorie"/>
      </item>
      <item row="5" column="0">
       <widget class="QLabel" name="etiquette_description">
@@ -258,12 +258,12 @@
   </layout>
  </widget>
  <tabstops>
-  <tabstop>bouton_depense</tabstop>
-  <tabstop>bouton_revenu</tabstop>
+  <tabstop>case_depense</tabstop>
+  <tabstop>case_revenu</tabstop>
   <tabstop>champ_montant</tabstop>
-  <tabstop>champ_date</tabstop>
-  <tabstop>liste_compte</tabstop>
-  <tabstop>liste_categorie</tabstop>
+  <tabstop>selecteur_date_operation</tabstop>
+  <tabstop>liste_deroulante_compte</tabstop>
+  <tabstop>liste_deroulante_categorie</tabstop>
   <tabstop>champ_description</tabstop>
   <tabstop>bouton_annuler</tabstop>
   <tabstop>bouton_valider</tabstop>

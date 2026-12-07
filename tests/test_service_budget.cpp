@@ -265,7 +265,7 @@ private slots:
     // ---- signal ----
     void le_signal_part_une_fois_par_succes_et_jamais_par_echec()
     {
-        QSignalSpy espion(m_service, SIGNAL(budgets_modifies()));
+        QSignalSpy espion(m_service, &ServiceBudget::budgets_modifies);
         QVERIFY(!m_service->creer(QString(), 1000, QList<int>() << 1).est_succes());
         QVERIFY(!m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 999).est_succes());
         QCOMPARE(espion.count(), 0);
@@ -410,7 +410,7 @@ private slots:
     void un_service_sans_depot_n_emet_aucun_signal()
     {
         ServiceBudget sans_depot(nullptr, nullptr, nullptr, nullptr);
-        QSignalSpy espion(&sans_depot, SIGNAL(budgets_modifies()));
+        QSignalSpy espion(&sans_depot, &ServiceBudget::budgets_modifies);
         sans_depot.creer(QStringLiteral("X"), 1000, QList<int>() << 1);
         sans_depot.supprimer(1);
         QCOMPARE(espion.count(), 0);
