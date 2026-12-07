@@ -37,13 +37,16 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
 {
     auto *disposition = new QVBoxLayout(this);
     disposition->setContentsMargins(0, 0, 0, 0);
-    disposition->setSpacing(Jetons::Espace::l);
+    // S8b : 12 px entre deux blocs, pas 16. C'est peu, mais multiplie par quatre blocs, c'est
+    // 12 px rendus au tableau — et c'est la difference entre trois lignes et quatre a 720 px.
+    disposition->setSpacing(Jetons::Espace::m);
 
     // --- Resume : quatre nombres, en blocs separes -------------------------
     auto *carte_resume = Composants::carte(this);
     auto *disposition_resume = new QHBoxLayout(carte_resume);
-    disposition_resume->setContentsMargins(Jetons::Espace::xl, Jetons::Espace::l,
-                                           Jetons::Espace::xl, Jetons::Espace::l);
+    // 73 px de haut pour quatre nombres : la carte passe a 12 / 8 de marge interieure.
+    disposition_resume->setContentsMargins(Jetons::Espace::l, Jetons::Espace::s,
+                                           Jetons::Espace::l, Jetons::Espace::s);
     disposition_resume->setSpacing(Jetons::Espace::xxl);
     disposition_resume->addWidget(creer_bloc_resume(tr("Opérations"), m_nombre));
     disposition_resume->addWidget(creer_bloc_resume(tr("Revenus"), m_revenus));
@@ -74,6 +77,13 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     barre_actions->addWidget(m_bouton_modifier);
     barre_actions->addWidget(m_bouton_supprimer);
     barre_actions->addStretch(1);
+    // Le compte des operations affichees vivait dans la barre de filtres, sur sa propre
+    // ligne : il tient ici, a droite des boutons, et rend 23 px au tableau. Il garde son nom
+    // d'objet, donc le pilote et la recette continuent de le lire au meme endroit.
+    m_resume = new QLabel(this);
+    m_resume->setObjectName(QStringLiteral("etiquette_resume"));
+    Theme::appliquer_variante(m_resume, QStringLiteral("etiquetteSecondaire"));
+    barre_actions->addWidget(m_resume);
     disposition->addLayout(barre_actions);
 
     // --- Le tableau : modele + proxy (fiche M4, 2.4) -----------------------
@@ -98,6 +108,15 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneMontant,
                                                     QHeaderView::Fixed);
     m_vue->setColumnWidth(ModeleTransactions::ColonneMontant, 160);
+    // Le tableau garde une hauteur mini de cinq lignes : meme quand la fenetre est courte, il
+    // ne se laisse pas ecraser a une seule ligne comme le 07/12 (mesure : 71 px de viewport).
+    // Trois lignes garanties, entete comprise : de quoi voir une liste, et surtout de quoi ne
+    // JAMAIS retomber a une seule ligne. Pas plus : une hauteur mini superieure a la place
+    // disponible ne donne pas un grand tableau, elle fait deborder la page (essaye a 5 lignes
+    // le 07/12 : 91 px de tableau passes sous le bord, et trois lignes visibles).
+    const int hauteur_ligne = m_vue->verticalHeader()->defaultSectionSize();
+    const int hauteur_entete = m_vue->horizontalHeader()->sizeHint().height();
+    m_vue->setMinimumHeight(hauteur_entete + 3 * hauteur_ligne + 4);
     disposition->addWidget(m_vue, 1);
 
     // --- Etats vides -------------------------------------------------------
@@ -140,6 +159,10 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     });
     connect(m_barre_filtres, &BarreFiltres::filtre_modifie, this,
             &PageTransactions::appliquer_filtres);
+
+    // Le resume que la barre ANNONCE, la page l'AFFICHE, a droite de ses boutons : une seule
+    // source de verite, un seul endroit ou le lire a l'ecran.
+    connect(m_barre_filtres, &BarreFiltres::resume_change, m_resume, &QLabel::setText);
 
     // Les TROIS signaux de la fiche M4 etape U6 : une operation change, un compte change
     // (son nom, ou son solde), une categorie change (son nom).

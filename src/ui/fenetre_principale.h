@@ -113,7 +113,7 @@ private:
     BarreNavigation *m_barre_navigation = nullptr;
     // La marque etait dans la barre laterale, qui disparait : elle remonte dans l'en-tete,
     // discretement, pour que la fenetre dise encore de quel logiciel il s'agit.
-    QLabel *m_marque = nullptr;
+
 };
 
 #endif // FENETRE_PRINCIPALE_H

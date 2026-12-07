@@ -96,6 +96,9 @@ private:
     QWidget *m_etat_filtre = nullptr;
 
     QLabel *m_nombre = nullptr;
+
+    // « 25 opération(s) affichée(s) sur 25 » : affiche a droite des boutons depuis S8b.
+    QLabel *m_resume = nullptr;
     QLabel *m_revenus = nullptr;
     QLabel *m_depenses = nullptr;
     QLabel *m_solde = nullptr;

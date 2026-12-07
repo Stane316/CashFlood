@@ -283,23 +283,27 @@ void FenetrePrincipale::construire_interface()
     auto *colonne = new QWidget;
     auto *colonne_disposition = new QVBoxLayout(colonne);
     // Grille de 4 px (jeton) : plus aucune marge inventee dans l'ecran.
-    colonne_disposition->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::xl,
-                                            Jetons::Espace::xxl, Jetons::Espace::xl);
-    colonne_disposition->setSpacing(Jetons::Espace::l);
+    // S8b : 24 px en haut et en bas suffisent ; 32 px en largeur, parce que le texte se lit
+    // mal colle au bord. La hauteur gagnee va aux pages, donc au tableau des operations.
+    colonne_disposition->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::m,
+                                            Jetons::Espace::xxl, Jetons::Espace::m);
+    colonne_disposition->setSpacing(Jetons::Espace::m);
 
-    // La marque vivait dans la barre laterale. Elle remonte ici, en petit, au-dessus du
-    // titre de la page : on sait toujours dans quel logiciel on est, sans payer 232 px.
-    m_marque = new QLabel(tr("Ca$hfl00d · gestion de budget"));
-    m_marque->setObjectName(QStringLiteral("marqueFenetre"));
-
+    // L'en-tete de page : le titre, le sous-titre, rien d'autre. S8b a retire la ligne de
+    // marque « Ca$hfl00d · gestion de budget » qui occupait 33 px en haut de CHAQUE page :
+    // elle repetait le titre de la fenetre et la barre d'etat, et le tableau des operations
+    // n'avait plus qu'une ligne visible a 720 px. Une information, un endroit.
     m_titre_page = new QLabel(tr("Mes comptes"));
     m_titre_page->setObjectName(QStringLiteral("titrePage"));
     m_sous_titre_page = new QLabel(tr("Suivez le solde de chacun de vos comptes."));
     m_sous_titre_page->setObjectName(QStringLiteral("sousTitrePage"));
 
-    colonne_disposition->addWidget(m_marque);
-    colonne_disposition->addWidget(m_titre_page);
-    colonne_disposition->addWidget(m_sous_titre_page);
+    auto *entete = new QVBoxLayout;
+    entete->setContentsMargins(0, 0, 0, 0);
+    entete->setSpacing(Jetons::Espace::xs);
+    entete->addWidget(m_titre_page);
+    entete->addWidget(m_sous_titre_page);
+    colonne_disposition->addLayout(entete);
 
     m_pages = new QStackedWidget;
 
