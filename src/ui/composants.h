@@ -40,7 +40,8 @@ enum class Variante
 //       On habille le bouton de la maquette au lieu de le remplacer : aucune
 //       ligne de .ui n'est perdue, et le nom d'objet reste celui que le code
 //       connait deja.
-void habiller_bouton(QPushButton *bouton, Variante variante, Icones::Nom icone = Icones::Nom::Aucune);
+void habiller_bouton(QPushButton *bouton, Variante variante,
+                     Icones::Nom icone = Icones::Nom::Aucune);
 
 // C1 : une carte (surface, bordure, rayon, marge interne standard).
 QFrame *carte(QWidget *parent = nullptr);
@@ -56,7 +57,8 @@ QPushButton *bouton_navigation(const QString &texte, Icones::Nom icone, QWidget 
 QTableWidget *tableau(const QStringList &entetes, QWidget *parent = nullptr);
 
 // Une cellule de texte, alignee verticalement au centre.
-QTableWidgetItem *cellule(const QString &texte, Qt::Alignment alignement = Qt::AlignLeft | Qt::AlignVCenter);
+QTableWidgetItem *cellule(const QString &texte,
+                          Qt::Alignment alignement = Qt::AlignLeft | Qt::AlignVCenter);
 
 // Une cellule de montant : alignee a droite, en vert si positif, en rouge si negatif.
 QTableWidgetItem *cellule_montant(const QString &texte, bool negatif);

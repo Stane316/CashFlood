@@ -138,8 +138,9 @@ void PageComptes::rafraichir()
         element->setSizeHint(QSize(0, hauteur_ligne));
         m_ui->liste_comptes->setItemWidget(element, ligne);
 
-        if (compte.id == id_selectionne)
+        if (compte.id == id_selectionne) {
             element->setSelected(true);
+        }
     }
 
     // Etat vide : on garde la liste a l'ecran (masquer la liste elargirait la colonne des
@@ -149,8 +150,9 @@ void PageComptes::rafraichir()
     // C6 : soit la liste, soit l'invitation — jamais les deux, jamais l'une dans l'autre.
     const bool vide = comptes.isEmpty();
     m_ui->liste_comptes->setVisible(!vide);
-    if (m_etat_vide != nullptr)
+    if (m_etat_vide != nullptr) {
         m_etat_vide->setVisible(vide);
+    }
 
     m_ui->etiquette_solde_total->setText(
         QStringLiteral("Solde total : %1").arg(formater_montant(total)));
@@ -161,13 +163,15 @@ void PageComptes::rafraichir()
 Compte PageComptes::compte_selectionne() const
 {
     const QList<QListWidgetItem *> selection = m_ui->liste_comptes->selectedItems();
-    if (selection.isEmpty())
+    if (selection.isEmpty()) {
         return Compte();
+    }
 
     const int id = selection.first()->data(Qt::UserRole).toInt();
     for (const Compte &compte : m_service->lister()) {
-        if (compte.id == id)
+        if (compte.id == id) {
             return compte;
+        }
     }
     return Compte();
 }
@@ -188,16 +192,19 @@ void PageComptes::ajouter()
     // cree dans le message de confirmation (C5).
     QSet<int> avant;
     const QList<Compte> comptes_avant = m_service->lister();
-    for (const Compte &compte : comptes_avant)
+    for (const Compte &compte : comptes_avant) {
         avant.insert(compte.id);
+    }
 
     DialogueCompte dialogue(m_service, Compte(), this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     rafraichir();
-    if (m_message == nullptr)
+    if (m_message == nullptr) {
         return;
+    }
 
     const QList<Compte> comptes_apres = m_service->lister();
     for (const Compte &compte : comptes_apres) {
@@ -212,53 +219,63 @@ void PageComptes::ajouter()
 void PageComptes::modifier()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id == 0)
+    if (compte.id == 0) {
         return;
+    }
 
     DialogueCompte dialogue(m_service, compte, this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     rafraichir();
-    if (m_message != nullptr)
+    if (m_message != nullptr) {
         m_message->afficher(tr("Compte « %1 » enregistré.").arg(compte.nom));
+    }
 }
 
 void PageComptes::supprimer()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id == 0)
+    if (compte.id == 0) {
         return;
+    }
 
     DialogueSuppressionCompte dialogue(m_service, compte, this);
-    if (dialogue.exec() != QDialog::Accepted)
+    if (dialogue.exec() != QDialog::Accepted) {
         return;
+    }
 
     rafraichir();
-    if (m_message != nullptr)
+    if (m_message != nullptr) {
         m_message->afficher(tr("Compte « %1 » supprimé.").arg(compte.nom));
+    }
 }
 
 void PageComptes::monter()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id == 0)
+    if (compte.id == 0) {
         return;
+    }
 
     m_service->deplacer(compte.id, haut);
-    if (m_message != nullptr)
+    if (m_message != nullptr) {
         m_message->afficher(tr("« %1 » est monté d'un rang.").arg(compte.nom));
+    }
 }
 
 void PageComptes::descendre()
 {
     const Compte compte = compte_selectionne();
-    if (compte.id == 0)
+    if (compte.id == 0) {
         return;
+    }
 
     m_service->deplacer(compte.id, bas);
-    if (m_message != nullptr)
+    if (m_message != nullptr) {
         m_message->afficher(tr("« %1 » est descendu d'un rang.").arg(compte.nom));
+    }
 }
 void PageComptes::action_principale()
 {

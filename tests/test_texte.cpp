@@ -16,44 +16,59 @@ class TestTexte : public QObject
 private slots:
     void les_accents_ne_comptent_pas()
     {
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Éducation"), QStringLiteral("education")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("éducation"), QStringLiteral("ÉDUCATION")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Santé"), QStringLiteral("sante")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Éducation"),
+                                                    QStringLiteral("education")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("éducation"),
+                                                    QStringLiteral("ÉDUCATION")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Santé"), QStringLiteral("sante")));
     }
 
     void la_casse_ne_compte_pas()
     {
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("WAVE"), QStringLiteral("wave")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("ÉPARGNE"), QStringLiteral("épargne")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("WAVE"), QStringLiteral("wave")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("ÉPARGNE"),
+                                                    QStringLiteral("épargne")));
     }
 
     void les_accents_differents_s_annulent_aussi()
     {
         // « é » et « è » sont deux accents differents, mais le meme mot pour la comparaison.
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("café"), QStringLiteral("cafè")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Noël"), QStringLiteral("noel")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("François"), QStringLiteral("FRANCOIS")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("café"), QStringLiteral("cafè")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Noël"), QStringLiteral("noel")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("François"),
+                                                    QStringLiteral("FRANCOIS")));
     }
 
     void la_cedille_est_un_accent_comme_un_autre()
     {
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("garçon"), QStringLiteral("garcon")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("garçon"),
+                                                    QStringLiteral("garcon")));
     }
 
     void les_ligatures_sont_developpees()
     {
         // Unicode ne decompose pas « œ » : sans traitement, « Cœur » et « Coeur » seraient
         // deux noms differents.
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Cœur"), QStringLiteral("Coeur")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Œuvre"), QStringLiteral("oeuvre")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Æther"), QStringLiteral("aether")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Straße"), QStringLiteral("strasse")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Cœur"), QStringLiteral("Coeur")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Œuvre"), QStringLiteral("oeuvre")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Æther"), QStringLiteral("aether")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Straße"),
+                                                    QStringLiteral("strasse")));
     }
 
     void des_mots_differents_restent_differents()
     {
-        QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("Wave"), QStringLiteral("Wavy")));
-        QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("Transport"), QStringLiteral("Travail")));
+        QVERIFY(
+            !Texte::egales_sans_casse_ni_accents(QStringLiteral("Wave"), QStringLiteral("Wavy")));
+        QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("Transport"),
+                                                     QStringLiteral("Travail")));
         QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("et"), QStringLiteral("est")));
     }
 
@@ -77,16 +92,20 @@ private slots:
 
     void les_alphabets_non_latins_suivent_la_meme_regle()
     {
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Стол"), QStringLiteral("стол")));
-        QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("Стол"), QStringLiteral("Стул")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Стол"), QStringLiteral("стол")));
+        QVERIFY(
+            !Texte::egales_sans_casse_ni_accents(QStringLiteral("Стол"), QStringLiteral("Стул")));
     }
 
     void un_nom_accentue_passe_par_le_depot_sans_etre_duplique()
     {
         // Le cas reel : « Éducation » est creee au premier lancement. « EDUCATION » doit
         // donc etre vu comme un doublon, meme sans accent.
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Éducation"), QStringLiteral("EDUCATION")));
-        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Santé"), QStringLiteral("SANTE")));
+        QVERIFY(Texte::egales_sans_casse_ni_accents(QStringLiteral("Éducation"),
+                                                    QStringLiteral("EDUCATION")));
+        QVERIFY(
+            Texte::egales_sans_casse_ni_accents(QStringLiteral("Santé"), QStringLiteral("SANTE")));
     }
 };
 

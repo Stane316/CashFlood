@@ -78,8 +78,9 @@ Resultat DialogueBudget::enregistrer(qint64 plafond, const QList<int> &categorie
 {
     // Resultat n'a pas de constructeur public : on retourne directement dans chaque branche
     // (piege classique, note dans la fiche M5 §5.1).
-    if (m_budget_id == 0)
+    if (m_budget_id == 0) {
         return m_service_budget->creer(m_ui->champ_nom->text(), plafond, categories_ids);
+    }
 
     Budget budget;
     budget.id = m_budget_id;
@@ -109,8 +110,9 @@ void DialogueBudget::accept()
     QList<int> categories_ids;
     for (int i = 0; i < m_ui->liste_categories->count(); ++i) {
         const QListWidgetItem *element = m_ui->liste_categories->item(i);
-        if (element->checkState() == Qt::Checked)
+        if (element->checkState() == Qt::Checked) {
             categories_ids.append(element->data(Qt::UserRole).toInt());
+        }
     }
 
     const Resultat resultat = enregistrer(plafond_lisible ? plafond : 0, categories_ids);

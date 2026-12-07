@@ -48,7 +48,8 @@ bool DepotParametre::definir(const QString &cle, const QString &valeur)
     // sans avoir a savoir si la cle existe deja. (La syntaxe "ON CONFLICT ... DO UPDATE"
     // demande une SQLite plus recente que celle de certains kits Qt : on l'evite.)
     QSqlQuery requete(m_gestionnaire->base());
-    requete.prepare(QStringLiteral("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES (?, ?)"));
+    requete.prepare(
+        QStringLiteral("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES (?, ?)"));
     requete.addBindValue(texte_non_nul(cle));
     requete.addBindValue(texte_non_nul(valeur));
     if (!requete.exec()) {

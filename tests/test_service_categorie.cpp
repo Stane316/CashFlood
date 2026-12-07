@@ -47,8 +47,9 @@ private:
         QSqlQuery requete(m_gestionnaire.base());
         requete.prepare(QStringLiteral("SELECT COUNT(*) FROM transactions WHERE categorie_id = ?"));
         requete.addBindValue(categorie_id);
-        if (!requete.exec() || !requete.next())
+        if (!requete.exec() || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toInt();
     }
 
@@ -57,8 +58,9 @@ private:
     {
         const QList<Categorie> toutes = m_service->lister();
         for (const Categorie &categorie : toutes) {
-            if (categorie.nom == nom)
+            if (categorie.nom == nom) {
                 return categorie;
+            }
         }
         return Categorie();
     }
@@ -71,7 +73,8 @@ private slots:
         // Les operations ont besoin d'un compte : sans cela, la contrainte de cle etrangere
         // refuserait la premiere insertion.
         QSqlQuery requete(m_gestionnaire.base());
-        QVERIFY(requete.exec(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Caisse', 1)")));
+        QVERIFY(
+            requete.exec(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Caisse', 1)")));
         m_compte = requete.lastInsertId().toInt();
         requete.finish();
 
@@ -375,8 +378,9 @@ private slots:
         const QList<Categorie> depart = m_service->lister();
         const int derniere = depart.at(7).id;   // huitieme et derniere des personnalisees
 
-        for (int geste = 0; geste < 7; ++geste)
+        for (int geste = 0; geste < 7; ++geste) {
             QVERIFY(m_service->deplacer(derniere, ServiceCategorie::Sens::monter).est_succes());
+        }
 
         const QList<Categorie> apres = m_service->lister();
         QCOMPARE(apres.at(0).id, derniere);
@@ -409,12 +413,14 @@ private slots:
         QSignalSpy espion(m_service, &ServiceCategorie::categories_modifiees);
 
         QVERIFY(m_service->deplacer(depart.at(0).id, ServiceCategorie::Sens::monter).est_succes());
-        QVERIFY(m_service->deplacer(depart.at(7).id, ServiceCategorie::Sens::descendre).est_succes());
+        QVERIFY(
+            m_service->deplacer(depart.at(7).id, ServiceCategorie::Sens::descendre).est_succes());
         QCOMPARE(espion.count(), 0);
 
         const QList<Categorie> apres = m_service->lister();
-        for (int i = 0; i < depart.size(); ++i)
+        for (int i = 0; i < depart.size(); ++i) {
             QCOMPARE(apres.at(i).id, depart.at(i).id);
+        }
     }
 
     void deplacer_persiste_dans_le_rang_de_la_categorie()
@@ -475,7 +481,8 @@ private slots:
         QVERIFY(creation.est_succes());
         QCOMPARE(espion.count(), 1);
 
-        QVERIFY(m_service->renommer(creation.id_cree(), QStringLiteral("Abonnements divers")).est_succes());
+        QVERIFY(m_service->renommer(creation.id_cree(), QStringLiteral("Abonnements divers"))
+                    .est_succes());
         QCOMPARE(espion.count(), 2);
 
         QVERIFY(m_service->supprimer(creation.id_cree()).est_succes());

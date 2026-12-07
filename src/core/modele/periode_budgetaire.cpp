@@ -9,19 +9,22 @@
 PeriodeBudgetaire PeriodeBudgetaire::contenant(const QDate &date, int jour_debut)
 {
     PeriodeBudgetaire periode;
-    if (!date.isValid())
+    if (!date.isValid()) {
         return periode;
+    }
 
     // Le service des parametres (M5) garantit 1..28 : on se protege quand meme : un jour hors
     // plage ramene a 1 (mois calendaire) plutot que de produire une date de debut inexistante
     // (le 31 fevrier). Le plafond de 28 evite justement les mois courts.
-    if (jour_debut < 1 || jour_debut > 28)
+    if (jour_debut < 1 || jour_debut > 28) {
         jour_debut = 1;
+    }
 
     // Si on est avant le jour J, la periode a commence le jour J du mois PRECEDENT.
     QDate debut(date.year(), date.month(), jour_debut);
-    if (date.day() < jour_debut)
+    if (date.day() < jour_debut) {
         debut = debut.addMonths(-1);
+    }
 
     periode.m_debut = debut;
     // Elle finit la veille du jour J du mois suivant (donc le 28 fevrier ou 29 en bissextile

@@ -104,8 +104,9 @@ void DialogueCompte::effacer_erreurs()
 
 void DialogueCompte::montrer_erreur(QLabel *etiquette, const QString &message)
 {
-    if (etiquette == nullptr)
+    if (etiquette == nullptr) {
         return;
+    }
 
     etiquette->setText(message);
     etiquette->setVisible(true);

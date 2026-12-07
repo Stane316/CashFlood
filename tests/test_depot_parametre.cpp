@@ -21,8 +21,9 @@ private:
     qint64 nombre_de_lignes()
     {
         QSqlQuery requete(m_gestionnaire.base());
-        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM parametres")) || !requete.next())
+        if (!requete.exec(QStringLiteral("SELECT COUNT(*) FROM parametres")) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
@@ -41,7 +42,8 @@ private slots:
     void cle_absente_donne_la_valeur_par_defaut()
     {
         DepotParametre depot(&m_gestionnaire);
-        QCOMPARE(depot.valeur(QStringLiteral("inconnue"), QStringLiteral("7")), QStringLiteral("7"));
+        QCOMPARE(depot.valeur(QStringLiteral("inconnue"), QStringLiteral("7")),
+                 QStringLiteral("7"));
     }
 
     void sans_valeur_par_defaut_on_obtient_un_texte_vide()

@@ -54,8 +54,9 @@ QString Texte::sans_casse_ni_accents(const QString &texte)
     sans_marques.reserve(decompose.size());
     for (const QChar caractere : decompose)
     {
-        if (caractere.category() != QChar::Mark_NonSpacing)
+        if (caractere.category() != QChar::Mark_NonSpacing) {
             sans_marques += caractere;
+        }
     }
 
     // 4. Repli de la casse. toCaseFolded() (et non toLower()) : c'est la forme prevue pour

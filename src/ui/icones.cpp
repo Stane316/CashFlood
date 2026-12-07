@@ -166,8 +166,9 @@ QPixmap Icones::pixmap(Nom nom, int taille, const QColor &couleur)
     image.setDevicePixelRatio(rapport);
     image.fill(Qt::transparent);
 
-    if (nom == Nom::Aucune)
+    if (nom == Nom::Aucune) {
         return image;
+    }
 
     QPainter peintre(&image);
     peintre.setRenderHint(QPainter::Antialiasing, true);

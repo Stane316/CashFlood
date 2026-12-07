@@ -19,8 +19,9 @@ int main(int argc, char *argv[])
     }
 
     int nombre_echecs = 0;
-    for (const RegistreTests::Lanceur &lanceur : RegistreTests::lanceurs())
+    for (const RegistreTests::Lanceur &lanceur : RegistreTests::lanceurs()) {
         nombre_echecs += lanceur(argc, argv);
+    }
 
     return nombre_echecs;
 }

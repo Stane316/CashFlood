@@ -13,7 +13,8 @@
 #include "core/modele/resultat.h"
 
 // Ouvre la base SQLite, la prepare (cles etrangeres, schema, categories par defaut) et offre
-// les operations de groupe (transaction SQL). Aucune regle metier ici : elles sont dans les services.
+// les operations de groupe (transaction SQL). Aucune regle metier ici : elles sont dans les
+// services.
 class GestionnaireBase
 {
     // Donne tr() a une classe qui n'herite pas de QObject.

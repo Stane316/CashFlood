@@ -109,8 +109,9 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
            "récent au plus ancien, avec leur catégorie et leur compte."),
         tr("Ajouter une opération"), Icones::Nom::Transactions, this);
     m_etat_vide = etat_vide;
-    if (auto *bouton = etat_vide->findChild<QPushButton *>())
+    if (auto *bouton = etat_vide->findChild<QPushButton *>()) {
         connect(bouton, &QPushButton::clicked, this, &PageTransactions::ajouter);
+    }
     disposition->addWidget(m_etat_vide, 1);
 
     auto *etat_filtre = new EtatVide(
@@ -119,23 +120,26 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
            "changez de compte, ou repartez de la liste complète."),
         tr("Réinitialiser les filtres"), Icones::Nom::Rechercher, this);
     m_etat_filtre = etat_filtre;
-    if (auto *bouton = etat_filtre->findChild<QPushButton *>())
+    if (auto *bouton = etat_filtre->findChild<QPushButton *>()) {
         connect(bouton, &QPushButton::clicked, this, [this]() {
             m_barre_filtres->reinitialiser();
             appliquer_filtres();
         });
+    }
     disposition->addWidget(m_etat_filtre, 1);
 
     // --- Connexions --------------------------------------------------------
     connect(m_bouton_ajouter, &QPushButton::clicked, this, &PageTransactions::ajouter);
     connect(m_bouton_modifier, &QPushButton::clicked, this, &PageTransactions::modifier_selection);
-    connect(m_bouton_supprimer, &QPushButton::clicked, this, &PageTransactions::supprimer_selection);
+    connect(m_bouton_supprimer, &QPushButton::clicked, this,
+            &PageTransactions::supprimer_selection);
     connect(m_vue->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &PageTransactions::mise_a_jour_boutons);
     connect(m_vue, &QTableView::doubleClicked, this, [this](const QModelIndex &) {
         modifier_selection();
     });
-    connect(m_barre_filtres, &BarreFiltres::filtre_modifie, this, &PageTransactions::appliquer_filtres);
+    connect(m_barre_filtres, &BarreFiltres::filtre_modifie, this,
+            &PageTransactions::appliquer_filtres);
 
     // Les TROIS signaux de la fiche M4 etape U6 : une operation change, un compte change
     // (son nom, ou son solde), une categorie change (son nom).
@@ -184,15 +188,17 @@ void PageTransactions::remplir_modeles()
     QHash<int, QString> comptes;
     if (m_service_comptes != nullptr) {
         const QList<Compte> liste = m_service_comptes->lister();
-        for (const Compte &compte : liste)
+        for (const Compte &compte : liste) {
             comptes.insert(compte.id, compte.nom);
+        }
     }
 
     QHash<int, QString> categories;
     if (m_service_categories != nullptr) {
         const QList<Categorie> liste = m_service_categories->lister();
-        for (const Categorie &categorie : liste)
+        for (const Categorie &categorie : liste) {
             categories.insert(categorie.id, categorie.nom);
+        }
     }
 
     m_modele->definir_noms_comptes(comptes);
@@ -223,10 +229,12 @@ void PageTransactions::rafraichir()
     // Le « sur N » du resume. Sans filtre, le modele porte toute la base : inutile de la
     // relire. Avec un filtre, le modele ne porte QUE les lignes retenues : la page doit
     // donc demander le total, une fois par rechargement (mesure : voir RAPPORT_VALIDATION).
-    if (m_filtre_courant.est_vide())
+    if (m_filtre_courant.est_vide()) {
         m_total_base = m_modele->rowCount();
-    else
+    }
+    else {
         m_total_base = m_service->rechercher(FiltreTransactions()).size();
+    }
 
     mise_a_jour_resume();
     mise_a_jour_etat_vide();
@@ -245,8 +253,9 @@ void PageTransactions::rafraichir()
 
 void PageTransactions::appliquer_filtres()
 {
-    if (m_barre_filtres == nullptr)
+    if (m_barre_filtres == nullptr) {
         return;
+    }
 
     // Le TEXTE cherche fait partie du filtre depuis M6-T1/S1 : c'est le service qui
     // l'applique, en C++, sans casse ni accents, et lui seul. Le proxy ne filtre plus
@@ -281,10 +290,12 @@ void PageTransactions::mise_a_jour_resume()
     for (int ligne = 0; ligne < visibles; ++ligne) {
         const QModelIndex source = m_proxy->mapToSource(m_proxy->index(ligne, 0));
         const Transaction transaction = m_modele->transaction_a(source.row());
-        if (transaction.type == TypeTransaction::revenu)
+        if (transaction.type == TypeTransaction::revenu) {
             revenus += transaction.montant;
-        else
+        }
+        else {
             depenses += transaction.montant;
+        }
     }
 
     const qint64 solde = revenus - depenses;
@@ -295,8 +306,9 @@ void PageTransactions::mise_a_jour_resume()
     Theme::appliquer_variante(m_solde, solde < 0 ? QStringLiteral("soldeNegatif")
                                                   : QStringLiteral("soldePositif"));
 
-    if (m_barre_filtres != nullptr)
+    if (m_barre_filtres != nullptr) {
         m_barre_filtres->afficher_resume(visibles, m_total_base);
+    }
 }
 
 void PageTransactions::mise_a_jour_etat_vide()
@@ -320,8 +332,9 @@ void PageTransactions::mise_a_jour_etat_vide()
 int PageTransactions::ligne_source_selectionnee() const
 {
     const QModelIndexList choix = m_vue->selectionModel()->selectedRows();
-    if (choix.isEmpty())
+    if (choix.isEmpty()) {
         return -1;
+    }
     // mapToSource : la ligne affichee n'est pas la ligne du modele des que le tableau est
     // trie (piege 2 de la fiche M4).
     return m_proxy->mapToSource(choix.first()).row();
@@ -365,28 +378,33 @@ void PageTransactions::ajouter()
 void PageTransactions::modifier_selection()
 {
     const int ligne = ligne_source_selectionnee();
-    if (ligne < 0 || m_service == nullptr)
+    if (ligne < 0 || m_service == nullptr) {
         return;
+    }
 
     const Transaction existante = m_modele->transaction_a(ligne);
-    if (existante.id == 0)
+    if (existante.id == 0) {
         return;
+    }
 
     DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories, existante,
                                  this);
-    if (dialogue.exec() == QDialog::Accepted)
+    if (dialogue.exec() == QDialog::Accepted) {
         rafraichir();
+    }
 }
 
 void PageTransactions::supprimer_selection()
 {
     const int ligne = ligne_source_selectionnee();
-    if (ligne < 0 || m_service == nullptr)
+    if (ligne < 0 || m_service == nullptr) {
         return;
+    }
 
     const Transaction victime = m_modele->transaction_a(ligne);
-    if (victime.id == 0)
+    if (victime.id == 0) {
         return;
+    }
 
     const QString montant = (victime.type == TypeTransaction::depense ? QStringLiteral("- ")
                                                                      : QStringLiteral("+ "))
@@ -398,10 +416,12 @@ void PageTransactions::supprimer_selection()
         this, tr("Supprimer l'opération"),
         tr("Supprimer cette opération ?\n\n%1 — %2 — %3\n\nLe solde du compte sera "
            "recalculé. Cette action est définitive.")
-            .arg(victime.date_operation.toString(QStringLiteral("dd/MM/yyyy")), description, montant),
+            .arg(victime.date_operation.toString(QStringLiteral("dd/MM/yyyy")), description,
+                 montant),
         tr("Supprimer"), true);
-    if (!confirme)
+    if (!confirme) {
         return;
+    }
 
     const Resultat resultat = m_service->supprimer(victime.id);
     if (!resultat.est_succes()) {
@@ -429,6 +449,7 @@ void PageTransactions::effacer_filtres()
 {
     // Echap : la barre de filtres revient a la liste complete (EX-R3). C'est la meme fonction
     // que le bouton « Reinitialiser » de la barre : le clavier ne fait pas une seconde regle.
-    if (m_barre_filtres)
+    if (m_barre_filtres) {
         m_barre_filtres->reinitialiser();
+    }
 }

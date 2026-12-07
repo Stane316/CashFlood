@@ -29,8 +29,9 @@ private:
     QList<int> identifiants() const
     {
         QList<int> ids;
-        for (const Compte &compte : m_service->lister())
+        for (const Compte &compte : m_service->lister()) {
             ids.append(compte.id);
+        }
         return ids;
     }
 
@@ -38,16 +39,18 @@ private:
     QString ordres() const
     {
         QString texte;
-        for (const Compte &compte : m_service->lister())
+        for (const Compte &compte : m_service->lister()) {
             texte += QString::number(compte.ordre) + QLatin1Char(' ');
+        }
         return texte.trimmed();
     }
 
     Compte compte_nomme(const QString &nom) const
     {
         for (const Compte &compte : m_service->lister()) {
-            if (compte.nom == nom)
+            if (compte.nom == nom) {
                 return compte;
+            }
         }
         return Compte();
     }

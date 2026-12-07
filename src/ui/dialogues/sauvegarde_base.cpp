@@ -34,8 +34,9 @@ QString choisir_destination(QWidget *parent, const ServiceDonnees *service)
 void sauvegarder_avec_dialogue(ServiceDonnees *service, QWidget *parent)
 {
     const QString destination = choisir_destination(parent, service);
-    if (destination.isEmpty())
+    if (destination.isEmpty()) {
         return; // l'utilisateur a annule : ce n'est pas une erreur, on ne dit rien
+    }
 
     const Resultat resultat = service->sauvegarder(destination);
 

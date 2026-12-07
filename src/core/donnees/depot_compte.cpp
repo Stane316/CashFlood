@@ -65,8 +65,9 @@ QList<Compte> DepotCompte::lister() const
         return comptes;
     }
 
-    while (requete.next())
+    while (requete.next()) {
         comptes.append(lire_compte(requete));
+    }
 
     return comptes;
 }
@@ -88,8 +89,9 @@ Compte DepotCompte::trouver(int id) const
     }
 
     // Aucune ligne : on renvoie un Compte neuf, dont id vaut 0 (« pas enregistré »).
-    if (!requete.next())
+    if (!requete.next()) {
         return Compte();
+    }
 
     return lire_compte(requete);
 }
@@ -214,11 +216,13 @@ bool DepotCompte::nom_existe(const QString &nom, int ignorer_id) const
 
     while (requete.next()) {
         const int id_existant = requete.value(0).toInt();
-        if (id_existant == ignorer_id)
+        if (id_existant == ignorer_id) {
             continue;
+        }
 
-        if (Texte::egales_sans_casse_ni_accents(requete.value(1).toString(), nom))
+        if (Texte::egales_sans_casse_ni_accents(requete.value(1).toString(), nom)) {
             return true;
+        }
     }
 
     return false;

@@ -103,8 +103,9 @@ void DialogueReinitialisation::definir_destination(const QString &chemin)
 void DialogueReinitialisation::parcourir()
 {
     const QString chemin = SauvegardeBase::choisir_destination(this, m_service);
-    if (!chemin.isEmpty())
+    if (!chemin.isEmpty()) {
         definir_destination(chemin);
+    }
 }
 
 bool DialogueReinitialisation::peut_effacer() const
@@ -128,16 +129,18 @@ void DialogueReinitialisation::rafraichir_etat()
 
     // Le bouton de secours n'a de sens que tant qu'une sauvegarde est demandee : decocher la case
     // le fait disparaitre, puisqu'il n'y a plus rien a « secourir ».
-    if (!avec_sauvegarde)
+    if (!avec_sauvegarde) {
         m_ui->bouton_sans_sauvegarde->setVisible(false);
+    }
     m_ui->bouton_sans_sauvegarde->setEnabled(peut_effacer());
 }
 
 void DialogueReinitialisation::accept()
 {
     // Garde-fou : meme si le bouton etait active par erreur, on reverifie. Defense en profondeur.
-    if (!peut_effacer())
+    if (!peut_effacer()) {
         return;
+    }
 
     const bool avec_sauvegarde = m_ui->case_sauvegarde->isChecked();
     const Resultat resultat = avec_sauvegarde ? m_service->reinitialiser(m_destination)
@@ -157,8 +160,9 @@ void DialogueReinitialisation::accept()
 
 void DialogueReinitialisation::effacer_sans_sauvegarde()
 {
-    if (!peut_effacer())
+    if (!peut_effacer()) {
         return;
+    }
 
     const Resultat resultat = m_service->reinitialiser_sans_sauvegarde();
     if (!resultat.est_succes()) {

@@ -13,7 +13,8 @@
 #include "registre_tests.h"
 
 // Tous les tests utilisent une base ":memory:" (sauf la reouverture, qui a besoin d'un fichier).
-// Les tests G a N verifient la BASE elle-meme : ils servent de filet de securite si le schema change.
+// Les tests G a N verifient la BASE elle-meme : ils servent de filet de securite si le schema
+// change.
 class TestGestionnaireBase : public QObject
 {
     Q_OBJECT
@@ -24,8 +25,9 @@ private:
     static qint64 compter(const QSqlDatabase &base, const QString &sql)
     {
         QSqlQuery requete(base);
-        if (!requete.exec(sql) || !requete.next())
+        if (!requete.exec(sql) || !requete.next()) {
             return -1;
+        }
         return requete.value(0).toLongLong();
     }
 
@@ -77,7 +79,8 @@ private slots:
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        // Les index automatiques (UNIQUE, cle composee) portent un nom en "sqlite_autoindex_" : exclus.
+        // Les index automatiques (UNIQUE, cle composee) portent un nom en "sqlite_autoindex_" :
+        // exclus.
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'index' AND name NOT LIKE 'sqlite_%'")),
@@ -102,14 +105,19 @@ private slots:
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM categories WHERE est_systeme = 1")),
                  qint64(1));
-        QCOMPARE(compter(gestionnaire.base(),
-                         QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
-                 qint64(1));
+        QCOMPARE(
+            compter(
+                gestionnaire.base(),
+                QStringLiteral(
+                    "SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
+            qint64(1));
 
         // Les accents doivent survivre a l'aller-retour par la base.
-        QCOMPARE(compter(gestionnaire.base(),
-                         QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom IN ('Éducation', 'Santé')")),
-                 qint64(2));
+        QCOMPARE(
+            compter(gestionnaire.base(),
+                    QStringLiteral(
+                        "SELECT COUNT(*) FROM categories WHERE nom IN ('Éducation', 'Santé')")),
+            qint64(2));
     }
 
     void aucun_compte_au_premier_lancement()
@@ -161,8 +169,10 @@ private slots:
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
         const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
 
-        QVERIFY(!inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 0));
-        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 1));
+        QVERIFY(!inserer_transaction(gestionnaire.base(), compte, categorie,
+                                     QStringLiteral("depense"), 0));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie,
+                                    QStringLiteral("depense"), 1));
     }
 
     void type_inconnu_refuse()
@@ -172,7 +182,8 @@ private slots:
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
         const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
 
-        QVERIFY(!inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("x"), 100));
+        QVERIFY(
+            !inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("x"), 100));
     }
 
     void compte_inexistant_refuse()
@@ -181,7 +192,8 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
 
-        QVERIFY(!inserer_transaction(gestionnaire.base(), 999, categorie, QStringLiteral("depense"), 100));
+        QVERIFY(!inserer_transaction(gestionnaire.base(), 999, categorie, QStringLiteral("depense"),
+                                     100));
     }
 
     void suppression_compte_cascade()
@@ -190,8 +202,10 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
         const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
-        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 100));
-        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("revenu"), 200));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie,
+                                    QStringLiteral("depense"), 100));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie,
+                                    QStringLiteral("revenu"), 200));
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(2));
 
@@ -209,7 +223,8 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
         const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Divers"));
-        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 100));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie,
+                                    QStringLiteral("depense"), 100));
 
         QSqlQuery suppression(gestionnaire.base());
         QVERIFY(!suppression.exec(QStringLiteral("DELETE FROM categories WHERE nom = 'Divers'")));
@@ -265,7 +280,8 @@ private slots:
         QVERIFY(second.ouvrir(QStringLiteral(":memory:")).est_succes());
 
         QVERIFY(inserer_compte(premier.base(), QStringLiteral("Wave")) > 0);
-        QCOMPARE(compter(premier.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(1));
+        QCOMPARE(compter(premier.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")),
+                 qint64(1));
         QCOMPARE(compter(second.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(0));
     }
 
@@ -281,7 +297,8 @@ private slots:
     void ouvrir_un_dossier_inexistant_renvoie_une_erreur()
     {
         GestionnaireBase gestionnaire;
-        const Resultat resultat = gestionnaire.ouvrir(QStringLiteral("/dossier/inexistant/essai.db"));
+        const Resultat resultat =
+            gestionnaire.ouvrir(QStringLiteral("/dossier/inexistant/essai.db"));
         QVERIFY(!resultat.est_succes());
         QVERIFY(!resultat.message().isEmpty());
     }
@@ -314,25 +331,37 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
-        const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
-        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie, QStringLiteral("depense"), 500));
+        const int categorie =
+            identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
+        QVERIFY(inserer_transaction(gestionnaire.base(), compte, categorie,
+                                    QStringLiteral("depense"), 500));
 
         {
             QSqlQuery requete(gestionnaire.base());
-            QVERIFY(requete.exec(QStringLiteral("INSERT INTO parametres (cle, valeur) VALUES ('jour_debut_mois', '25')")));
-            QVERIFY(requete.exec(QStringLiteral("INSERT INTO budgets (nom, plafond) VALUES ('Transport', 10000)")));
+            QVERIFY(requete.exec(QStringLiteral(
+                "INSERT INTO parametres (cle, valeur) VALUES ('jour_debut_mois', '25')")));
+            QVERIFY(requete.exec(
+                QStringLiteral("INSERT INTO budgets (nom, plafond) VALUES ('Transport', 10000)")));
         }
 
         QVERIFY(gestionnaire.vider_donnees().est_succes());
 
-        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(0));
-        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")), qint64(0));
-        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM budgets")), qint64(0));
-        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM categories")), qint64(9));
-        QCOMPARE(compter(gestionnaire.base(),
-                         QStringLiteral("SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")),
+                 qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
+                 qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM budgets")),
+                 qint64(0));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
+                 qint64(9));
+        QCOMPARE(
+            compter(
+                gestionnaire.base(),
+                QStringLiteral(
+                    "SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1")),
+            qint64(1));
+        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")),
                  qint64(1));
-        QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")), qint64(1));
         QCOMPARE(gestionnaire.version_schema(), 3);
     }
 
@@ -349,44 +378,54 @@ private slots:
             ok = base.open();
             if (ok) {
                 QSqlQuery requete(base);
-                const QStringList ordres = QStringList()
+                const QStringList ordres =
+                    QStringList()
                     << QStringLiteral("CREATE TABLE comptes (id INTEGER PRIMARY KEY AUTOINCREMENT, "
                                       "nom TEXT NOT NULL UNIQUE COLLATE NOCASE, "
                                       "solde_initial INTEGER NOT NULL DEFAULT 0, "
                                       "ordre INTEGER NOT NULL, "
                                       "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-                    << QStringLiteral("CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                                      "nom TEXT NOT NULL UNIQUE COLLATE NOCASE, "
-                                      "est_systeme INTEGER NOT NULL DEFAULT 0, "
-                                      "couleur TEXT NOT NULL DEFAULT '')")
-                    << QStringLiteral("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                                      "compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE, "
-                                      "categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT, "
-                                      "type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')), "
-                                      "montant INTEGER NOT NULL CHECK (montant > 0), "
-                                      "date_operation TEXT NOT NULL, "
-                                      "description TEXT NOT NULL DEFAULT '', "
-                                      "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
-                                      "modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
-                    << QStringLiteral("CREATE TABLE budgets (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                                      "nom TEXT NOT NULL, plafond INTEGER NOT NULL CHECK (plafond > 0), "
-                                      "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+                    << QStringLiteral(
+                           "CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "nom TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+                           "est_systeme INTEGER NOT NULL DEFAULT 0, "
+                           "couleur TEXT NOT NULL DEFAULT '')")
+                    << QStringLiteral(
+                           "CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE, "
+                           "categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE "
+                               "RESTRICT, "
+                           "type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')), "
+                           "montant INTEGER NOT NULL CHECK (montant > 0), "
+                           "date_operation TEXT NOT NULL, "
+                           "description TEXT NOT NULL DEFAULT '', "
+                           "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, "
+                           "modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+                    << QStringLiteral(
+                           "CREATE TABLE budgets (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "nom TEXT NOT NULL, plafond INTEGER NOT NULL CHECK (plafond > 0), "
+                           "cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
                     << QStringLiteral("CREATE TABLE budget_categories (budget_id INTEGER NOT NULL "
                                       "REFERENCES budgets(id) ON DELETE CASCADE, "
                                       "categorie_id INTEGER NOT NULL REFERENCES categories(id) "
                                       "ON DELETE CASCADE, PRIMARY KEY (budget_id, categorie_id))")
-                    << QStringLiteral("CREATE TABLE parametres (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)")
-                    << QStringLiteral("CREATE INDEX idx_transactions_date ON transactions(date_operation)")
-                    << QStringLiteral("CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
-                    << QStringLiteral("CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
+                    << QStringLiteral(
+                           "CREATE TABLE parametres (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)")
+                    << QStringLiteral(
+                           "CREATE INDEX idx_transactions_date ON transactions(date_operation)")
+                    << QStringLiteral(
+                           "CREATE INDEX idx_transactions_compte ON transactions(compte_id)")
+                    << QStringLiteral(
+                           "CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
                     << QStringLiteral("CREATE INDEX idx_budget_categories_categorie "
                                       "ON budget_categories(categorie_id)")
                     << QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES ('Wave', 1)")
                     << QStringLiteral("INSERT INTO categories (nom) VALUES ('Transport')")
-                    << QStringLiteral("INSERT INTO transactions (compte_id, categorie_id, type, montant, "
-                                      "date_operation, description) VALUES (1, 1, 'depense', 1500, '%1', 'Courses')")
-                           .arg(avec_date_invalide ? QString()
-                                                   : QStringLiteral("2026-11-20"))
+                    << QStringLiteral(
+                           "INSERT INTO transactions (compte_id, categorie_id, type, montant, "
+                           "date_operation, description) VALUES (1, 1, 'depense', 1500, '%1', "
+                               "'Courses')")
+                           .arg(avec_date_invalide ? QString() : QStringLiteral("2026-11-20"))
                     << QStringLiteral("PRAGMA user_version = 1");
                 for (const QString &ordre : ordres) {
                     if (!requete.exec(ordre)) {
@@ -409,7 +448,8 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         const int compte = inserer_compte(gestionnaire.base(), QStringLiteral("Wave"));
-        const int categorie = identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
+        const int categorie =
+            identifiant_categorie(gestionnaire.base(), QStringLiteral("Transport"));
 
         const auto essayer = [&](const QString &date) {
             QSqlQuery requete(gestionnaire.base());

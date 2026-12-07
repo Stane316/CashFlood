@@ -36,8 +36,9 @@ private:
         requete.prepare(QStringLiteral("INSERT INTO comptes (nom, ordre) VALUES (?, ?)"));
         requete.addBindValue(nom);
         requete.addBindValue(ordre);
-        if (!requete.exec())
+        if (!requete.exec()) {
             return 0;
+        }
         return requete.lastInsertId().toInt();
     }
 
@@ -59,8 +60,9 @@ private:
     static QList<int> ids(const QList<Transaction> &liste)
     {
         QList<int> resultat;
-        for (const Transaction &operation : liste)
+        for (const Transaction &operation : liste) {
             resultat.append(operation.id);
+        }
         return resultat;
     }
 

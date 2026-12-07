@@ -15,8 +15,9 @@ int ProgressionBudget::pourcentage() const
 {
     // Un plafond nul n'existe pas en base (CHECK plafond > 0) ; on evite quand meme une
     // division par zero si une valeur par defaut non remplie arrive ici.
-    if (budget.plafond <= 0)
+    if (budget.plafond <= 0) {
         return 0;
+    }
 
     // La division entiere COUPE au lieu d'arrondir. Ajouter la moitie du diviseur avant de
     // diviser donne l'arrondi au plus proche, sans nombre a virgule (RT-01).

@@ -24,8 +24,9 @@ int ServiceParametres::jour_debut_mois() const
     const QString texte = m_depot->valeur(CLE_JOUR_DEBUT_MOIS);
     bool convertible = false;
     const int jour = texte.toInt(&convertible);
-    if (!convertible || jour < JOUR_DEBUT_MIN || jour > JOUR_DEBUT_MAX)
+    if (!convertible || jour < JOUR_DEBUT_MIN || jour > JOUR_DEBUT_MAX) {
         return JOUR_DEBUT_MIN;
+    }
     return jour;
 }
 
@@ -35,8 +36,9 @@ Resultat ServiceParametres::definir_jour_debut_mois(int jour)
         return Resultat::erreur(tr("Le jour de début du mois doit être compris entre %1 et %2.")
                                     .arg(JOUR_DEBUT_MIN).arg(JOUR_DEBUT_MAX));
     }
-    if (!m_depot->definir(CLE_JOUR_DEBUT_MOIS, QString::number(jour)))
+    if (!m_depot->definir(CLE_JOUR_DEBUT_MOIS, QString::number(jour))) {
         return Resultat::erreur(tr("Impossible d'enregistrer le réglage."));
+    }
 
     emit parametres_modifies();
     return Resultat::ok();

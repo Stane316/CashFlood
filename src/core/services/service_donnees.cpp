@@ -33,8 +33,9 @@ const QString SUFFIXE_PARTIEL = QStringLiteral(".partiel");
 // Deux chemins désignent-ils le même fichier ? Windows ne distingue pas la casse.
 bool meme_chemin(const QString &gauche, const QString &droite)
 {
-    if (gauche.isEmpty() || droite.isEmpty())
+    if (gauche.isEmpty() || droite.isEmpty()) {
         return false;
+    }
 #ifdef Q_OS_WIN
     return gauche.compare(droite, Qt::CaseInsensitive) == 0;
 #else
@@ -56,8 +57,9 @@ int lire_version_schema(const QString &chemin)
         base.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
         if (base.open()) {
             QSqlQuery requete(base);
-            if (requete.exec(QStringLiteral("PRAGMA user_version")) && requete.next())
+            if (requete.exec(QStringLiteral("PRAGMA user_version")) && requete.next()) {
                 version = requete.value(0).toInt();
+            }
             requete.finish();
             base.close();
         }
@@ -92,8 +94,9 @@ bool ServiceDonnees::est_pret() const
 ServiceDonnees::Resume ServiceDonnees::resume() const
 {
     // Rien à compter sans les dépôts : un résumé vide, pas un plantage.
-    if (!est_pret())
+    if (!est_pret()) {
         return Resume();
+    }
 
     Resume resume;
     resume.comptes = m_depot_compte->lister().size();
@@ -114,11 +117,13 @@ QString ServiceDonnees::nom_sauvegarde_propose(const QDate &date) const
 
 bool ServiceDonnees::verifier_sauvegarde(const QString &chemin) const
 {
-    if (m_gestionnaire == nullptr || chemin.trimmed().isEmpty())
+    if (m_gestionnaire == nullptr || chemin.trimmed().isEmpty()) {
         return false;
+    }
 
-    if (!QFileInfo::exists(chemin))
+    if (!QFileInfo::exists(chemin)) {
         return false;
+    }
 
     const int version = lire_version_schema(chemin);
     return version >= 0 && version == m_gestionnaire->version_schema();
@@ -132,12 +137,14 @@ bool ServiceDonnees::copier_la_base(const QString &source, const QString &partie
     // silencieusement incomplète (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
     bool en_wal = false;
     QSqlQuery mode(m_gestionnaire->base());
-    if (mode.exec(QStringLiteral("PRAGMA journal_mode")) && mode.next())
+    if (mode.exec(QStringLiteral("PRAGMA journal_mode")) && mode.next()) {
         en_wal = mode.value(0).toString().compare(QStringLiteral("wal"), Qt::CaseInsensitive) == 0;
+    }
     mode.finish();
 
-    if (!en_wal)
+    if (!en_wal) {
         return QFile::copy(source, partiel);
+    }
 
     // VACUUM INTO écrit une base complète (fichier "-wal" compris) et autonome, en un seul
     // fichier : c'est la copie juste quand la copie de fichier ne l'est pas. Le chemin passe par
@@ -152,16 +159,19 @@ bool ServiceDonnees::copier_la_base(const QString &source, const QString &partie
 
 Resultat ServiceDonnees::sauvegarder(const QString &destination)
 {
-    if (!est_pret())
+    if (!est_pret()) {
         return Resultat::erreur(tr("Le service des données n'est pas initialisé."));
+    }
 
-    if (destination.trimmed().isEmpty())
+    if (destination.trimmed().isEmpty()) {
         return Resultat::erreur(tr("Choisissez un emplacement pour la sauvegarde."));
+    }
 
     const QString source = m_gestionnaire->base().databaseName();
-    if (source.isEmpty() || source == BASE_EN_MEMOIRE)
+    if (source.isEmpty() || source == BASE_EN_MEMOIRE) {
         return Resultat::erreur(
             tr("La base actuelle est temporaire : il n'y a pas de fichier à sauvegarder."));
+    }
 
     // Copier la base sur elle-même la détruirait : on compare les chemins réels, sans tenir
     // compte de la casse sous Windows. Les deux formes sont testées car le chemin réel de la
@@ -175,8 +185,9 @@ Resultat ServiceDonnees::sauvegarder(const QString &destination)
 
     // Un dossier n'est pas un fichier de sauvegarde : le refuser tôt évite une copie inutile
     // et un message moins clair au moment du renommage.
-    if (QFileInfo(destination).isDir())
+    if (QFileInfo(destination).isDir()) {
         return Resultat::erreur(tr("Choisissez un fichier de sauvegarde, pas un dossier."));
+    }
 
     // 1) copie vers un fichier provisoire (VACUUM INTO si la base est en WAL) ; 2) vérification ;
     // 3) seulement alors, le nom final.
@@ -213,20 +224,23 @@ Resultat ServiceDonnees::reinitialiser(const QString &destination_sauvegarde)
     // Sauvegarde HORS de toute transaction SQL : elle copie un fichier, elle n'écrit rien dans
     // la base. Si elle échoue, on s'arrête ici et AUCUNE donnée n'est effacée (RM-D2).
     const Resultat sauvegarde = sauvegarder(destination_sauvegarde);
-    if (!sauvegarde.est_succes())
+    if (!sauvegarde.est_succes()) {
         return Resultat::erreur(tr("%1 Rien n'a été effacé.").arg(sauvegarde.message()));
+    }
 
     return reinitialiser_sans_sauvegarde();
 }
 
 Resultat ServiceDonnees::reinitialiser_sans_sauvegarde()
 {
-    if (!est_pret())
+    if (!est_pret()) {
         return Resultat::erreur(tr("Le service des données n'est pas initialisé."));
+    }
 
     const Resultat resultat = m_gestionnaire->vider_donnees();
-    if (!resultat.est_succes())
+    if (!resultat.est_succes()) {
         return resultat;
+    }
 
     // Signal émis après le succès seulement : un échec de vider_donnees() ne doit pas faire
     // croire aux pages que la base a été réinitialisée (RT-17).

@@ -23,8 +23,9 @@
 
 void Composants::habiller_bouton(QPushButton *bouton, Variante variante, Icones::Nom icone)
 {
-    if (bouton == nullptr)
+    if (bouton == nullptr) {
         return;
+    }
 
     // La feuille vient de Theme (les couleurs restent la-bas) ; la variante dit
     // seulement laquelle des trois choisir.
@@ -91,7 +92,8 @@ QTableWidget *Composants::tableau(const QStringList &entetes, QWidget *parent)
     tableau->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tableau->setWordWrap(false);
     tableau->verticalHeader()->setVisible(false);
-    tableau->verticalHeader()->setDefaultSectionSize(Jetons::Espace::xxl + Jetons::Espace::l); // 48 px
+    tableau->verticalHeader()->setDefaultSectionSize(Jetons::Espace::xxl +
+                                                     Jetons::Espace::l); // 48 px
     tableau->horizontalHeader()->setHighlightSections(false);
     tableau->horizontalHeader()->setSectionsClickable(false);
     tableau->setFrameShape(QFrame::NoFrame);
@@ -191,8 +193,9 @@ bool Composants::chiffres_tabulaires(const QFont &police)
     const QFontMetricsF mesures(police);
     const qreal reference = mesures.horizontalAdvance(QLatin1Char('0'));
     for (char chiffre = '1'; chiffre <= '9'; ++chiffre) {
-        if (!qFuzzyCompare(mesures.horizontalAdvance(QLatin1Char(chiffre)), reference))
+        if (!qFuzzyCompare(mesures.horizontalAdvance(QLatin1Char(chiffre)), reference)) {
             return false;
+        }
     }
     return true;
 }
@@ -202,19 +205,22 @@ QFont Composants::police_montants(const QFont &depart, const QStringList &famill
 {
     // 1. La police de depart convient-elle deja ? C'est le cas le plus frequent : on ne change
     //    alors RIEN a l'apparence, on le constate.
-    if (mesure(depart))
+    if (mesure(depart)) {
         return depart;
+    }
 
     // 2. Sinon, on essaie les familles installees, en gardant le corps et la graisse du depart.
     //    Une famille absente de la machine est sautee, pas inventee.
     const QStringList disponibles = QFontDatabase().families();
     for (const QString &nom : familles) {
-        if (!disponibles.contains(nom, Qt::CaseInsensitive))
+        if (!disponibles.contains(nom, Qt::CaseInsensitive)) {
             continue;
+        }
         QFont candidate = depart;
         candidate.setFamily(nom);
-        if (mesure(candidate))
+        if (mesure(candidate)) {
             return candidate;
+        }
     }
 
     // 3. Aucune : on renvoie la police de depart plutot qu'une police au hasard.
@@ -226,8 +232,9 @@ QFont Composants::police_montants()
     QStringList familles;
     const int nombre = int(sizeof(FAMILLES_A_CHIFFRES_TABULAIRES)
                            / sizeof(FAMILLES_A_CHIFFRES_TABULAIRES[0]));
-    for (int i = 0; i < nombre; ++i)
+    for (int i = 0; i < nombre; ++i) {
         familles << QString::fromLatin1(FAMILLES_A_CHIFFRES_TABULAIRES[i]);
+    }
 
     return police_montants(QApplication::font(), familles,
                            [](const QFont &police) { return chiffres_tabulaires(police); });
@@ -235,8 +242,9 @@ QFont Composants::police_montants()
 
 int Composants::declarer_ordre_tabulation(QWidget *conteneur)
 {
-    if (conteneur == nullptr)
+    if (conteneur == nullptr) {
         return 0;
+    }
 
     // On ne chaine que ce que l'utilisateur peut atteindre : visible, actif, et arretable au Tab.
     // Le QLineEdit interne d'un compteur ou d'une liste deroulante n'est pas un element d'ecran :
@@ -244,17 +252,20 @@ int Composants::declarer_ordre_tabulation(QWidget *conteneur)
     QList<QWidget *> elements;
     const QList<QWidget *> candidats = conteneur->findChildren<QWidget *>();
     for (QWidget *candidat : candidats) {
-        if (!candidat->isVisibleTo(conteneur) || !candidat->isEnabled())
+        if (!candidat->isVisibleTo(conteneur) || !candidat->isEnabled()) {
             continue;
-        if (!(candidat->focusPolicy() & Qt::TabFocus))
+        }
+        if (!(candidat->focusPolicy() & Qt::TabFocus)) {
             continue;
+        }
         if (qobject_cast<QAbstractSpinBox *>(candidat->parentWidget()) != nullptr
             || qobject_cast<QComboBox *>(candidat->parentWidget()) != nullptr)
             continue;
         elements << candidat;
     }
-    if (elements.size() < 2)
+    if (elements.size() < 2) {
         return elements.size();
+    }
 
     // Ordre visuel : on trie d'abord par ordonnee, puis on regroupe en lignes (8 px de tolerance)
     // et on trie chaque ligne par abscisse. Deux tris a comparateur STRICT : une tolerance dans un
@@ -267,8 +278,9 @@ int Composants::declarer_ordre_tabulation(QWidget *conteneur)
     };
     QList<QWidget *> par_ordonnee = elements;
     std::sort(par_ordonnee.begin(), par_ordonnee.end(), [&](QWidget *gauche, QWidget *droite) {
-        if (y_de(gauche) != y_de(droite))
+        if (y_de(gauche) != y_de(droite)) {
             return y_de(gauche) < y_de(droite);
+        }
         return x_de(gauche) < x_de(droite);
     });
 
@@ -285,13 +297,15 @@ int Composants::declarer_ordre_tabulation(QWidget *conteneur)
 
     QList<QWidget *> ordonnes = par_ordonnee;
     std::sort(ordonnes.begin(), ordonnes.end(), [&](QWidget *gauche, QWidget *droite) {
-        if (ligne.value(gauche) != ligne.value(droite))
+        if (ligne.value(gauche) != ligne.value(droite)) {
             return ligne.value(gauche) < ligne.value(droite);
+        }
         return x_de(gauche) < x_de(droite);
     });
 
-    for (int i = 1; i < ordonnes.size(); ++i)
+    for (int i = 1; i < ordonnes.size(); ++i) {
         QWidget::setTabOrder(ordonnes.at(i - 1), ordonnes.at(i));
+    }
 
     return ordonnes.size();
 }

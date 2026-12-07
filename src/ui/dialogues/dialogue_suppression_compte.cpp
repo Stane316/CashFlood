@@ -54,7 +54,8 @@ DialogueSuppressionCompte::DialogueSuppressionCompte(ServiceCompte *service,
     connect(m_ui->champ_nom_confirmation, &QLineEdit::textChanged,
             this, &DialogueSuppressionCompte::verifier_saisie);
     connect(m_ui->bouton_annuler, &QPushButton::clicked, this, &QDialog::reject);
-    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this, &DialogueSuppressionCompte::supprimer);
+    connect(m_ui->bouton_supprimer, &QPushButton::clicked, this,
+            &DialogueSuppressionCompte::supprimer);
 
     verifier_saisie();
     m_ui->champ_nom_confirmation->setFocus();

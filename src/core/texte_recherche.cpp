@@ -24,8 +24,9 @@ QString normaliser_pour_recherche(const QString &texte)
 QStringList mots_de_recherche(const QString &texte)
 {
     const QString normalise = normaliser_pour_recherche(texte);
-    if (normalise.isEmpty())
+    if (normalise.isEmpty()) {
         return QStringList();
+    }
 
     // normaliser_pour_recherche() a deja reduit les espaces a un seul : le decoupage ne peut
     // donc produire aucun morceau vide. On evite ainsi l'option SkipEmptyParts, dont le nom

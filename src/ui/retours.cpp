@@ -83,8 +83,9 @@ void MessageAction::afficher(const QString &texte, Type type)
 
 void MessageAction::masquer()
 {
-    if (!isVisible())
+    if (!isVisible()) {
         return;
+    }
 
     m_animation->stop();
     m_animation->setStartValue(m_opacite->opacity());
@@ -93,8 +94,9 @@ void MessageAction::masquer()
     m_animation->start();
     // On ne masque le widget qu'a la fin : sinon la disparition est brutale.
     connect(m_animation, &QPropertyAnimation::finished, this, [this]() {
-        if (m_opacite->opacity() < 0.01)
+        if (m_opacite->opacity() < 0.01) {
             setVisible(false);
+        }
     }, Qt::UniqueConnection);
 }
 
@@ -136,9 +138,11 @@ EtatVide::EtatVide(const QString &titre,
     // largeur, puis on demande a la police la hauteur reelle du texte a cette
     // largeur. C'est deterministe, et cela suit la traduction.
     explication_label->setFixedWidth(480);
-    const int hauteur_texte = explication_label->fontMetrics()
-                                  .boundingRect(QRect(0, 0, 480, 10000), Qt::TextWordWrap, explication)
-                                  .height() + Jetons::Espace::xs;
+    const int hauteur_texte =
+        explication_label->fontMetrics()
+            .boundingRect(QRect(0, 0, 480, 10000), Qt::TextWordWrap, explication)
+            .height() +
+        Jetons::Espace::xs;
     explication_label->setMinimumHeight(hauteur_texte);
 
     m_bouton = new QPushButton(action, this);
