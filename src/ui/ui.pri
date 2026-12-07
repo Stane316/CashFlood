@@ -37,6 +37,10 @@ SOURCES += $$PWD/modeles/proxy_transactions.cpp
 HEADERS += $$PWD/widgets/barre_filtres.h
 SOURCES += $$PWD/widgets/barre_filtres.cpp
 
+# --- Barre de navigation du bas (M8-U design I, S8a) ---
+HEADERS += $$PWD/widgets/barre_navigation.h
+SOURCES += $$PWD/widgets/barre_navigation.cpp
+
 # --- Modele de la liste des categories (lot L5) -------------------------
 HEADERS += $$PWD/modeles/modele_categories.h
 SOURCES += $$PWD/modeles/modele_categories.cpp

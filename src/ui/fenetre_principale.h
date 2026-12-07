@@ -17,6 +17,7 @@
 #include "core/contexte_application.h"
 #include "ui/icones.h"
 #include "ui/menu.h"
+#include "ui/widgets/barre_navigation.h"
 
 class PageBudgets;
 class PageComptes;
@@ -65,10 +66,11 @@ private:
     // effacer_filtres()).
     void transmettre_a_la_page(const char *methode) const;
     void restaurer_geometrie();
-    QWidget *construire_barre_laterale();
     QWidget *construire_page_a_venir(const QString &titre, const QString &explication);
-    QPushButton *ajouter_navigation(QWidget *parent, const QString &texte, int page,
-                                    Icones::Nom icone);
+    // S8a : la navigation est un composant a part (C11). La fenetre ne fabrique plus de
+    // bouton de navigation elle-meme ; elle declare les cinq destinations et se contente
+    // d'ecouter ce que la barre annonce.
+    void construire_barre_navigation();
 
     void afficher_page(int index);
     void rafraichir_barre_etat();
@@ -91,7 +93,10 @@ private:
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;
     QLabel *m_etiquette_etat = nullptr;
-    QList<QPushButton *> m_boutons_navigation;
+    BarreNavigation *m_barre_navigation = nullptr;
+    // La marque etait dans la barre laterale, qui disparait : elle remonte dans l'en-tete,
+    // discretement, pour que la fenetre dise encore de quel logiciel il s'agit.
+    QLabel *m_marque = nullptr;
 };
 
 #endif // FENETRE_PRINCIPALE_H

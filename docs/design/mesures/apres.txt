@@ -1,0 +1,27 @@
+BANC DE MESURE M8-U (design I)  -  fenetre demandee 1100 x 720, plateforme offscreen
+Version : APRES (barre du bas, S8a)
+Base    : /tmp/cap_apres/mesure.db (ouverte)
+Fenetre : 1100 x 720 px
+Zone centrale : largeur 1100 px
+Pile de pages : largeur 1036 px, 5 page(s)
+Barre de navigation du bas : PRESENTE  -  5 destination(s), hauteur 62 px
+Barre laterale : ABSENTE
+
+Page 0 (0_comptes) : ouverte par clic sur « Comptes » -> index de pile = 0 OK, largeur page = 1036 px
+    aucun tableau
+    capture : /tmp/cap_apres/page_0_comptes.png
+Page 1 (1_transactions) : ouverte par clic sur « Transactions » -> index de pile = 1 OK, largeur page = 1036 px
+    tableau « sans nom » : viewport 1020 px, entetes 1020 px, defilement horizontal max 0
+    capture : /tmp/cap_apres/page_1_transactions.png
+Page 2 (2_budgets) : ouverte par clic sur « Budgets » -> index de pile = 2 OK, largeur page = 1036 px
+    tableau « tableau_budgets » : viewport 1034 px, entetes 807 px, defilement horizontal max 0
+    capture : /tmp/cap_apres/page_2_budgets.png
+Page 3 (3_categories) : ouverte par clic sur « Catégories » -> index de pile = 3 OK, largeur page = 1036 px
+    tableau « tableau_categories » : viewport 1020 px, entetes 1020 px, defilement horizontal max 0
+    capture : /tmp/cap_apres/page_3_categories.png
+Page 4 (4_reglages) : ouverte par clic sur « Réglages » -> index de pile = 4 OK, largeur page = 1036 px
+    aucun tableau
+    capture : /tmp/cap_apres/page_4_reglages.png
+
+Pages ouvertes par la navigation : 5 / 5 (echecs : 0)
+Entree marquee apres le parcours : 4 (doit etre 4, la derniere ouverte)

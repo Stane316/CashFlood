@@ -1,0 +1,321 @@
+// ----------------------------------------------------------------------------
+// captures_ecrans.cpp
+// Role : banc de mesure du chantier M8-U (design I). Il construit la VRAIE fenetre, la met
+//        a 1100 x 720, ouvre les cinq pages depuis la barre de navigation, ecrit une capture
+//        par page et imprime les largeurs mesurees (zone de contenu, pile, tableaux et leur
+//        barre de defilement horizontale).
+// Module : M8-U / S8a (preuve de sortie)   Auteur : Stane   Date : 07/12/2026
+// Usage  : qmake captures_ecrans.pro && make -j6 && QT_QPA_PLATFORM=offscreen ./captures_ecrans <dossier_sortie>
+// Remarque : le meme fichier compile contre develop (avant) et contre la branche (apres) :
+//            c'est ce qui rend les deux series de captures comparables. Il ne modifie rien :
+//            il clique, il mesure, il imprime.
+// ----------------------------------------------------------------------------
+#include <QApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QAbstractButton>
+#include <QFrame>
+#include <QGroupBox>
+#include <QHeaderView>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollBar>
+#include <QSqlDatabase>
+#include <QStackedWidget>
+#include <QTableView>
+#include <QTextStream>
+#include <QToolButton>
+
+#include "core/contexte_application.h"
+#include "core/donnees/depot_budget.h"
+#include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_parametre.h"
+#include "core/donnees/depot_transaction.h"
+#include "core/donnees/gestionnaire_base.h"
+#include "core/services/service_budget.h"
+#include "core/services/service_categorie.h"
+#include "core/services/service_compte.h"
+#include "core/services/service_donnees.h"
+#include "core/services/service_parametres.h"
+#include "core/services/service_transaction.h"
+#include "ui/fenetre_principale.h"
+#include "ui/theme.h"
+
+namespace
+{
+QTextStream &out()
+{
+    static QTextStream flux(stdout);
+    // Sans cela, la console en locale C remplace les accents par des « ? » et les rapports
+    // de mesure deviennent illisibles (« Cat?gories »). UTF-8, toujours.
+    static bool initialise = false;
+    if (!initialise)
+    {
+        flux.setCodec("UTF-8");
+        initialise = true;
+    }
+    return flux;
+}
+
+// Jeu de donnees : assez de lignes pour que les deux ecrans les plus denses (Transactions,
+// Budgets) montrent leur etat reel  -  une capture sur une table vide ne prouve rien.
+void remplir(ServiceCompte *comptes, ServiceCategorie *categories,
+             ServiceTransaction *transactions, ServiceBudget *budgets)
+{
+    comptes->creer(QStringLiteral("Courant"), 50000);
+    comptes->creer(QStringLiteral("Épargne"), 200000);
+
+    const QStringList noms = { "Restaurant", "Courses", "Carburant", "Loyer", "Loisirs" };
+    for (const QString &nom : noms)
+    {
+        categories->creer(nom);
+    }
+
+    int id_compte = 0;
+    for (const Compte &c : comptes->lister())
+    {
+        if (c.nom == QStringLiteral("Courant"))
+        {
+            id_compte = c.id;
+        }
+    }
+    QVector<int> id_categories;
+    for (const Categorie &c : categories->lister())
+    {
+        if (noms.contains(c.nom))
+        {
+            id_categories.append(c.id);
+        }
+    }
+    if (id_categories.isEmpty())
+    {
+        id_categories.append(categories->divers().id);
+    }
+
+    // 24 operations : huit depenses par categorie, etalees sur les 24 derniers jours.
+    const QStringList libelles = { "Déjeuner", "Courses du samedi", "Plein d'essence",
+                                   "Loyer de décembre", "Cinéma", "Marché", "Autoroute",
+                                   "Courses de la semaine" };
+    for (int i = 0; i < 24; ++i)
+    {
+        Transaction t;
+        t.compte_id = id_compte;
+        t.categorie_id = id_categories.at(i % id_categories.size());
+        t.type = (i % 8 == 0) ? TypeTransaction::revenu : TypeTransaction::depense;
+        t.montant = 2500 + (i * 375) % 20000;
+        t.date_operation = QDate::currentDate().addDays(-(i % 24));
+        t.description = libelles.at(i % libelles.size());
+        transactions->ajouter(t);
+    }
+
+    budgets->creer(QStringLiteral("Vie courante"), 100000, { id_categories.at(0) });
+    budgets->creer(QStringLiteral("Déplacements"), 40000,
+                   { id_categories.at(id_categories.size() > 2 ? 2 : 0) });
+}
+
+void attendre()
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+}
+
+QString ligne_tableaux(QWidget *page)
+{
+    QString texte;
+    const QList<QTableView *> tableaux = page->findChildren<QTableView *>();
+    if (tableaux.isEmpty())
+    {
+        return QStringLiteral("aucun tableau");
+    }
+    for (QTableView *tableau : tableaux)
+    {
+        if (!tableau->isVisible())
+        {
+            continue;
+        }
+        const int viewport = tableau->viewport()->width();
+        const int besoin = tableau->horizontalHeader()->length();
+        const int defilement = tableau->horizontalScrollBar()->maximum();
+        texte += QStringLiteral("tableau « %1 » : viewport %2 px, entetes %3 px, "
+                                "defilement horizontal max %4")
+                     .arg(tableau->objectName().isEmpty() ? QStringLiteral("sans nom")
+                                                          : tableau->objectName())
+                     .arg(viewport)
+                     .arg(besoin)
+                     .arg(defilement);
+    }
+    return texte.isEmpty() ? QStringLiteral("tableaux non visibles") : texte;
+}
+}  // namespace
+
+int main(int argc, char *argv[])
+{
+    QApplication application(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("IFRI-G16"));
+    QCoreApplication::setApplicationName(QStringLiteral("Cashflood-mesure"));
+    application.setStyleSheet(Theme::feuille_de_style());
+
+    const QString dossier = (argc > 1) ? QString::fromLocal8Bit(argv[1])
+                                       : QStringLiteral("/tmp/captures_s8a");
+    // Taille de fenetre demandee : 1100 x 720 par defaut (la maquette F3). Les deux arguments
+    // facultatifs servent a mesurer la fenetre MINIMALE (960 x 600) sans recompiler : c'est la
+    // question que pose S8c avant de decider s'il faut fusionner deux colonnes.
+    const int largeur = (argc > 2) ? QString::fromLocal8Bit(argv[2]).toInt() : 1100;
+    const int hauteur = (argc > 3) ? QString::fromLocal8Bit(argv[3]).toInt() : 720;
+    QDir().mkpath(dossier);
+
+    // Base neuve a chaque passage : aucune capture ne depend d'un reste de la veille.
+    const QString chemin = dossier + QStringLiteral("/mesure.db");
+    QFile::remove(chemin);
+
+    GestionnaireBase base;
+    const Resultat ouverture = base.ouvrir(chemin);
+    DepotCompte depot_comptes(&base);
+    DepotTransaction depot_transactions(&base);
+    DepotCategorie depot_categories(&base);
+    DepotBudget depot_budgets(&base);
+    DepotParametre depot_parametres(&base);
+    ServiceCompte service_comptes(&depot_comptes, &depot_transactions, &base);
+    ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
+    ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
+    ServiceParametres service_parametres(&depot_parametres);
+    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base);
+    ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
+                                   &depot_categories);
+
+    ContexteApplication contexte;
+    contexte.chemin_base = chemin;
+    contexte.base = &base;
+    contexte.est_base_ouverte = ouverture.est_succes();
+    contexte.message_ouverture = ouverture.est_succes() ? QString() : ouverture.message();
+    contexte.version_schema = contexte.est_base_ouverte ? base.version_schema() : 0;
+    contexte.depot_comptes = &depot_comptes;
+    contexte.depot_transactions = &depot_transactions;
+    contexte.depot_categories = &depot_categories;
+    contexte.depot_budgets = &depot_budgets;
+    contexte.depot_parametres = &depot_parametres;
+    contexte.comptes = &service_comptes;
+    contexte.categories = &service_categories;
+    contexte.transactions = &service_transactions;
+    contexte.budgets = &service_budgets;
+    contexte.donnees = &service_donnees;
+    contexte.parametres = &service_parametres;
+
+    remplir(&service_comptes, &service_categories, &service_transactions, &service_budgets);
+
+    FenetrePrincipale fenetre(contexte);
+    fenetre.resize(largeur, hauteur);
+    fenetre.show();
+    attendre();
+
+    auto *pile = fenetre.findChild<QStackedWidget *>();
+    // La barre du bas, si elle existe (elle n'existe pas sur develop : les deux passages
+    // doivent produire le meme rapport, c'est ce qui rend l'ecart lisible).
+    QFrame *barre = fenetre.findChild<QFrame *>(QStringLiteral("barreNavigation"));
+    // Les entrees de navigation : boutons de la barre du bas apres le lot, boutons de la
+    // barre laterale avant. On ne fabrique jamais la liste nous-memes : elle vient de l'ecran.
+    QList<QAbstractButton *> destinations;
+    if (barre != nullptr)
+    {
+        for (QToolButton *b : barre->findChildren<QToolButton *>())
+        {
+            destinations.append(b);
+        }
+    }
+    else
+    {
+        for (QPushButton *b : fenetre.findChildren<QPushButton *>(QStringLiteral("boutonNavigation")))
+        {
+            destinations.append(b);
+        }
+    }
+    QFrame *laterale = fenetre.findChild<QFrame *>(QStringLiteral("barreLaterale"));
+
+    out() << "BANC DE MESURE M8-U (design I)  -  fenetre demandee " << largeur << " x " << hauteur
+          << ", plateforme offscreen\n";
+    out() << "Version : " << (barre != nullptr ? "APRES (barre du bas, S8a)"
+                                               : "AVANT (barre laterale de 232 px)")
+          << "\n";
+    out() << "Base    : " << chemin << " (" << (ouverture.est_succes() ? "ouverte" : "ECHEC")
+          << ")\n";
+    out() << "Fenetre : " << fenetre.width() << " x " << fenetre.height() << " px\n";
+    if (fenetre.centralWidget() != nullptr)
+    {
+        out() << "Zone centrale : largeur " << fenetre.centralWidget()->width() << " px\n";
+    }
+    if (pile != nullptr)
+    {
+        out() << "Pile de pages : largeur " << pile->width() << " px, " << pile->count()
+              << " page(s)\n";
+    }
+    out() << "Barre de navigation du bas : "
+          << (barre != nullptr ? QStringLiteral("PRESENTE  -  %1 destination(s), hauteur %2 px")
+                                     .arg(destinations.size())
+                                     .arg(barre->height())
+                               : QStringLiteral("ABSENTE"))
+          << "\n";
+    out() << "Barre laterale : "
+          << (laterale != nullptr ? QStringLiteral("PRESENTE  -  largeur %1 px")
+                                        .arg(laterale->width())
+                                  : QStringLiteral("ABSENTE"))
+          << "\n\n";
+
+    const QStringList noms_pages = { "0_comptes", "1_transactions", "2_budgets",
+                                     "3_categories", "4_reglages" };
+    int echecs_navigation = 0;
+    for (int i = 0; i < pile->count() && i < noms_pages.size(); ++i)
+    {
+        // On ouvre la page PAR LA NAVIGATION, jamais par un setCurrentIndex deguise : c'est
+        // le critere de S8a (« les 5 pages sont ouvrables depuis la barre »).
+        const QString moyen = (i < destinations.size())
+                                  ? QStringLiteral("clic sur « %1 »")
+                                        .arg(destinations.at(i)->text())
+                                  : QStringLiteral("AUCUNE ENTREE");
+        if (i < destinations.size())
+        {
+            destinations.at(i)->click();
+        }
+        attendre();
+
+        QWidget *page = pile->currentWidget();
+        const bool bonne_page = (pile->currentIndex() == i);
+        if (!bonne_page)
+        {
+            ++echecs_navigation;
+        }
+        const QString capture = dossier + QStringLiteral("/page_") + noms_pages.at(i)
+                                + QStringLiteral(".png");
+        fenetre.grab().save(capture);
+
+        out() << "Page " << i << " (" << noms_pages.at(i) << ") : ouverte par " << moyen
+              << " -> index de pile = " << pile->currentIndex()
+              << (bonne_page ? " OK" : " ECHEC")
+              << ", largeur page = " << (page != nullptr ? page->width() : -1) << " px\n";
+        if (page != nullptr)
+        {
+            out() << "    " << ligne_tableaux(page) << "\n";
+        }
+        out() << "    capture : " << capture << "\n";
+    }
+
+    out() << "\nPages ouvertes par la navigation : " << (destinations.size() - echecs_navigation)
+          << " / " << destinations.size() << " (echecs : " << echecs_navigation << ")\n";
+    int marquee = -1;
+    for (int i = 0; i < destinations.size(); ++i)
+    {
+        if (destinations.at(i)->isChecked())
+        {
+            marquee = i;
+        }
+    }
+    out() << "Entree marquee apres le parcours : " << marquee
+          << " (doit etre 4, la derniere ouverte)\n";
+    out().flush();
+
+    return (echecs_navigation == 0) ? 0 : 1;
+}

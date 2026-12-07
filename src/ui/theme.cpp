@@ -139,37 +139,27 @@ QWidget {
 
 QMainWindow, QWidget#zoneCentrale, QWidget#PageComptes { background: @fond-application; }
 
-/* --- Barre laterale ----------------------------------------------------- */
-QFrame#barreLaterale { background: @fond-laterale; border: none; }
-
-QLabel#nomApplication {
-    color: @fond-surface; font-size: @typo-titre; font-weight: @graisse-forte;
-    padding: @espace-xl @espace-xl @espace-xs @espace-xl;
-}
-QLabel#sousTitreApplication {
-    color: @texte-laterale-faible; font-size: @typo-micro; letter-spacing: 1px;
-    padding: 0 @espace-xl @espace-l @espace-xl;
+/* --- Barre de navigation du bas (C11, S8a) ------------------------------ */
+QFrame#barreNavigation {
+    background: @fond-surface; border: none; border-top: 1px solid @bordure;
 }
 
-QPushButton#boutonNavigation {
+QToolButton#boutonDestination {
     background: transparent; border: none; border-radius: @rayon-bouton;
-    color: @texte-laterale-faible; text-align: left;
-    padding: @espace-s @espace-l; margin: 2px @espace-m;
-    font-size: @typo-base;
+    color: @texte-secondaire; font-size: @typo-micro;
+    padding: 4px 6px; margin: 4px 2px;
 }
-QPushButton#boutonNavigation:hover { background: @fond-laterale-survol; color: @fond-surface; }
-QPushButton#boutonNavigation:checked {
-    background: @accent; color: @fond-surface; font-weight: @graisse-moyenne;
+QToolButton#boutonDestination:hover { background: @selection; color: @texte-principal; }
+/* La destination courante : fond teinte + texte et icone d'accent. Deux signaux, pas un :
+   la couleur seule ne suffirait pas en noir et blanc. */
+QToolButton#boutonDestination:checked {
+    background: @accent-clair; color: @accent; font-weight: @graisse-forte;
 }
-QPushButton#boutonNavigation:disabled { color: @texte-laterale-eteint; }
-/* Focus clavier visible aussi sur la barre laterale (critere 6). */
-QPushButton#boutonNavigation:focus {
-    border: @focus-anneau solid @accent-clair;
-}
+QToolButton#boutonDestination:focus { border: @focus-anneau solid @accent-clair; }
 
-QLabel#piedLaterale {
-    color: @texte-laterale-eteint; font-size: @typo-micro;
-    padding: @espace-m @espace-xl @espace-l @espace-xl;
+/* La marque, remontee de la barre laterale dans l'en-tete. */
+QLabel#marqueFenetre {
+    color: @texte-secondaire; font-size: @typo-micro; letter-spacing: 1px;
 }
 
 /* --- En-tete de page ----------------------------------------------------- */
