@@ -140,41 +140,18 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     afficher_page(0);
 }
 
-QWidget *FenetrePrincipale::construire_barre_laterale()
+void FenetrePrincipale::construire_barre_navigation()
 {
-    auto *laterale = new QFrame;
-    laterale->setObjectName(QStringLiteral("barreLaterale"));
-    laterale->setFixedWidth(232);
-
-    auto *disposition = new QVBoxLayout(laterale);
-    disposition->setContentsMargins(0, 0, 0, 0);
-    disposition->setSpacing(0);
-
-    auto *nom = new QLabel(QStringLiteral("Ca$hfl00d"));
-    nom->setObjectName(QStringLiteral("nomApplication"));
-
-    auto *sous_titre = new QLabel(tr("GESTION DE BUDGET"));
-    sous_titre->setObjectName(QStringLiteral("sousTitreApplication"));
-
-    disposition->addWidget(nom);
-    disposition->addWidget(sous_titre);
-
-    // Le titre de la carte d'une page « a venir » est « Module a venir » : repeter le nom de
-    // la section ferait doublon avec l'en-tete, qui l'affiche deja en grand.
-    // Une entree par module du logiciel. Les cinq entrees sont cliquables : un module non
-    // encore branche ouvre une page qui dit ce qui arrive et quand. Une entree grisee laissait
-    // croire que l'application n'avait qu'un seul ecran (constat de Stane, 02/12/2026) ; une
-    // page d'explication est plus utile et tout aussi honnete.
-    // L9 : les cinq entrees ouvrent une vraie page. Le drapeau « branchee » et son infobulle
-    // « Module a venir » ont donc disparu : laisser une infobulle pareille sur une page
-    // terminee annoncait un chantier qui n'existe plus (constat M5-U-2 du registre).
-    struct Entree
+    // C11 : les cinq destinations, dans l'ordre de l'ecran. C'est le SEUL endroit ou la
+    // correspondance « libelle -> index de page » est ecrite ; afficher_page() ne la relit
+    // pas, et les cinq afficher_page(0..4) de l'application n'ont pas bouge.
+    struct Destination
     {
         const char *texte;
         int page;
         Icones::Nom icone;
     };
-    const Entree entrees[] = {
+    const Destination destinations[] = {
         { "Comptes", 0, Icones::Nom::Comptes },
         { "Transactions", 1, Icones::Nom::Transactions },
         { "Budgets", 2, Icones::Nom::Budgets },
@@ -182,30 +159,15 @@ QWidget *FenetrePrincipale::construire_barre_laterale()
         { "Réglages", 4, Icones::Nom::Reglages },
     };
 
-    for (const Entree &entree : entrees) {
-        QPushButton *bouton = ajouter_navigation(laterale, tr(entree.texte),
-                                                 entree.page, entree.icone);
-        disposition->addWidget(bouton);
+    m_barre_navigation = new BarreNavigation(this);
+    for (const Destination &destination : destinations) {
+        m_barre_navigation->ajouter_destination(tr(destination.texte), destination.page,
+                                                destination.icone);
     }
 
-    disposition->addStretch();
-
-    auto *pied = new QLabel(tr("Version 0.7 — MVP"));
-    pied->setObjectName(QStringLiteral("piedLaterale"));
-    disposition->addWidget(pied);
-
-    return laterale;
-}
-
-QPushButton *FenetrePrincipale::ajouter_navigation(QWidget *parent, const QString &texte,
-                                                     int page, Icones::Nom icone)
-{
-    // C2 bis : un bouton de navigation vient du composant commun (icone de la
-    // famille U-3, focus clavier, etat coche gere par la feuille du theme).
-    QPushButton *bouton = Composants::bouton_navigation(texte, icone, parent);
-    connect(bouton, &QPushButton::clicked, this, [this, page]() { afficher_page(page); });
-    m_boutons_navigation.append(bouton);
-    return bouton;
+    // La barre annonce, la fenetre decide : le composant ne connait aucune page.
+    connect(m_barre_navigation, &BarreNavigation::destination_demandee, this,
+            &FenetrePrincipale::afficher_page);
 }
 
 QWidget *FenetrePrincipale::construire_page_a_venir(const QString &titre,
@@ -244,12 +206,14 @@ void FenetrePrincipale::construire_interface()
     auto *centrale = new QWidget;
     centrale->setObjectName(QStringLiteral("zoneCentrale"));
 
-    auto *disposition = new QHBoxLayout(centrale);
+    // S8a : plus de barre laterale. La fenetre empile, de haut en bas, la colonne de
+    // contenu (en-tete + pages) puis la barre de navigation : la zone utile gagne les
+    // 232 px que la barre laterale occupait.
+    auto *disposition = new QVBoxLayout(centrale);
     disposition->setContentsMargins(0, 0, 0, 0);
     disposition->setSpacing(0);
-    disposition->addWidget(construire_barre_laterale());
 
-    // Colonne de droite : en-tete fixe + pages interchangeables.
+    // Colonne de contenu : en-tete fixe + pages interchangeables.
     auto *colonne = new QWidget;
     auto *colonne_disposition = new QVBoxLayout(colonne);
     // Grille de 4 px (jeton) : plus aucune marge inventee dans l'ecran.
@@ -257,11 +221,17 @@ void FenetrePrincipale::construire_interface()
                                             Jetons::Espace::xxl, Jetons::Espace::xl);
     colonne_disposition->setSpacing(Jetons::Espace::l);
 
+    // La marque vivait dans la barre laterale. Elle remonte ici, en petit, au-dessus du
+    // titre de la page : on sait toujours dans quel logiciel on est, sans payer 232 px.
+    m_marque = new QLabel(tr("Ca$hfl00d · gestion de budget"));
+    m_marque->setObjectName(QStringLiteral("marqueFenetre"));
+
     m_titre_page = new QLabel(tr("Mes comptes"));
     m_titre_page->setObjectName(QStringLiteral("titrePage"));
     m_sous_titre_page = new QLabel(tr("Suivez le solde de chacun de vos comptes."));
     m_sous_titre_page->setObjectName(QStringLiteral("sousTitrePage"));
 
+    colonne_disposition->addWidget(m_marque);
     colonne_disposition->addWidget(m_titre_page);
     colonne_disposition->addWidget(m_sous_titre_page);
 
@@ -283,6 +253,12 @@ void FenetrePrincipale::construire_interface()
     colonne_disposition->addWidget(m_pages, 1);
 
     disposition->addWidget(colonne, 1);
+
+    // La navigation ferme la fenetre, en bas : c'est elle qui donne toute sa largeur a la
+    // zone de contenu (critere de sortie de S8a).
+    construire_barre_navigation();
+    disposition->addWidget(m_barre_navigation);
+
     setCentralWidget(centrale);
 
     m_etiquette_etat = new QLabel;
@@ -309,8 +285,10 @@ void FenetrePrincipale::afficher_page(int index)
         Composants::declarer_ordre_tabulation(m_pages->currentWidget());
     }
 
-    for (int i = 0; i < m_boutons_navigation.size(); ++i) {
-        m_boutons_navigation.at(i)->setChecked(i == index);
+    // La barre du bas suit la pile : une seule source de verite, et aucun etat coche qui
+    // survive a un changement de page.
+    if (m_barre_navigation != nullptr) {
+        m_barre_navigation->set_page_courante(index);
     }
 
     // L'en-tete suit la page : un seul titre pour l'ecran, pas un titre par page.
