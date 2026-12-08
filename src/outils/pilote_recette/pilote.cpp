@@ -448,6 +448,22 @@ static void fermer_boite(QWidget *d)
     }
 }
 
+// Saisir une destination comme le ferait la main : le dossier dans le selecteur, le NOM dans
+// le champ de saisie. `selectFile()` ne suffit pas : mesure du 07/12, il n'ecrase pas un nom
+// deja propose (la sauvegarde partait sous le nom par defaut, et l'etape passait pour un echec
+// alors que le fichier etait bien ecrit, ailleurs). On tape donc dans le champ.
+static void saisir_destination(QFileDialog *fd, const QString &chemin)
+{
+    const QFileInfo cible(chemin);
+    fd->setDirectory(cible.absolutePath());
+    if (QLineEdit *champ = fd->findChild<QLineEdit *>(QStringLiteral("fileNameEdit")))
+    {
+        champ->setText(cible.fileName());
+        champ->setFocus();
+    }
+    QTest::qWait(100);
+}
+
 static void valider_selecteur(QFileDialog *fd)
 {
     // On clique le bouton du dialogue comme le ferait l'utilisateur ; « accept() » est
@@ -517,6 +533,15 @@ int main(int argc, char *argv[])
     QFile::remove(chemin);
     QFile::remove(QStringLiteral("/tmp/recette/sauvegarde.db"));
     QFile::remove(QStringLiteral("/tmp/recette/reset_sauvegarde.db"));
+    // Les sorties des etapes qui precedent : un reliquat d'un passage precedent fait apparaitre
+    // la confirmation « le fichier existe deja », que le pilote ne sait pas rendre.
+    const QDir dossierRecette(QStringLiteral("/tmp/recette"));
+    const QStringList reliquats = dossierRecette.entryList(
+        {QStringLiteral("*.csv"), QStringLiteral("parcours.db")}, QDir::Files);
+    for (const QString &nom : reliquats)
+    {
+        QFile::remove(dossierRecette.filePath(nom));
+    }
 
     // Chien de garde global : si le parcours se bloque, on le dit et on sort (3).
     std::thread garde([]() {
@@ -832,8 +857,7 @@ int main(int argc, char *argv[])
                 titres << d->windowTitle();
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
-                    fd->selectFile(destination);
-                    QTest::qWait(100);
+                    saisir_destination(fd, destination);
                     valider_selecteur(fd);
                 }
                 else
@@ -1631,8 +1655,11 @@ int main(int argc, char *argv[])
             [&](QWidget *d) {
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
-                    fd->selectFile(QStringLiteral("/tmp/recette/parcours.db"));
-                    QTest::qWait(100);
+                    // Meme geste qu'en R-09 : le nom se tape dans le champ. `selectFile()`
+                    // laisse le nom propose, et si ce nom existe deja le dialogue demande
+                    // une confirmation que le pilote ne sait pas rendre (mesure du 08/12 :
+                    // R-26 restait bloque sur « already exists »).
+                    saisir_destination(fd, QStringLiteral("/tmp/recette/parcours.db"));
                     valider_selecteur(fd);
                 }
                 else
