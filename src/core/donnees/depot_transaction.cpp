@@ -449,3 +449,76 @@ qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
 
     return requete.value(0).toLongLong();
 }
+
+qint64 DepotTransaction::total_depenses_periode(const QDate &debut, const QDate &fin) const
+{
+    if (m_base == nullptr) {
+        return 0;
+    }
+
+    QString sql = QStringLiteral(
+        "SELECT COALESCE(SUM(montant), 0) FROM transactions WHERE type = ?");
+    QList<QVariant> valeurs;
+    valeurs.append(type_vers_texte(TypeTransaction::depense));
+    if (debut.isValid()) {
+        sql += QStringLiteral(" AND date_operation >= ?");
+        valeurs.append(debut.toString(Qt::ISODate));
+    }
+    if (fin.isValid()) {
+        sql += QStringLiteral(" AND date_operation <= ?");
+        valeurs.append(fin.toString(Qt::ISODate));
+    }
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(sql)) {
+        return 0;
+    }
+    for (const QVariant &valeur : valeurs) {
+        requete.addBindValue(valeur);
+    }
+    if (!requete.exec() || !requete.next()) {
+        return 0;
+    }
+    return requete.value(0).toLongLong();
+}
+
+QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &debut,
+                                                                 const QDate &fin) const
+{
+    QList<QPair<int, qint64> > totaux;
+    if (m_base == nullptr) {
+        return totaux;
+    }
+
+    // GROUP BY plutot qu'une requete par categorie : sur 5 000 transactions, c'est la
+    // difference entre un affichage instantane et une page qui « mouline » (S9b exige < 200 ms).
+    QString sql = QStringLiteral(
+        "SELECT categorie_id, COALESCE(SUM(montant), 0) FROM transactions "
+        "WHERE type = ? AND categorie_id <> 0");
+    QList<QVariant> valeurs;
+    valeurs.append(type_vers_texte(TypeTransaction::depense));
+    if (debut.isValid()) {
+        sql += QStringLiteral(" AND date_operation >= ?");
+        valeurs.append(debut.toString(Qt::ISODate));
+    }
+    if (fin.isValid()) {
+        sql += QStringLiteral(" AND date_operation <= ?");
+        valeurs.append(fin.toString(Qt::ISODate));
+    }
+    sql += QStringLiteral(" GROUP BY categorie_id ORDER BY 2 DESC, 1 ASC");
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(sql)) {
+        return totaux;
+    }
+    for (const QVariant &valeur : valeurs) {
+        requete.addBindValue(valeur);
+    }
+    if (!requete.exec()) {
+        return totaux;
+    }
+    while (requete.next()) {
+        totaux.append(qMakePair(requete.value(0).toInt(), requete.value(1).toLongLong()));
+    }
+    return totaux;
+}

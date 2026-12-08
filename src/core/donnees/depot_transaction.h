@@ -12,6 +12,7 @@
 #define DEPOT_TRANSACTION_H
 
 #include <QDate>
+#include <QPair>
 #include <QList>
 
 #include "core/modele/filtre_transactions.h"
@@ -67,6 +68,16 @@ public:
     qint64 total_depenses(const QList<int> &categories_ids,
                           const QDate &debut,
                           const QDate &fin) const;
+
+    // S9a (tableau de bord) : total des depenses, TOUTES categories confondues, bornes de
+    // dates incluses. Meme regle que total_depenses() : une date invalide est une borne
+    // absente, et 0 est renvoye s'il n'y a rien. type = depense uniquement.
+    qint64 total_depenses_periode(const QDate &debut, const QDate &fin) const;
+
+    // S9a : les depenses par categorie sur la periode, du plus gros au plus petit. La categorie
+    // 0 (aucune) est exclue : elle ne peut pas etre « la plus consommee ». Le service y joint
+    // les noms ; le depot ne connait que des identifiants.
+    QList<QPair<int, qint64> > totaux_par_categorie(const QDate &debut, const QDate &fin) const;
 
 private:
     GestionnaireBase *m_base; // prêté, jamais possédé, jamais nullptr (voir .cpp)
