@@ -87,11 +87,23 @@ CE QUE L'APPLICATION NE FAIT PAS (hors perimetre du MVP)
   - pas de budget sur une categorie systeme, pas de budget multi-mois
 
 ---------------------------------------------------------------------------
-DOCUMENTS DU PROJET
+OU EST LE CODE, OU SONT LES DOCUMENTS
 ---------------------------------------------------------------------------
-  docs/fiches/      les fiches de module (M1 a M9)
-  docs/recette/     la recette et ses preuves
-  outils/           controle_qualite.py, LISTE_DE_RELECTURE.md
+  src/core/         le coeur : modele, depots, services (sans QtWidgets)
+  src/ui/           l'interface : fenetre, pages, dialogues, widgets, theme
+  src/bonus/        les fonctionnalites bonus, une par sous-dossier + son .pri
+  src/outils/       les outils Qt : banc_design/ (captures et mesures),
+                    pilote_recette/ (le pilote qui deroule la recette)
+  tests/            les tests automatises (tests.pro, tests_ui.pro, tests_dock.pro)
+  outils/           les scripts d'assurance qualite (controle_qualite.py)
+  docs/             UNIQUEMENT de la documentation (.md, .pdf, .docx, .txt, .png)
+                    docs/fiches/     les fiches de module (M1 a M9)
+                    docs/recette/    la recette et ses preuves
+                    docs/design/     les documents de design et les captures
+                    docs/rapport/    le rapport
+
+  Regle (08/12/2026) : aucun fichier de code (.cpp, .h, .pro, .pri, .sh) sous docs/.
+  Voir docs/ARCHITECTURE_ARBORESCENCE.md.
 
 ---------------------------------------------------------------------------
 AUTEURS

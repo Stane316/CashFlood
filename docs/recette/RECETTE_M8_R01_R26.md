@@ -9,7 +9,7 @@ servir.
 |---|---|
 | **Version recettée** | `develop` après la fusion de la PR #36 (`93603a9`) — 0 ERREUR, 311 AVERT |
 | **Date du passage** | **07 / 12 / 2026** (horloge du poste de recette : elle apparaît dans les captures) |
-| **Exécuté par** | **passage technique automatisé** : le pilote `docs/recette/PILOTE/pilote.cpp` agit sur les vrais widgets, sur Linux + Xvfb, **Qt 5.15.15** ; sortie brute dans `PILOTE/sortie_pilote.txt` |
+| **Exécuté par** | **passage technique automatisé** : le pilote `src/outils/pilote_recette/pilote.cpp` agit sur les vrais widgets, sur Linux + Xvfb, **Qt 5.15.15** ; sortie brute dans `sorties_pilote/sortie_pilote.txt` |
 | **Re-passe sur un second poste** | **à faire** : Stane (Windows, Qt 5.12.12), puis Fulbert pour R-01 à R-09 et R-24 |
 | **Poste du passage ci-dessous** | Debian 13 (conteneur), serveur graphique Xvfb 1600×1000, **Qt 5.15.15**, MinGW absent ; kit visé par le rendu : **Windows + Qt 5.12.12** |
 | **Base de départ** | supprimée avant de commencer (`…/IFRI-G16/Cashflood/cashflood.db`) |
@@ -156,7 +156,7 @@ indisponible, petite fenêtre). Elles sont citées par la ligne de recette qui l
 
 **Un troisième passage, sur la même grille, pour vérifier `DEF-FILTRES-01` et rien d'autre.**
 Instrument identique (le pilote), base neuve, mêmes 26 lignes. Les sorties brutes sont archivées :
-`PILOTE/sortie_avant_correctif.txt` (avant) et `PILOTE/sortie_apres_correctif.txt` (après).
+`sorties_pilote/sortie_avant_correctif.txt` (avant) et `sorties_pilote/sortie_apres_correctif.txt` (après).
 
 | Ligne | Avant le correctif | Après le correctif | Ce qui a changé |
 |---|---|---|---|

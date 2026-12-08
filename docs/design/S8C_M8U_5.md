@@ -12,7 +12,7 @@ La condition etait donc : **mesurer avant de redessiner**.
 
 ## 2. Ce que la mesure dit
 
-Banc `docs/design/outils/captures_ecrans.cpp`, jeu de donnees identique, plateforme `offscreen`,
+Banc `src/outils/banc_design/captures_ecrans.cpp`, jeu de donnees identique, plateforme `offscreen`,
 quatre tailles de fenetre. La colonne « defilement » est `horizontalScrollBar()->maximum()`, c'est a
 dire le nombre de pixels qu'il faut faire defiler pour voir la fin du tableau.
 

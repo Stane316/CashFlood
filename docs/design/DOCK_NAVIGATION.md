@@ -55,7 +55,7 @@ Ce qui s'ajoute, et qui vient du composant :
 
 ## 4. Les mesures
 
-Banc `docs/design/outils/captures_ecrans.cpp`, fenêtre **1100 × 720**, `offscreen`, même jeu de
+Banc `src/outils/banc_design/captures_ecrans.cpp`, fenêtre **1100 × 720**, `offscreen`, même jeu de
 données dans les trois passages.
 
 | Mesure | `develop` avant S8a | S8a (barre plate) | S8a-v2 (dock) | S8a-v3 (retouches) |

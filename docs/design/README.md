@@ -29,7 +29,7 @@ s'ouvre pas par la barre. C'est un test, sous une autre forme.
 
 ```bash
 mkdir -p build-captures && cd build-captures
-qmake /chemin/vers/docs/design/outils/captures_ecrans.pro
+qmake /chemin/vers/src/outils/banc_design/captures_ecrans.pro
 make -j6
 
 # sous Linux sans écran (le cas de la machine de mesure) :
@@ -49,7 +49,7 @@ séries comparables, ligne à ligne.
 
 ```bash
 git worktree add /tmp/avant develop                      # la version d'avant
-cp docs/design/outils/captures_ecrans.* /tmp/avant/docs/design/outils/   # le banc, copié
+cp src/outils/banc_design/captures_ecrans.* /tmp/avant/src/outils/banc_design/   # le banc, copié
 # puis compiler les deux dossiers séparément et comparer mesures/avant.txt et mesures/apres.txt
 ```
 
