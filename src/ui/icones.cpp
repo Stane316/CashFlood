@@ -74,6 +74,16 @@ void dessiner(QPainter &peintre, Icones::Nom nom)
         }
         break;
 
+    case Icones::Nom::TableauDeBord:
+        // Un cadran : le demi-cercle des jauges, l'aiguille, et deux traits de graduation.
+        // Choisi plutot qu'une grille de cases ; le dock n'a pas de place pour un dessin
+        // detaille, et le demi-cercle se reconnait a 36 px.
+        peintre.drawArc(QRectF(4.5, 8.0, 15.0, 15.0), 0 * 16, 180 * 16);
+        peintre.drawLine(QPointF(12.0, 15.5), QPointF(16.4, 10.2)); // l'aiguille
+        peintre.drawLine(QPointF(4.5, 8.0), QPointF(4.5, 10.5));
+        peintre.drawLine(QPointF(19.5, 8.0), QPointF(19.5, 10.5));
+        break;
+
     case Icones::Nom::Ajouter:
         peintre.drawLine(QPointF(12.0, 5.0), QPointF(12.0, 19.0));
         peintre.drawLine(QPointF(5.0, 12.0), QPointF(19.0, 12.0));

@@ -20,6 +20,8 @@
 #include <QHeaderView>
 #include <QLayout>
 #include <QLabel>
+#include <QListWidget>
+#include <QProgressBar>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPushButton>
@@ -331,10 +333,22 @@ int main(int argc, char *argv[])
                                   : QStringLiteral("ABSENTE"))
           << "\n\n";
 
-    const QStringList noms_pages = { "0_comptes", "1_transactions", "2_budgets",
-                                     "3_categories", "4_reglages" };
+    // S9b : le dock porte SIX destinations, et la PREMIERE n'est plus la page 0. L'ordre des
+    // entrees et l'ordre des pages ne coincident donc plus : le banc dit pour chacune quelle
+    // page il attend, au lieu de supposer « entree i = page i » (le raccourci qui a masque le
+    // probleme pendant deux lots).
+    struct PageAttendue
+    {
+        int index;
+        const char *nom;
+    };
+    const PageAttendue attendues[] = {
+        { 5, "5_tableau_de_bord" }, { 0, "0_comptes" }, { 1, "1_transactions" },
+        { 2, "2_budgets" },         { 3, "3_categories" }, { 4, "4_reglages" }
+    };
+    const int nombre_attendu = static_cast<int>(sizeof(attendues) / sizeof(attendues[0]));
     int echecs_navigation = 0;
-    for (int i = 0; i < pile->count() && i < noms_pages.size(); ++i)
+    for (int i = 0; i < destinations.size() && i < nombre_attendu; ++i)
     {
         // On ouvre la page PAR LA NAVIGATION, jamais par un setCurrentIndex deguise : c'est
         // le critere de S8a (« les 5 pages sont ouvrables depuis la barre »).
@@ -349,16 +363,17 @@ int main(int argc, char *argv[])
         attendre();
 
         QWidget *page = pile->currentWidget();
-        const bool bonne_page = (pile->currentIndex() == i);
+        const bool bonne_page = (pile->currentIndex() == attendues[i].index);
         if (!bonne_page)
         {
             ++echecs_navigation;
         }
-        const QString capture = dossier + QStringLiteral("/page_") + noms_pages.at(i)
-                                + QStringLiteral(".png");
+        const QString capture = dossier + QStringLiteral("/page_")
+                                + QString::fromLatin1(attendues[i].nom) + QStringLiteral(".png");
         fenetre.grab().save(capture);
 
-        out() << "Page " << i << " (" << noms_pages.at(i) << ") : ouverte par " << moyen
+        out() << "Page " << attendues[i].index << " (" << attendues[i].nom
+              << ") : ouverte par " << moyen
               << " -> index de pile = " << pile->currentIndex()
               << (bonne_page ? " OK" : " ECHEC")
               << ", largeur page = " << (page != nullptr ? page->width() : -1) << " px\n";
@@ -367,6 +382,24 @@ int main(int argc, char *argv[])
             out() << "    page   : hauteur " << page->height() << " px | blocs : "
                   << ligne_blocs(page) << "\n";
             out() << "    " << ligne_tableaux(page) << "\n";
+        // S9b : les trois chiffres du tableau de bord, lus A L'ECRAN (pas dans le service : ce
+        // que le banc verifie, c'est ce que l'utilisateur voit).
+        if (attendues[i].index == 5)
+        {
+            auto texte_de = [page](const char *nom) {
+                QLabel *etiquette = page->findChild<QLabel *>(QString::fromLatin1(nom));
+                return etiquette != nullptr ? etiquette->text() : QStringLiteral("(absent)");
+            };
+            QProgressBar *barre_globale =
+                page->findChild<QProgressBar *>(QStringLiteral("progression_globale"));
+            QListWidget *alertes =
+                page->findChild<QListWidget *>(QStringLiteral("liste_alertes"));
+            out() << "    chiffres du tableau de bord : total = « " << texte_de("total_depenses")
+                  << " » | reste = « " << texte_de("reste_a_depenser") << " » | categorie = « "
+                  << texte_de("categorie_dominante") << " »\n";
+            out() << "    progression globale = " << (barre_globale ? barre_globale->value() : -1)
+                  << " % | alertes affichees = " << (alertes ? alertes->count() : -1) << "\n";
+        }
         }
         out() << "    capture : " << capture << "\n";
     }

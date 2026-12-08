@@ -24,6 +24,7 @@ class PageComptes;
 class PageTransactions;
 class PageCategories;
 class PageReglages;
+class PageTableauDeBord;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
@@ -39,7 +40,12 @@ enum : int
     Transactions = 1,
     Budgets = 2,
     Categories = 3,
-    Reglages = 4
+    Reglages = 4,
+    // BO-8 (S9b) : le tableau de bord est la SIXIEME destination. Il recoit l'index 5, donc
+    // AUCUNE des cinq pages existantes ne change de numero : la liste « 0 a 4 » est ecrite
+    // partout dans le produit (menu, pastilles, recette, pilote), et la deplacer aurait casse
+    // ces appelants sans rien apporter. C'est la page AFFICHEE au lancement qui change.
+    TableauDeBord = 5
 };
 }
 
@@ -106,6 +112,7 @@ private:
     PageBudgets *m_page_budgets = nullptr;
     // L9 (M5-U-2) : la vraie page des reglages, index 4 de la barre laterale.
     PageReglages *m_page_reglages = nullptr;
+    PageTableauDeBord *m_page_tableau_de_bord = nullptr;
     QStackedWidget *m_pages = nullptr;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;

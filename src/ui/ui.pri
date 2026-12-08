@@ -81,6 +81,11 @@ FORMS += \
     $$PWD/dialogues/dialogue_parametres.ui
 
 # --- Reglages (M5-U-2, lot L9) -- CRLF : fichier -text (.gitattributes 3)
+# BO-8 (S9b) : l'ecran d'accueil. Pas de .ui : trois cartes et deux listes se decrivent plus
+# courtement en code, et cela evite un en-tete genere de plus a nettoyer.
+HEADERS += $$PWD/pages/page_tableau_de_bord.h
+SOURCES += $$PWD/pages/page_tableau_de_bord.cpp
+
 HEADERS += $$PWD/pages/page_reglages.h
 SOURCES += $$PWD/pages/page_reglages.cpp
 FORMS += $$PWD/pages/page_reglages.ui
