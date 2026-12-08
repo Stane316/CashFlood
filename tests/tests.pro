@@ -64,6 +64,10 @@ SOURCES -= $$PWD/test_dock.cpp
 # modele decore la colonne du nom. Il vit dans tests_pastilles.pro, avec les pastilles.
 SOURCES -= $$PWD/test_modele_categories.cpp
 
+# Quatrieme occurrence, BO-1 (S11a) : test_graphiques.cpp cree des widgets (il demande la vue
+# des graphiques et la detruit). Meme regle, meme endroit que les trois autres.
+SOURCES -= $$PWD/test_graphiques.cpp
+
 # Et test_pastilles.cpp, pour la meme raison : QPixmap, QPainter et le dialogue des
 # categories. La regle tient en une phrase : un projet QT -= gui ne compile aucun
 # fichier de test qui touche a l'interface, pas seulement ceux qui creent une fenetre.

@@ -28,6 +28,7 @@
 #include <QScrollBar>
 #include <QSqlDatabase>
 #include <QStackedWidget>
+#include <QTabWidget>
 #include <QTableView>
 #include <QTextStream>
 #include <QThread>
@@ -403,6 +404,48 @@ int main(int argc, char *argv[])
                   << texte_de("categorie_dominante") << " »\n";
             out() << "    progression globale = " << (barre_globale ? barre_globale->value() : -1)
                   << " % | alertes affichees = " << (alertes ? alertes->count() : -1) << "\n";
+
+            // BO-1 (S11a) : la preuve du risque R-2, lue A L'ECRAN. Avec Qt Charts le
+            // tableau de bord porte un onglet « Graphiques » ; sans lui, il ne doit y avoir
+            // NI onglet NI zone vide, mais une ligne qui explique l'absence. Le banc le dit,
+            // et prend la capture de l'onglet quand il existe.
+            QTabWidget *onglets =
+                page->findChild<QTabWidget *>(QStringLiteral("onglets_tableau_de_bord"));
+            QLabel *repli = page->findChild<QLabel *>(QStringLiteral("texte_sans_graphiques"));
+            if (onglets != nullptr)
+            {
+                QStringList titres;
+                for (int t = 0; t < onglets->count(); ++t)
+                {
+                    titres << onglets->tabText(t);
+                }
+                out() << "    graphiques : ONGLET PRESENT (" << onglets->count()
+                      << " onglets : " << titres.join(QStringLiteral(", ")) << ")\n";
+                onglets->setCurrentIndex(onglets->count() - 1);
+                attendre();
+                const QString capture_graphiques =
+                    dossier + QStringLiteral("/page_5_tableau_de_bord_graphiques.png");
+                fenetre.grab().save(capture_graphiques);
+                out() << "    graphiques : camembert = "
+                      << (page->findChild<QWidget *>(QStringLiteral("graphique_categories"))
+                              != nullptr
+                              ? "present"
+                              : "absent")
+                      << " | barres = "
+                      << (page->findChild<QWidget *>(QStringLiteral("graphique_mois")) != nullptr
+                              ? "presentes"
+                              : "absentes")
+                      << " | capture : " << capture_graphiques << "\n";
+                onglets->setCurrentIndex(0);
+                attendre();
+            }
+            else
+            {
+                out() << "    graphiques : PAS D'ONGLET (Qt Charts absent) -- ligne de repli "
+                      << (repli != nullptr && repli->isVisible() ? "AFFICHEE" : "ABSENTE")
+                      << " : « " << (repli != nullptr ? repli->text() : QStringLiteral("(absente)"))
+                      << " »\n";
+            }
         }
         }
         out() << "    capture : " << capture << "\n";
