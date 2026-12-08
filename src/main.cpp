@@ -86,7 +86,10 @@ int main(int argc, char *argv[])
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
     ServiceParametres service_parametres(&depot_parametres);
-    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base);
+    // S9a : le depot des categories est fourni pour que le tableau de bord puisse NOMMER la
+    // categorie la plus consommee.
+    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
+                                  &depot_categories);
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
 

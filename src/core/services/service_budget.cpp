@@ -11,6 +11,7 @@
 #include <QSet>
 
 #include "core/donnees/depot_budget.h"
+#include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/services/service_parametres.h"
@@ -19,10 +20,12 @@ ServiceBudget::ServiceBudget(DepotBudget *depot_budget,
                              DepotTransaction *depot_transaction,
                              ServiceParametres *parametres,
                              GestionnaireBase *gestionnaire,
+                             DepotCategorie *depot_categorie,
                              QObject *parent)
     : QObject(parent)
     , m_depot_budget(depot_budget)
     , m_depot_transaction(depot_transaction)
+    , m_depot_categorie(depot_categorie)
     , m_parametres(parametres)
     , m_gestionnaire(gestionnaire)
 {
@@ -143,6 +146,76 @@ QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference
         resultats.append(progression);
     }
     return resultats;
+}
+
+// ----------------------------------------------------------------------------
+// S9a — les trois chiffres du tableau de bord
+// ----------------------------------------------------------------------------
+qint64 ServiceBudget::total_depenses(const QDate &date_reference) const
+{
+    if (!est_pret() || !date_reference.isValid()) {
+        return 0;
+    }
+    const PeriodeBudgetaire periode = periode_courante(date_reference);
+    if (!periode.est_valide()) {
+        return 0;
+    }
+    return m_depot_transaction->total_depenses_periode(periode.debut(), periode.fin());
+}
+
+qint64 ServiceBudget::reste_a_depenser(const QDate &date_reference) const
+{
+    if (!est_pret() || !date_reference.isValid()) {
+        return 0;
+    }
+
+    // On repart des progressions : c'est le calcul que la page Budgets affiche deja, ligne par
+    // ligne. Le recalculer ici ferait une seconde source de verite.
+    qint64 reste = 0;
+    const QList<ProgressionBudget> suivis = progressions(date_reference);
+    for (const ProgressionBudget &suivi : suivis) {
+        // Un depassement compte en negatif : « reste a depenser » de l'ensemble = plafonds
+        // moins depenses, depassements compris. Une somme bornee a 0 cacherait un budget
+        // rouge derriere un budget vert.
+        reste += suivi.budget.plafond - suivi.depense;
+    }
+    return reste;
+}
+
+ServiceBudget::CategorieConsommee
+ServiceBudget::categorie_la_plus_consommee(const QDate &date_reference) const
+{
+    CategorieConsommee resultat;
+    if (!est_pret() || !date_reference.isValid()) {
+        return resultat;
+    }
+    const PeriodeBudgetaire periode = periode_courante(date_reference);
+    if (!periode.est_valide()) {
+        return resultat;
+    }
+
+    // Le depot trie deja du plus gros au plus petit : on ne lit que la premiere ligne.
+    const QList<QPair<int, qint64> > totaux =
+        m_depot_transaction->totaux_par_categorie(periode.debut(), periode.fin());
+    if (totaux.isEmpty()) {
+        return resultat;
+    }
+
+    resultat.id = totaux.first().first;
+    resultat.montant = totaux.first().second;
+
+    // Le nom vient du depot des categories ; sans lui (service construit sans cette
+    // dependance), on garde l'identifiant et le montant, et le nom reste vide.
+    if (m_depot_categorie != nullptr) {
+        const QList<Categorie> categories = m_depot_categorie->lister();
+        for (const Categorie &categorie : categories) {
+            if (categorie.id == resultat.id) {
+                resultat.nom = categorie.nom;
+                break;
+            }
+        }
+    }
+    return resultat;
 }
 
 Resultat ServiceBudget::valider(QString *nom, qint64 plafond,
