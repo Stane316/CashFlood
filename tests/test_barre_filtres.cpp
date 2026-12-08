@@ -14,6 +14,7 @@
 #include <QtTest>
 
 #include <QComboBox>
+#include <QPushButton>
 #include <QSignalSpy>
 
 #include "core/donnees/depot_categorie.h"
@@ -248,6 +249,38 @@ private slots:
         QCOMPARE(liste_comptes()->itemData(0).toInt(), 0);
         QCOMPARE(liste_categories()->itemData(0).toInt(), 0);
         QCOMPARE(liste_categories()->itemText(0), QStringLiteral("Toutes les catégories"));
+    }
+    // --- Le bouton « Reinitialiser » ---
+    // Constat du 09/12 : « le bouton Reinitialiser n'a aucun effet visible ». Il en avait un,
+    // mais seulement quand un filtre etait pose — et rien ne le disait. La regle retenue :
+    // le bouton se grise quand il n'y a rien a reinitialiser, et s'active des qu'un critere
+    // s'ecarte de l'etat par defaut.
+
+    void le_bouton_reinitialiser_est_grise_a_l_ouverture()
+    {
+        auto *bouton = m_barre->findChild<QPushButton *>(QStringLiteral("bouton_reinitialiser"));
+        QVERIFY(bouton != nullptr);
+        QVERIFY(!bouton->isEnabled());
+        QVERIFY(!m_barre->a_des_filtres());
+    }
+
+    void le_bouton_reinitialiser_s_active_des_qu_un_filtre_est_pose()
+    {
+        auto *bouton = m_barre->findChild<QPushButton *>(QStringLiteral("bouton_reinitialiser"));
+        QVERIFY(bouton != nullptr);
+
+        // Un critere suffit, et c'est le plus simple : une categorie choisie.
+        QComboBox *liste = liste_categories();
+        QVERIFY(liste->count() > 1);
+        liste->setCurrentIndex(1);
+        QVERIFY(m_barre->a_des_filtres());
+        QVERIFY(bouton->isEnabled());
+
+        // Et le bouton ramene bien a l'etat par defaut, puis se grise lui-meme.
+        bouton->click();
+        QCOMPARE(liste->currentIndex(), 0);
+        QVERIFY(!m_barre->a_des_filtres());
+        QVERIFY(!bouton->isEnabled());
     }
 };
 

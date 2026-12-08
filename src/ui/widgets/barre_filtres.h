@@ -67,6 +67,11 @@ public:
     // l'efface et rend la place au tableau.
     void afficher_erreur(const QString &message);
 
+    // Vrai des qu'un critere s'ecarte de l'etat par defaut. Sert a griser « Reinitialiser »
+    // quand il n'y a rien a reinitialiser : un bouton qui ne peut rien faire doit se voir,
+    // sinon l'utilisateur le croit casse (constat du 09/12).
+    bool a_des_filtres() const;
+
 signals:
     // Emis quand la saisie est LISIBLE et a change : apres la pause de frappe pour le
     // texte, tout de suite pour le reste. Jamais quand un montant n'est pas un nombre.

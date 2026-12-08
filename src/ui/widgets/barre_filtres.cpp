@@ -95,6 +95,11 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     connect(m_ui->bouton_ce_mois, &QPushButton::clicked, this, &BarreFiltres::sur_ce_mois);
     connect(m_ui->bouton_mois_dernier, &QPushButton::clicked, this,
             &BarreFiltres::sur_mois_dernier);
+
+    // A l'ouverture, aucun filtre n'est pose : « Reinitialiser » n'a rien a faire et se
+    // montre tel quel. Un bouton grise dit « pas maintenant » ; un bouton actif qui ne fait
+    // rien dit « casse » — et c'est ce qu'on nous a signale le 09/12.
+    m_ui->bouton_reinitialiser->setEnabled(false);
 }
 
 BarreFiltres::~BarreFiltres()
@@ -291,6 +296,23 @@ void BarreFiltres::reinitialiser()
     m_erreur_de_saisie = false;
     afficher_erreur(QString());
     activer_dates();
+    // Plus rien a reinitialiser : le bouton le dit, au lieu de rester cliquable et muet.
+    m_ui->bouton_reinitialiser->setEnabled(a_des_filtres());
+}
+
+bool BarreFiltres::a_des_filtres() const
+{
+    // L'etat par defaut est celui du constructeur : champ vide, « Tous » partout, dates
+    // decochees, montants vides. Tout ecart est un filtre — y compris une date cochee sans
+    // changement de valeur, parce que c'est bien elle qui filtre.
+    return !m_ui->champ_texte->text().isEmpty()
+           || m_ui->liste_deroulante_compte->currentIndex() > 0
+           || m_ui->liste_deroulante_categorie->currentIndex() > 0
+           || m_ui->liste_deroulante_type->currentIndex() > 0
+           || m_ui->case_date_min->isChecked()
+           || m_ui->case_date_max->isChecked()
+           || !m_ui->champ_montant_min->text().isEmpty()
+           || !m_ui->champ_montant_max->text().isEmpty();
 }
 
 void BarreFiltres::emettre_filtre()
@@ -314,6 +336,9 @@ void BarreFiltres::emettre_filtre()
         m_erreur_de_saisie = false;
         afficher_erreur(QString());
     }
+    // L'etat du bouton suit les criteres, au meme moment que le filtre : une seule regle,
+    // un seul endroit.
+    m_ui->bouton_reinitialiser->setEnabled(a_des_filtres());
     emit filtre_modifie();
 }
 
