@@ -41,8 +41,10 @@ PageTableauDeBord::PageTableauDeBord(ServiceBudget *service_budget, QWidget *par
 QWidget *PageTableauDeBord::carte_chiffre(const QString &libelle, QLabel **valeur,
                                           QLabel **precision)
 {
+    // On ne renomme PAS la carte : la feuille de style du produit vise `QFrame#carte`, et un
+    // nom d'objet different la laissait sans fond ni bordure — mesure du 07/12, les trois
+    // chiffres flottaient sur le fond de la page au lieu d'etre poses sur une carte.
     QFrame *carte = Composants::carte(this);
-    carte->setObjectName(QStringLiteral("carte_chiffre"));
 
     QVBoxLayout *colonne = new QVBoxLayout(carte);
     colonne->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l,
@@ -255,7 +257,11 @@ void PageTableauDeBord::rafraichir()
         m_alertes->setVisible(false);
     } else {
         const int total_alertes = depasses + approches;
-        m_texte_alertes->setText(tr("%n budget(s) à surveiller.", "", total_alertes));
+        // Le pluriel est ecrit ici : le produit ne charge aucun fichier .qm, donc la forme
+        // « %n budget(s) » s'afficherait telle quelle, avec ses parentheses.
+        m_texte_alertes->setText(total_alertes == 1
+                                     ? tr("1 budget à surveiller.")
+                                     : tr("%1 budgets à surveiller.").arg(total_alertes));
         m_alertes->setVisible(true);
         // Une seule ligne par budget : la liste ne prend jamais plus de 3 lignes de haut, pour
         // ne pas pousser la page hors de la fenetre en 960 x 600 (mesure du 07/12).
