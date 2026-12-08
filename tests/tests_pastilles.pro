@@ -35,6 +35,10 @@ HEADERS += $$PWD/registre_tests.h
 SOURCES += $$PWD/main_tests_ui.cpp
 
 # Le socle visuel dont dependent les pastilles (aucune page, aucune fenetre complete).
+# Le socle de theme : theme.cpp ne contient plus aucune teinte, il lit palette.cpp.
+# Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
+HEADERS += $$PWD/../src/ui/palette.h
+SOURCES += $$PWD/../src/ui/palette.cpp
 HEADERS += $$PWD/../src/ui/composants.h $$PWD/../src/ui/theme.h $$PWD/../src/ui/icones.h
 SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src/ui/icones.cpp
 

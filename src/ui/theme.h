@@ -9,12 +9,50 @@
 #ifndef THEME_H
 #define THEME_H
 
+#include <QFont>
+#include <QPalette>
 #include <QString>
+
+#include "ui/palette.h"
 
 class QWidget;
 
 namespace Theme
 {
+// --- Le mode du produit (sprint 01) ----------------------------------------
+// Deux jeux de couleurs, un seul actif a la fois. `Clair` est le mode par defaut :
+// `main.cpp` l'applique explicitement au demarrage, et rien ne change tant que
+// personne n'appelle `appliquer(Mode::Sombre)` (ce sera BO-4).
+enum class Mode
+{
+    Clair,
+    Sombre
+};
+
+// Le jeu de couleurs courant. Tout le reste du fichier le lit : aucun accesseur ne
+// contient plus une teinte.
+const Palette &palette_courante();
+Mode mode_courant();
+
+// Applique un mode a TOUTE l'application : police, palette Qt, feuille de style, puis
+// emission de `theme_change()`. Sans effet visible en clair tant que les valeurs de
+// `Palette::claire()` sont celles du produit (c'est le critere de non-regression du sprint).
+void appliquer(Mode mode);
+
+// La QPalette Qt correspondant a une palette du produit. La feuille de style ne couvre
+// pas tout (menus natifs, infobulles, placeholders, quelques parties de QSpinBox) : sans
+// elle, le mode sombre laisserait des ilots blancs.
+QPalette palette_qt(const Palette &palette);
+
+// La police unique du produit, posee sur QApplication par appliquer(). C'est elle que
+// lisent les QFont() implicites : titres de graphiques, modeles, QPainter.
+QFont police_produit();
+
+// L'objet qui porte le signal `theme_change()` (voir theme.cpp). Tout element dessine au
+// code (icones, graphiques, dock) s'y connecte pour se redessiner :
+//     connect(Theme::notificateur(), SIGNAL(theme_change()), this, SLOT(se_redessiner()));
+QObject *notificateur();
+
 // Palette. Les noms disent l'usage, pas la couleur : le jour ou l'accent passe du violet au
 // vert, aucun appelant ne change.
 QString fondApplication();
@@ -27,12 +65,17 @@ QString texteSurLaterale();
 // Texte pose sur un fond plein (accent, negatif) : blanc, et c est un ROLE.
 QString texteSurFondPlein();
 QString accent();
+// L'accent employe comme TEXTE (et non comme remplissage) : plus clair que `accent()`
+// en mode sombre, ou une teinte assez foncee pour porter du blanc ne se lit pas sur
+// une surface sombre. En clair, les deux renvoient la meme valeur.
+QString accentTexte();
 QString accentClair();
 // Fond d'une LIGNE selectionnee (tableau). Distinct de accentClair : dans un tableau
 // sans grille, un fond tres pale ne se voit pas (constat du 03/12 sur la page Transactions).
 QString selection();
 QString positif();
 QString negatif();
+QString negatifPlein();   // fond plein (bouton danger) : autre role, autre contraste
 QString bordure();
 // Bordure des ELEMENTS INTERACTIFS (champ de saisie, liste deroulante, bouton a cocher).
 // Distincte de `bordure()` pour une raison mesuree (lot U-6, critere 5 du chantier M8-U) :
@@ -53,6 +96,11 @@ QString avertissement();
 // SA couleur ; une alerte est un etat du produit et ne lui emprunte jamais la sienne, meme
 // quand les deux valeurs coincident aujourd'hui.
 QString alerte();
+// Peinture du dock (voir Palette) : quatre teintes, jamais ecrites dans dock.cpp.
+QString ombre();
+QString reflet();
+QString tuileHaut();
+QString tuileBas();
 
 // Feuille de style unique de l'application (QSS). Elle est volontairement lisible et
 // commentee : un correcteur doit pouvoir suivre chaque regle.

@@ -259,11 +259,13 @@ void PageBudgets::recharger()
         barre->setRange(0, 100);
         barre->setValue(qMin(pourcentage, 100));
         barre->setTextVisible(false); // le texte est a cote, pas dessus
-        const QString couleur = progression.est_depasse() ? Theme::negatif()
-                                : (pourcentage >= SEUIL_ALERTE ? Theme::avertissement()
-                                                               : Theme::positif());
-        barre->setStyleSheet(
-            QStringLiteral("QProgressBar::chunk { background-color: %1; }").arg(couleur));
+        // La couleur du remplissage vient de la feuille globale : trois variantes, une par
+        // etat. Une feuille locale aurait fige la teinte du moment (theme sombre casse).
+        Theme::appliquer_variante(barre, progression.est_depasse()
+                                             ? QStringLiteral("barreDepassee")
+                                             : (pourcentage >= SEUIL_ALERTE
+                                                    ? QStringLiteral("barreAvertissement")
+                                                    : QStringLiteral("barrePositive")));
 
         // L'etiquette dit la verite (113 % reste 113 %) et porte « depasse » : la couleur seule
         // ne suffit pas a un daltonien.

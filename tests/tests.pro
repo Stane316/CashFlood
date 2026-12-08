@@ -72,3 +72,9 @@ SOURCES -= $$PWD/test_graphiques.cpp
 # categories. La regle tient en une phrase : un projet QT -= gui ne compile aucun
 # fichier de test qui touche a l'interface, pas seulement ceux qui creent une fenetre.
 SOURCES -= $$PWD/test_pastilles.cpp
+
+# Cinquieme occurrence, sprint 01 du Lot 1 : test_theme.cpp pose une QApplication, cree des
+# widgets (QLabel, QPushButton, QProgressBar) et lit la QPalette de l'application. Il vit dans
+# tests_theme.pro, qui demande widgets. Sans cette ligne, tests.pro ne compile plus du tout
+# (« QApplication: No such file or directory ») — verifie le 09/12/2026 : c'est bien arrive.
+SOURCES -= $$PWD/test_theme.cpp

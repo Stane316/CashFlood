@@ -9,6 +9,7 @@
 //            pretes et n'en sait pas plus (RT-13, COUCHE-02).
 // ----------------------------------------------------------------------------
 #include <QApplication>
+#include <QStyleFactory>
 #include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
@@ -58,9 +59,19 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName(QStringLiteral("IFRI-G16"));
     QCoreApplication::setApplicationName(QStringLiteral("Cashflood"));
 
-    // Une seule feuille de style pour toute l'application (src/ui/theme.cpp) : aucune
-    // fenetre ne definit de couleur elle-meme.
-    application.setStyleSheet(Theme::feuille_de_style());
+    // Le style de base est FUSION, pas le style natif de la plateforme. Sans cela, Qt
+    // prend « windowsvista » sous Windows 11 et « Fusion » sous Linux : les fleches des
+    // listes, les cases a cocher et les barres de defilement ne se ressemblent plus d'une
+    // machine a l'autre, et le style natif ignore une partie de la QPalette (genant en
+    // sombre). Fusion est compile dans Qt : il n'y a rien a installer.
+    application.setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+
+    // Une seule feuille de style et une seule palette pour toute l'application
+    // (src/ui/theme.cpp et palette.cpp) : aucune fenetre ne definit de couleur elle-meme.
+    // `appliquer` pose aussi la police du produit — c'est le correctif de « la police
+    // change selon l'endroit » : sans elle, les QFont() crees par le code (graphiques,
+    // modeles, QPainter) gardaient la police systeme.
+    Theme::appliquer(Theme::Mode::Clair);
 
     // ------------------------------------------------------------------------
     // La composition (S2b). Trois etages, toujours dans cet ordre : la connexion,

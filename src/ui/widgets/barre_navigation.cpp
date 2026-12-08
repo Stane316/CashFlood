@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // barre_navigation.cpp
-// rôle    : implementation de barre_navigation.h.
+// Rôle    : implementation de barre_navigation.h.
 // Module  : M8-U (design I, S8a)   Auteur : Stane   Date : 07/12/2026
 // ----------------------------------------------------------------------------
 #include "barre_navigation.h"

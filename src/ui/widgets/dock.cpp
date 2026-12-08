@@ -31,6 +31,16 @@
 
 namespace
 {
+// Le dock peint a la main, hors feuille de style : il lui faut une teinte et un alpha.
+// La teinte vient du theme (Theme::ombre(), Theme::reflet(), ...) ; l'alpha reste ici,
+// parce qu'il decrit la PEINTURE (une ombre de 4 px, un liseré de 1 px), pas le theme.
+QColor translucide(const QString &couleur, int alpha)
+{
+    QColor teinte(couleur);
+    teinte.setAlpha(alpha);
+    return teinte;
+}
+
 // Les constantes du composant d'origine, nommees (RT-15) : aucune valeur en clair dans le
 // corps des fonctions. HOP, HOP_TIME et TAIL viennent telles quelles du fichier React.
 // Mesure du 07/12 : a 0,40 le saut reservait 30 px de haut dans une barre de 74 px. A 0,18 il
@@ -328,7 +338,7 @@ void DockNavigation::peindre_etiquette(QPainter &peintre)
     // Ombre douce, carte, liseré : les trois couches du composant d'origine.
     peintre.setPen(Qt::NoPen);
     for (int i = 3; i >= 1; --i) {
-        peintre.setBrush(QColor(24, 24, 27, 12 - i * 3));
+        peintre.setBrush(translucide(Theme::ombre(), 12 - i * 3));
         peintre.drawRoundedRect(cadre.adjusted(-i, -i + 2, i, i + 2), 7 + i, 7 + i);
     }
     peintre.setBrush(QColor(Theme::fondSurface()));
@@ -523,7 +533,7 @@ void DockNavigation::paintEvent(QPaintEvent *)
     // (Le composant web la confie a un box-shadow ; en Qt elle se dessine.)
     peintre.setPen(Qt::NoPen);
     for (int i = 4; i >= 1; --i) {
-        peintre.setBrush(QColor(24, 24, 27, 8 - i));
+        peintre.setBrush(translucide(Theme::ombre(), 8 - i));
         peintre.drawRoundedRect(panneau.adjusted(-i, -i + 2, i, i + 4),
                                 rayon_panneau + i, rayon_panneau + i);
     }
@@ -532,10 +542,10 @@ void DockNavigation::paintEvent(QPaintEvent *)
     QColor fond(Theme::fondSurface());
     fond.setAlpha(204);
     peintre.setBrush(fond);
-    peintre.setPen(QPen(QColor(24, 24, 27, 18), 1));
+    peintre.setPen(QPen(translucide(Theme::ombre(), 18), 1));
     peintre.drawRoundedRect(panneau.adjusted(0.5, 0.5, -0.5, -0.5), rayon_panneau, rayon_panneau);
     // Le liseré clair du haut, qui donne l'effet de verre.
-    peintre.setPen(QPen(QColor(255, 255, 255, 230), 1));
+    peintre.setPen(QPen(translucide(Theme::reflet(), 230), 1));
     peintre.drawLine(QPointF(panneau.left() + rayon_panneau, panneau.top() + 1.5),
                      QPointF(panneau.right() - rayon_panneau, panneau.top() + 1.5));
 
@@ -552,7 +562,7 @@ void DockNavigation::paintEvent(QPaintEvent *)
             const QRectF fente = rect_element(i, 1, 0);
             const double x = fente.center().x();
             const double centre_y = rect_panneau().center().y();
-            peintre.setPen(QPen(QColor(24, 24, 27, 56), 1.5, Qt::SolidLine, Qt::RoundCap));
+            peintre.setPen(QPen(translucide(Theme::ombre(), 56), 1.5, Qt::SolidLine, Qt::RoundCap));
             peintre.drawLine(QPointF(x, centre_y - hauteur / 2), QPointF(x, centre_y + hauteur / 2));
             continue;
         }
@@ -565,18 +575,18 @@ void DockNavigation::paintEvent(QPaintEvent *)
 
         // L'ombre de la tuile (0 4px 10px -4px rgba(24,24,27,0.25)).
         peintre.setPen(Qt::NoPen);
-        peintre.setBrush(QColor(24, 24, 27, 22));
+        peintre.setBrush(translucide(Theme::ombre(), 22));
         peintre.drawRoundedRect(ombre_tuile.adjusted(-1, -1, 1, 3), rayon_tuile + 1,
                                 rayon_tuile + 1);
 
         // La tuile : degrade blanc -> #f6f6f8, liseré et reflet du haut.
         QLinearGradient degrade(tuile.topLeft(), tuile.bottomLeft());
-        degrade.setColorAt(0.0, QColor(255, 255, 255));
-        degrade.setColorAt(1.0, QColor(246, 246, 248));
+        degrade.setColorAt(0.0, QColor(Theme::tuileHaut()));
+        degrade.setColorAt(1.0, QColor(Theme::tuileBas()));
         peintre.setBrush(degrade);
-        peintre.setPen(QPen(QColor(24, 24, 27, 20), 1));
+        peintre.setPen(QPen(translucide(Theme::ombre(), 20), 1));
         peintre.drawRoundedRect(tuile.adjusted(0.5, 0.5, -0.5, -0.5), rayon_tuile, rayon_tuile);
-        peintre.setPen(QPen(QColor(255, 255, 255), 1));
+        peintre.setPen(QPen(QColor(Theme::reflet()), 1));
         peintre.drawLine(QPointF(tuile.left() + rayon_tuile, tuile.top() + 1.5),
                          QPointF(tuile.right() - rayon_tuile, tuile.top() + 1.5));
 
@@ -624,7 +634,7 @@ void DockNavigation::paintEvent(QPaintEvent *)
             peintre.setBrush(m_couleur_pastille);
             peintre.drawRoundedRect(pastille, h / 2, h / 2);
             if (!point) {
-                peintre.setPen(QColor(Qt::white));
+                peintre.setPen(QColor(Theme::texteSurFondPlein()));
                 QFont police = font();
                 police.setPixelSize(qMax(8, qRound(h * 0.62)));
                 police.setWeight(QFont::Bold);
