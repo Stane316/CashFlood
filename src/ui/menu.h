@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // menu.h
 // Role : le composant C9 du chantier M8-U — la barre de menus du produit et ses raccourcis.
-//        Trois menus seulement : Fichier, Édition, Aide. Le clavier est complet (critere 8) :
+//        Quatre menus depuis le 10/12 : Fichier, Édition, Affichage (thème), Aide. Le clavier est complet (critere 8) :
 //        Ctrl+N, Suppr, F5, Echap, Ctrl+S, Ctrl+Q.
 // Module : M8-U, lots U-5 et U-6   Auteur : Stane   Date : 05/12/2026
 // Remarque : ce fichier CONSTruit les actions et ne les branche pas. La fenetre les relie a
@@ -29,6 +29,7 @@ struct Actions
     QAction *exporter = nullptr;       // Ctrl+E  : exporte les operations filtrees (BO-2)
     QAction *quitter = nullptr;        // Ctrl+Q
     QAction *a_propos = nullptr;       //         : Aide > A propos
+    QAction *theme_sombre = nullptr;   // Ctrl+Maj+T : bascule clair / sombre (BO-4, Lot 2)
 };
 
 // Pose la barre de menus sur la fenetre et renvoie les actions, pretes a etre reliees.

@@ -97,6 +97,15 @@ int main(int argc, char *argv[])
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
     ServiceParametres service_parametres(&depot_parametres);
+
+    // BO-4 (10/12) : le mode d'affichage enregistre (0 clair, 1 sombre). Il se lit APRES la
+    // construction du service des reglages — il faut la base — et AVANT la fenetre : aucun
+    // widget n'existe encore, donc il n'y a rien a redessiner. `appliquer` a deja ete appele
+    // plus haut avec `Clair` : il posait la police et la feuille, ce second appel ne fait que
+    // changer de jeu de couleurs.
+    Theme::appliquer(service_parametres.mode_affichage() == ServiceParametres::MODE_SOMBRE
+                         ? Theme::Mode::Sombre
+                         : Theme::Mode::Clair);
     // S9a : le depot des categories est fourni pour que le tableau de bord puisse NOMMER la
     // categorie la plus consommee.
     ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,

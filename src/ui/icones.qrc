@@ -23,12 +23,14 @@
     <file alias="importer.svg">icones/importer.svg</file>
     <file alias="info.svg">icones/info.svg</file>
     <file alias="liste.svg">icones/liste.svg</file>
+    <file alias="lune.svg">icones/lune.svg</file>
     <file alias="modifier.svg">icones/modifier.svg</file>
     <file alias="monter.svg">icones/monter.svg</file>
     <file alias="ouvrir.svg">icones/ouvrir.svg</file>
     <file alias="rechercher.svg">icones/rechercher.svg</file>
     <file alias="reglages.svg">icones/reglages.svg</file>
     <file alias="reinitialiser.svg">icones/reinitialiser.svg</file>
+    <file alias="soleil.svg">icones/soleil.svg</file>
     <file alias="succes.svg">icones/succes.svg</file>
     <file alias="supprimer.svg">icones/supprimer.svg</file>
     <file alias="tableau_de_bord.svg">icones/tableau_de_bord.svg</file>

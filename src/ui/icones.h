@@ -66,7 +66,13 @@ enum class Nom
     Liste,          // lignes : une liste, un tableau
     Enregistrer,    // disquette : enregistrer un fichier
     Afficher,       // oeil : montrer un mot de passe, voir un detail
-    Ouvrir          // dossier ouvert : ouvrir un fichier ou un dossier
+    Ouvrir,         // dossier ouvert : ouvrir un fichier ou un dossier
+
+    // --- Les Deux du Lot 2 / BO-4 (10/12) ---------------------------------
+    // Le soleil et la lune : la bascule clair / sombre du menu Affichage. Une icone
+    // par etat, pour que le pictogramme dise ce que le clic VA faire.
+    Soleil,         // soleil : on est en clair, le clic passe en sombre
+    Lune            // lune : on est en sombre, le clic revient au clair
 };
 
 // Une icone d'une seule couleur, a la taille demandee (16 ou 20 px).
@@ -83,7 +89,7 @@ QIcon deux_etats(Nom nom, int taille, const QColor &au_repos, const QColor &acti
 // normale, blanche sur un fond clair, donc invisible (composants.cpp:89).
 QIcon icone_bouton(Nom nom, int taille, const QColor &normale, const QColor &desactivee);
 
-// NOUVEAU (sprint 02) : les 34 noms qui ont un fichier, pour les tests
+// Les noms qui ont un fichier (36 depuis le 10/12 : les 34 du sprint 02 + soleil et lune), pour les tests
 // (« aucune icone manquante pour les 34 noms ») et pour la revue.
 QVector<Nom> toutes();
 

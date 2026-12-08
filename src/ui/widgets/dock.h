@@ -83,6 +83,7 @@ public:
     void set_elements(const QVector<Dock::Element> &elements);
     int nombre_elements() const;
     void set_element_actif(int index);   // programme par le parent, ne declenche rien
+
     int element_actif() const;
 
     // --- Les reglages (props d'origine) -------------------------------------
@@ -124,6 +125,11 @@ signals:
     void survol_change(int index);           // -1 quand le pointeur quitte le dock
 
 public slots:
+    // BO-4 (10/12) : le dock CACHE deux teintes (l'accent et la couleur des pastilles) lues a
+    // la construction. Sans ce rafraichissement, un changement de theme laissait le panneau
+    // avec les couleurs de l'ancien mode. C'est un SLOT : le socle emet par SIGNAL/SLOT.
+    void rafraichir_theme();
+
     // Rejoue le petit saut d'un element, comme un lancement d'application. Utilise au clic,
     // et disponible pour la recette (aucun effet de bord).
     void sauter(int index);

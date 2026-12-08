@@ -502,6 +502,14 @@ void FenetrePrincipale::construire_menu()
             &FenetrePrincipale::reinitialiser_donnees);
     connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
     connect(m_actions.a_propos, &QAction::triggered, this, &FenetrePrincipale::a_propos);
+    // BO-4 : `triggered` et non `toggled` — `setChecked()` (appele par rafraichir_action_theme)
+    // emet `toggled`, et le brancher la-dessus ferait une boucle. `triggered` ne part que
+    // d'un vrai geste : le menu, le raccourci, ou action->trigger().
+    connect(m_actions.theme_sombre, &QAction::triggered, this, &FenetrePrincipale::basculer_theme);
+    // Le signal du socle, avec un objet de contexte : si la fenetre meurt, la connexion tombe.
+    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
+            SLOT(rafraichir_action_theme()));
+    rafraichir_action_theme();
 
     // Sans base ouverte, les actions qui ecrivent n'ont pas de sens : on les desactive au lieu
     // de les laisser echouer en silence (meme regle que les boutons des pages).
@@ -651,6 +659,33 @@ void FenetrePrincipale::reinitialiser_donnees()
     // Les pages se rechargent par le signal donnees_reinitialisees() (RT-17) ; la barre d'etat,
     // elle, se contente de dire ce qui vient de se passer.
     statusBar()->showMessage(tr("Vos données ont été effacées."), 4000);
+}
+
+void FenetrePrincipale::basculer_theme(bool sombre)
+{
+    Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
+
+    // Persistance (BO-4) : le choix survit a la fermeture. Le service est le seul a connaitre
+    // la table `parametres` (RT-13) ; sans base ouverte, le theme s'applique quand meme pour
+    // la session — on ne refuse pas un changement d'affichage parce que la base est absente.
+    if (m_contexte.parametres != nullptr) {
+        m_contexte.parametres->definir_mode_affichage(
+            sombre ? ServiceParametres::MODE_SOMBRE : ServiceParametres::MODE_CLAIR);
+    }
+}
+
+void FenetrePrincipale::rafraichir_action_theme()
+{
+    if (m_actions.theme_sombre == nullptr) {
+        return;
+    }
+    const bool sombre = (Theme::mode_courant() == Theme::Mode::Sombre);
+    // setChecked emet `toggled`, jamais `triggered` : pas de boucle avec le slot ci-dessus.
+    m_actions.theme_sombre->setChecked(sombre);
+    // L'icone dit l'etat COURANT : soleil quand on est en clair, lune quand on est en sombre.
+    const Icones::Nom icone = sombre ? Icones::Nom::Lune : Icones::Nom::Soleil;
+    m_actions.theme_sombre->setIcon(Icones::deux_etats(icone, 16, Theme::textePrincipal(),
+                                                       Theme::textePrincipal()));
 }
 
 void FenetrePrincipale::a_propos()

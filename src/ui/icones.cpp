@@ -82,6 +82,8 @@ QString fichier_de(Icones::Nom icone)
     case Icones::Nom::Enregistrer:   return QStringLiteral("enregistrer");
     case Icones::Nom::Afficher:      return QStringLiteral("afficher");
     case Icones::Nom::Ouvrir:        return QStringLiteral("ouvrir");
+    case Icones::Nom::Soleil:        return QStringLiteral("soleil");
+    case Icones::Nom::Lune:          return QStringLiteral("lune");
     case Icones::Nom::Aucune:        break;
     }
     return QString();
@@ -265,6 +267,9 @@ void dessiner(QPainter &peintre, Icones::Nom nom)
     case Icones::Nom::Enregistrer:
     case Icones::Nom::Afficher:
     case Icones::Nom::Ouvrir:
+    // Les deux du Lot 2 (soleil, lune) sont dans le meme cas : SVG seulement.
+    case Icones::Nom::Soleil:
+    case Icones::Nom::Lune:
     case Icones::Nom::Aucune:
         break;
     }
@@ -488,7 +493,7 @@ QIcon Icones::icone_bouton(Nom nom, int taille, const QColor &normale,
 
 QVector<Icones::Nom> Icones::toutes()
 {
-    // Les 34 noms qui ont un fichier. Aucune : pas de fichier, pas dans la liste.
+    // Les 36 noms qui ont un fichier. Aucune : pas de fichier, pas dans la liste.
     return {
         Nom::Comptes, Nom::Transactions, Nom::Budgets, Nom::Categories,
         Nom::Reglages, Nom::Ajouter, Nom::Modifier, Nom::Supprimer,
@@ -498,7 +503,8 @@ QVector<Icones::Nom> Icones::toutes()
         Nom::Calendrier, Nom::Graphiques, Nom::Argent, Nom::Reinitialiser,
         Nom::Aide, Nom::Info, Nom::FlecheGauche, Nom::FlecheDroite,
         Nom::ChevronGauche, Nom::ChevronDroite, Nom::Liste, Nom::Enregistrer,
-        Nom::Afficher, Nom::Ouvrir
+        Nom::Afficher, Nom::Ouvrir,
+        Nom::Soleil, Nom::Lune
     };
 }
 

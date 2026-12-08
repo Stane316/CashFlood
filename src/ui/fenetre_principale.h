@@ -82,6 +82,16 @@ private slots:
     void reinitialiser_donnees();
     void a_propos();
 
+    // Met la coche et l'icone (soleil / lune) de l'action en accord avec `Theme::mode_courant()`.
+    // Appelee a la construction, apres chaque bascule, et a chaque `theme_change()` — donc
+    // aussi si un autre ecran change le theme. SLOT : le socle emet par SIGNAL/SLOT.
+    void rafraichir_action_theme();
+
+    // BO-4 (10/12) : la bascule clair / sombre du menu Affichage. `sombre` vient de l'action
+    // cochable ; la fenetre applique le mode, l'enregistre, et remet l'icone de l'action a
+    // jour. Un seul chemin : l'action est la seule porte d'entree du changement de theme.
+    void basculer_theme(bool sombre);
+
 private:
     void construire_interface();
     void construire_menu();
@@ -99,6 +109,7 @@ private:
 
     void afficher_page(int index);
     void rafraichir_barre_etat();
+
 
     // Copie du contexte : des adresses, rien de plus. Les objets designes sont construits
     // par main() et lui survivent, donc ils vivent plus longtemps que cette fenetre (S2b).

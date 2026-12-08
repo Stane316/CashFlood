@@ -78,6 +78,46 @@ private slots:
         QCOMPARE(service.jour_debut_mois(), 1);
     }
 
+    // BO-4 (10/12) : le mode d'affichage (0 clair, 1 sombre). Ces cas verrouillent la seule
+    // regle qui compte : le produit s'ouvre TOUJOURS, et en clair s'il ne comprend pas la
+    // valeur enregistree. Une preference d'affichage ne doit jamais empecher le demarrage.
+    void le_mode_par_defaut_est_le_clair()
+    {
+        DepotParametre depot(&m_gestionnaire);
+        ServiceParametres service(&depot);
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_CLAIR));
+    }
+
+    void le_mode_sombre_s_enregistre_et_se_relit()
+    {
+        DepotParametre depot(&m_gestionnaire);
+        ServiceParametres service(&depot);
+        QVERIFY(service.definir_mode_affichage(ServiceParametres::MODE_SOMBRE).est_succes());
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_SOMBRE));
+        QVERIFY(service.definir_mode_affichage(ServiceParametres::MODE_CLAIR).est_succes());
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_CLAIR));
+    }
+
+    void une_valeur_de_mode_abimee_donne_le_clair()
+    {
+        DepotParametre depot(&m_gestionnaire);
+        ServiceParametres service(&depot);
+        QVERIFY(depot.definir(QStringLiteral("mode_affichage"), QStringLiteral("sombre !!")));
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_CLAIR));
+        QVERIFY(depot.definir(QStringLiteral("mode_affichage"), QStringLiteral("7")));
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_CLAIR));
+    }
+
+    void un_mode_inconnu_est_refuse_et_ne_change_rien()
+    {
+        DepotParametre depot(&m_gestionnaire);
+        ServiceParametres service(&depot);
+        QVERIFY(service.definir_mode_affichage(ServiceParametres::MODE_SOMBRE).est_succes());
+        QVERIFY(!service.definir_mode_affichage(2).est_succes());
+        QVERIFY(!service.definir_mode_affichage(-1).est_succes());
+        QCOMPARE(service.mode_affichage(), int(ServiceParametres::MODE_SOMBRE));
+    }
+
     void le_signal_part_apres_un_succes_et_jamais_apres_un_echec()
     {
         DepotParametre depot(&m_gestionnaire);

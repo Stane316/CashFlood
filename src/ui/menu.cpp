@@ -65,6 +65,16 @@ Actions construire(QMainWindow *fenetre)
 
     actions.a_propos = new QAction(QObject::tr("À &propos de Ca$hfl00d"), fenetre);
 
+    // BO-4 (10/12) : la bascule clair / sombre. L'action est COCHABLE : la coche dit l'etat,
+    // et le libelle ne change pas (un libelle qui bascule d'un clic a l'autre ne se lit pas).
+    // L'icone, elle, suit l'etat : soleil en clair, lune en sombre. Elle est posee par la
+    // fenetre (elle seule sait dans quel mode on est), pas ici.
+    actions.theme_sombre = new QAction(QObject::tr("Thème &sombre"), fenetre);
+    actions.theme_sombre->setCheckable(true);
+    actions.theme_sombre->setShortcut(QKeySequence(Qt::CTRL + Qt::SHIFT + Qt::Key_T));
+    actions.theme_sombre->setStatusTip(
+        QObject::tr("Passe l'application en thème sombre, ou revient au thème clair"));
+
     // Le menu n'est pose qu'une fois : une barre de menus par fenetre, pas une par page.
     QMenu *fichier = fenetre->menuBar()->addMenu(QObject::tr("&Fichier"));
     fichier->addAction(actions.sauvegarder);
@@ -79,6 +89,9 @@ Actions construire(QMainWindow *fenetre)
     edition->addSeparator();
     edition->addAction(actions.rafraichir);
     edition->addAction(actions.effacer_filtres);
+
+    QMenu *affichage = fenetre->menuBar()->addMenu(QObject::tr("&Affichage"));
+    affichage->addAction(actions.theme_sombre);
 
     QMenu *aide = fenetre->menuBar()->addMenu(QObject::tr("&Aide"));
     aide->addAction(actions.a_propos);
