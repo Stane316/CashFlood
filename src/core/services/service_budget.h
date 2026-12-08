@@ -19,6 +19,7 @@
 #include "core/modele/resultat.h"
 
 class DepotBudget;
+class DepotCategorie;
 class DepotTransaction;
 class GestionnaireBase;
 class ServiceParametres;
@@ -34,9 +35,13 @@ public:
     enum { NOM_LONGUEUR_MAX = 50 };
     static qint64 plafond_max() { return 1000000000000; } // même borne que les montants (RM-T1)
 
+    // S9a : le categorie est necessaire pour NOMMER la categorie la plus consommee du tableau
+    // de bord ; les identifiants seuls ne se lisent pas. Facultatif (nullptr) pour que les
+    // appelants qui n'affichent pas le tableau de bord continuent de compiler tels quels : dans
+    // ce cas, categorie_la_plus_consommee() renvoie un nom vide plutot que de planter.
     ServiceBudget(DepotBudget *depot_budget, DepotTransaction *depot_transaction,
                   ServiceParametres *parametres, GestionnaireBase *gestionnaire,
-                  QObject *parent = nullptr);
+                  DepotCategorie *depot_categorie = nullptr, QObject *parent = nullptr);
 
     QList<Budget> lister() const;
 
@@ -61,6 +66,33 @@ public:
     // à DepotTransaction, pas à ce service.
     QList<ProgressionBudget> progressions(const QDate &date_reference) const;
 
+    // ------------------------------------------------------------------------
+    // S9a — les trois chiffres du tableau de bord (BO-8)
+    // ------------------------------------------------------------------------
+    // Ils vivent ICI et pas dans la page : une somme ecrite dans une page d'interface ne se
+    // teste pas (aucun test n'ouvre de fenetre), et l'interface ne doit contenir aucun SQL.
+    // Tous passent par la periode courante, la meme que progressions() : le tableau de bord et
+    // la page Budgets ne peuvent donc jamais annoncer deux mois differents.
+
+    // Total des depenses de la periode (toutes categories), en centimes (qint64, EX-Q4).
+    // Une date invalide renvoie 0 : on n'additionne jamais « toute l'histoire du compte ».
+    qint64 total_depenses(const QDate &date_reference) const;
+
+    // Somme des restes de TOUS les budgets de la periode. Un budget depasse compte pour un
+    // reste NEGATIF : la somme dit donc la verite d'ensemble, sans masquer un depassement par
+    // un autre budget encore disponible.
+    qint64 reste_a_depenser(const QDate &date_reference) const;
+
+    // La categorie la plus consommee de la periode. id = 0 et nom vide quand il n'y a aucune
+    // depense rattachee a une categorie : l'appelant affiche alors « Aucune depense ».
+    struct CategorieConsommee
+    {
+        int id = 0;
+        QString nom;
+        qint64 montant = 0;
+    };
+    CategorieConsommee categorie_la_plus_consommee(const QDate &date_reference) const;
+
 signals:
     // Émis après chaque création, modification ou suppression réussie, jamais après un
     // échec.
@@ -81,6 +113,7 @@ private:
 
     DepotBudget *m_depot_budget;
     DepotTransaction *m_depot_transaction;
+    DepotCategorie *m_depot_categorie;
     ServiceParametres *m_parametres;
     GestionnaireBase *m_gestionnaire;
 
