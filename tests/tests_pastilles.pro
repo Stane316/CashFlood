@@ -15,8 +15,10 @@ QT += core widgets sql testlib
 
 CONFIG += c++11 console
 # Meme correctif que dans les trois autres projets : le seul avertissement vient de
-# QtCore/qfutureinterface.h, tire par <QtTest>, et n'appartient pas au depot.
-gcc: QMAKE_CXXFLAGS += -Wno-template-id-cdtor
+# QtCore/qfutureinterface.h, tire par <QtTest>, et n'appartient pas au depot. Le drapeau
+# n'existe qu'a partir de GCC 11 : en dessous, GCC ne le connait pas et l'ajoute aux erreurs
+# des qu'une autre erreur survient. On ne le pose donc que si la version le justifie.
+gcc: greaterThan(QMAKE_GCC_MAJOR_VERSION, 10): QMAKE_CXXFLAGS += -Wno-template-id-cdtor
 CONFIG -= app_bundle
 
 TARGET = tests_pastilles
