@@ -12,17 +12,18 @@ QT -= gui
 
 CONFIG += c++11 console
 # ---------------------------------------------------------------------------
-# Bruit de compilation des en-tetes de Qt (mesure du 08/12/2026) : avec GCC 14,
+# Bruit de compilation des en-tetes de Qt (mesure du 08/12/2026) : avec les GCC recents,
 # <QtTest> tire QtCore/qfutureinterface.h, qui declenche
 #   « template-id not allowed for constructor in C++20 [-Wtemplate-id-cdtor] »
-# une fois par fichier de test (28 dans tests.pro, 1 dans chacun des deux autres).
-# Ce n'est PAS notre code : aucune ligne du depot n'est en cause, et l'application
-# (qui n'inclut pas QtTest) compile avec 0 avertissement.
-# On tait CE diagnostic-la, et lui seul : tous les autres avertissements restent
-# actifs. Le garde « gcc: » evite d'envoyer un drapeau inconnu a MSVC ; GCC ignore
-# silencieusement un -Wno-... qu'il ne connait pas, donc les vieux GCC passent.
+# une fois par fichier de test. Ce n'est PAS notre code : l'application, qui n'inclut pas
+# QtTest, compile avec 0 avertissement.
+# Le drapeau n'existe qu'a partir de GCC 11 : sur un compilateur plus ancien, GCC ne le
+# connait pas et l'ajoute a la liste des erreurs des qu'une autre erreur survient (constate
+# sur le poste en Qt 5.12 : « unrecognized command line option '-Wno-template-id-cdtor' »).
+# On ne le pose donc que si la version du compilateur le justifie, et on ne tait que ce
+# diagnostic-la : tous les autres avertissements restent actifs.
 # ---------------------------------------------------------------------------
-gcc: QMAKE_CXXFLAGS += -Wno-template-id-cdtor
+gcc: greaterThan(QMAKE_GCC_MAJOR_VERSION, 10): QMAKE_CXXFLAGS += -Wno-template-id-cdtor
 CONFIG -= app_bundle
 
 TARGET = tests_dock
