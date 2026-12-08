@@ -448,6 +448,22 @@ static void fermer_boite(QWidget *d)
     }
 }
 
+// Saisir une destination comme le ferait la main : le dossier dans le selecteur, le NOM dans
+// le champ de saisie. `selectFile()` ne suffit pas : mesure du 07/12, il n'ecrase pas un nom
+// deja propose (la sauvegarde partait sous le nom par defaut, et l'etape passait pour un echec
+// alors que le fichier etait bien ecrit, ailleurs). On tape donc dans le champ.
+static void saisir_destination(QFileDialog *fd, const QString &chemin)
+{
+    const QFileInfo cible(chemin);
+    fd->setDirectory(cible.absolutePath());
+    if (QLineEdit *champ = fd->findChild<QLineEdit *>(QStringLiteral("fileNameEdit")))
+    {
+        champ->setText(cible.fileName());
+        champ->setFocus();
+    }
+    QTest::qWait(100);
+}
+
 static void valider_selecteur(QFileDialog *fd)
 {
     // On clique le bouton du dialogue comme le ferait l'utilisateur ; « accept() » est
@@ -832,8 +848,7 @@ int main(int argc, char *argv[])
                 titres << d->windowTitle();
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
-                    fd->selectFile(destination);
-                    QTest::qWait(100);
+                    saisir_destination(fd, destination);
                     valider_selecteur(fd);
                 }
                 else
