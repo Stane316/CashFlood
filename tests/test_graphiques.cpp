@@ -78,6 +78,28 @@ private slots:
         QVERIFY(!etat->text().isEmpty());
         delete vue;
     }
+    // --- S11b : les deux series sont bien la, et le rafraichissement est sans danger ---
+
+    void les_deux_graphiques_sont_dans_la_vue()
+    {
+        QWidget *vue = Graphiques::creer_vue(nullptr, nullptr);
+        if (vue == nullptr) {
+            QSKIP("Qt Charts absent : la vue n'existe pas dans cette configuration.");
+        }
+        // Les deux noms d'objet sont ceux que la recette cherche : le camembert des
+        // depenses par categorie, et les barres des revenus et depenses par mois.
+        QVERIFY(vue->findChild<QWidget *>(QStringLiteral("graphique_categories")) != nullptr);
+        QVERIFY(vue->findChild<QWidget *>(QStringLiteral("graphique_mois")) != nullptr);
+        delete vue;
+    }
+
+    void rafraichir_une_vue_absente_ne_fait_rien()
+    {
+        // La page appelle Graphiques::rafraichir() a chaque rafraichissement, sans savoir
+        // si le module est la : une vue nulle doit etre sans effet, pas un plantage.
+        Graphiques::rafraichir(nullptr);
+        QVERIFY(true);
+    }
 };
 
 DECLARER_TEST(TestGraphiques)

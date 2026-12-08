@@ -93,6 +93,39 @@ public:
     };
     CategorieConsommee categorie_la_plus_consommee(const QDate &date_reference) const;
 
+    // ------------------------------------------------------------------------
+    // S11b — les donnees des deux graphiques du tableau de bord (BO-1)
+    // ------------------------------------------------------------------------
+    // Elles vivent ici pour la meme raison que les trois chiffres de S9a : une somme
+    // ecrite dans une page d'interface ne se teste pas, et une page ne contient pas de
+    // SQL. AUCUNE requete nouvelle n'est ecrite : les deux methodes passent par les
+    // lectures qui existent deja dans DepotTransaction.
+
+    // Les depenses de la periode, par categorie, de la plus grosse a la plus petite.
+    // La categorie 0 (« aucune ») est exclue, comme dans categorie_la_plus_consommee :
+    // elle ne peut pas etre dessinee comme une part d'un camembert.
+    struct DepenseCategorie
+    {
+        int id = 0;
+        QString nom;
+        QString couleur;   // celle de la categorie (BO-3) ; vide si elle n'en a pas
+        qint64 montant = 0;
+    };
+    QList<DepenseCategorie> depenses_par_categorie(const QDate &date_reference) const;
+
+    // Les revenus et les depenses des `nombre_mois` derniers mois, du plus ancien au plus
+    // recent — l'ordre dans lequel un graphique en barres se lit. Une seule lecture pour
+    // tout l'intervalle : on ne fait pas une requete par mois.
+    struct TotauxMois
+    {
+        QDate debut;        // premier jour du mois
+        int annee = 0;
+        int mois = 0;
+        qint64 revenus = 0;
+        qint64 depenses = 0;
+    };
+    QList<TotauxMois> totaux_par_mois(const QDate &date_reference, int nombre_mois = 6) const;
+
 signals:
     // Émis après chaque création, modification ou suppression réussie, jamais après un
     // échec.

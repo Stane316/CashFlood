@@ -69,6 +69,10 @@ private:
     // nullptr dans l'autre configuration, ou l'onglet existe.
     QLabel *m_texte_sans_graphiques = nullptr;
 
+    // BO-1 : la vue des graphiques, quand elle existe. Gardee pour la rafraichir en meme
+    // temps que la page (Graphiques::rafraichir).
+    QWidget *m_vue_graphiques = nullptr;
+
     Q_DISABLE_COPY(PageTableauDeBord)
 };
 

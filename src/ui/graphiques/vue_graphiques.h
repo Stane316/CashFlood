@@ -9,14 +9,16 @@
 // configuration ne produirait rien du tout, plutot qu'une erreur de compilation
 // incomprehensible chez le professeur.
 //
-// S11a : la vue existe, l'onglet apparait, la place des deux graphiques est posee.
-// S11b : les deux series sont dessinees ici, avec les agregats du service.
+// Les deux vues sont declarees en QWidget* et non en QChartView* : ce fichier
+// d'en-tete n'a ainsi aucune dependance a QtCharts, ce qui laisse a
+// vue_graphiques.cpp le soin de porter le #include du module.
 // ----------------------------------------------------------------------------
 #ifdef CASHFLOOD_AVEC_GRAPHIQUES
 
 #ifndef VUE_GRAPHIQUES_H
 #define VUE_GRAPHIQUES_H
 
+#include <QDate>
 #include <QWidget>
 
 class QLabel;
@@ -30,16 +32,24 @@ public:
     // Le service est preté, jamais possede : meme regle que les autres pages.
     explicit VueGraphiques(ServiceBudget *service, QWidget *parent = nullptr);
 
-    // Relit les donnees et redessine. Publique pour la fenetre (apres une remise a
-    // zero) et pour la mesure, comme PageTableauDeBord::rafraichir().
+    // Relit les donnees et redessine les deux series. Publique pour la fenetre (apres une
+    // remise a zero) et pour la mesure, comme PageTableauDeBord::rafraichir().
     void rafraichir();
 
 private:
     void construire_interface();
+    void dessiner_camembert(const QDate &aujourdhui);
+    void dessiner_barres(const QDate &aujourdhui);
 
     ServiceBudget *m_service;
 
     QLabel *m_texte_etat = nullptr;
+    QLabel *m_titre_categories = nullptr;
+    QLabel *m_titre_mois = nullptr;
+
+    // Les deux QChartView, gardees en QWidget* (voir la note d'en-tete).
+    QWidget *m_vue_categories = nullptr;
+    QWidget *m_vue_mois = nullptr;
 
     Q_DISABLE_COPY(VueGraphiques)
 };

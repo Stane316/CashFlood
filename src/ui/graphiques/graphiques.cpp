@@ -33,6 +33,15 @@ QWidget *creer_vue(ServiceBudget *service, QWidget *parent)
 {
     return new VueGraphiques(service, parent);
 }
+
+void rafraichir(QWidget *vue)
+{
+    // qobject_cast : si l'appelant confie autre chose qu'une VueGraphiques, on ne fait
+    // rien plutot que de casser. Le type n'est connu que dans cette branche du #ifdef.
+    if (VueGraphiques *graphiques = qobject_cast<VueGraphiques *>(vue)) {
+        graphiques->rafraichir();
+    }
+}
 } // namespace Graphiques
 
 #else // sans Qt Charts
@@ -61,6 +70,12 @@ QWidget *creer_vue(ServiceBudget *service, QWidget *parent)
     Q_UNUSED(service)
     Q_UNUSED(parent)
     return nullptr;
+}
+
+void rafraichir(QWidget *vue)
+{
+    // Sans le module, aucune vue n'existe : il n'y a rien a rafraichir.
+    Q_UNUSED(vue)
 }
 } // namespace Graphiques
 
