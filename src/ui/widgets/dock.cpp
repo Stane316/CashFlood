@@ -19,7 +19,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPropertyAnimation>
+
 #include <QStyle>
 #include <QTimer>
 #include <QToolButton>
@@ -44,6 +44,15 @@ const double RATIO_ICONE = 0.58;  // part de la tuile occupee par l'icone
 // occupait une case de tuile entiere et laissait un trou de deux tailles entre la
 // derniere page de travail et les reglages.
 const double LARGEUR_SEPARATEUR = 2.0;
+
+// L'etiquette de survol : hauteur de la pastille, ecart avec la tuile, marge interieure.
+// Mesure du 07/12 : elle etait une fenetre separee (Qt::ToolTip) et, sur le poste de Stane, elle
+// ne s'affichait qu'apres un clic — la fenetre restait derriere la fenetre principale. Elle est
+// desormais PEINTE dans le dock, au-dessus de la tuile : une seule fenetre, aucun probleme
+// d'empilement, et elle apparait dans une capture d'ecran comme le reste.
+const int ETIQUETTE_MARGE_H = 12;   // marge interieure gauche et droite
+const int ETIQUETTE_MARGE_V = 4;    // marge interieure haut et bas
+const int ETIQUETTE_ECART_PX = 6;   // air entre le haut de la tuile et la pastille
 const int INTERVALLE_MS = 16;    // environ 60 images par seconde
 const double REPOS = 0.01;       // seuil sous lequel on considere le ressort au repos
 
@@ -71,65 +80,6 @@ protected:
     }
 };
 
-// L'etiquette qui flotte au-dessus de l'element survole. C'est une petite fenetre sans cadre :
-// dans le composant d'origine, l'etiquette sort du panneau (position absolue) ; un enfant de
-// widget ne peut pas peindre hors de sa geometrie, donc elle vit dans sa propre fenetre.
-class EtiquetteDock : public QWidget
-{
-public:
-    explicit EtiquetteDock(QWidget *parent = nullptr)
-        : QWidget(parent, Qt::ToolTip | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus)
-    {
-        setAttribute(Qt::WA_TranslucentBackground);
-        setAttribute(Qt::WA_ShowWithoutActivating);
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-        setFocusPolicy(Qt::NoFocus);
-    }
-
-    void set_texte(const QString &texte)
-    {
-        m_texte = texte;
-        QFont police = font();
-        // Mesure du 07/12 : a 13 px, le nom de la destination se devinait plus qu'il ne se
-        // lisait. Il faut qu'on sache ou l'on va sans se fier a l'icone (demande de Stane).
-        // La taille « titre » du projet (24 px), la meme que les titres de page. Pas une taille
-        // inventee : le projet tient a ses six tailles nommees. A 15 px il fallait plisser les
-        // yeux ; a 24, on sait ou l'on va sans se fier a l'icone (demande du 07/12).
-        police.setPixelSize(Jetons::Typo::titre);
-        police.setWeight(QFont::Bold);
-        setFont(police);
-        const QFontMetrics metriques(police);
-        resize(metriques.horizontalAdvance(m_texte) + 2 * Jetons::Espace::l,
-               metriques.height() + Jetons::Espace::m);
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter peintre(this);
-        peintre.setRenderHint(QPainter::Antialiasing);
-
-        const QRectF cadre = QRectF(rect()).adjusted(2, 2, -2, -2);
-        // Ombre douce, puis la carte blanche et son liseré : les trois couches du composant
-        // d'origine (inset 0 0 0 1px, 0 8px 20px -8px).
-        for (int i = 1; i <= 3; ++i) {
-            QColor ombre(24, 24, 27, 10 - i * 2);
-            peintre.setPen(Qt::NoPen);
-            peintre.setBrush(ombre);
-            peintre.drawRoundedRect(cadre.adjusted(-i, -i + 2, i, i + 2), 8 + i, 8 + i);
-        }
-        peintre.setBrush(QColor(Theme::fondSurface()));
-        peintre.setPen(QPen(QColor(Theme::bordure()), 1));
-        peintre.drawRoundedRect(cadre, 9, 9);
-
-        peintre.setPen(QColor(Theme::textePrincipal()));
-        peintre.drawText(cadre, Qt::AlignCenter, m_texte);
-    }
-
-private:
-    QString m_texte;
-};
 }  // namespace
 
 DockNavigation::DockNavigation(QWidget *parent)
@@ -138,13 +88,13 @@ DockNavigation::DockNavigation(QWidget *parent)
     , m_zones()
     , m_groupe(new QButtonGroup(this))
     , m_minuteur(new QTimer(this))
-    , m_etiquette(nullptr)
-    , m_fondu_etiquette(new QPropertyAnimation(this))
+
     , m_ressort()
     , m_taille_base(36)
     , m_grossissement(52)
     , m_distance(150)
     , m_hauteur_panneau(50)
+    , m_marge_bas(16)
     , m_ecart(10)
     , m_marge_interne(14.0)
     , m_arrondi(0.5)
@@ -181,18 +131,12 @@ DockNavigation::DockNavigation(QWidget *parent)
     // vient d'arriver, meme si le pointeur est deja reparti.
     m_minuteur_etiquette->setSingleShot(true);
     m_minuteur_etiquette->setInterval(1600);
+    // La pastille etant peinte avec les tuiles, elle n'a plus rien a cacher : on oublie
+    // l'epingle et on redessine. Plus de fenetre, donc plus de fondu de fenetre non plus.
     connect(m_minuteur_etiquette, &QTimer::timeout, this, [this]() {
         m_etiquette_epinglee = -1;
-        if (m_survole < 0 && m_etiquette != nullptr) {
-            m_etiquette->hide();
-        }
+        update();
     });
-
-    m_fondu_etiquette->setPropertyName("windowOpacity");
-    m_fondu_etiquette->setDuration(Jetons::Mouvement::rapide);
-    m_fondu_etiquette->setStartValue(0.0);
-    m_fondu_etiquette->setEndValue(1.0);
-    m_fondu_etiquette->setEasingCurve(QEasingCurve::OutCubic);
 
     setFixedHeight(hauteur_totale());
 }
@@ -274,9 +218,8 @@ void DockNavigation::set_rebond(bool actif)
 void DockNavigation::set_etiquettes(bool actives)
 {
     m_etiquettes = actives;
-    if (!actives && m_etiquette != nullptr) {
-        m_etiquette->hide();
-    }
+    setFixedHeight(hauteur_totale());
+    update();
 }
 
 void DockNavigation::set_indicateurs(bool actifs)
@@ -312,7 +255,88 @@ int DockNavigation::hauteur_totale() const
     const double saut = m_rebond ? m_grossissement * HOP : 0.0;
     // ... plus de quoi poser l'ombre du panneau (quatre halos de 4 px, pas plus).
     const double ombre = 7.0;
-    return static_cast<int>(m_marge_bas + m_hauteur_panneau + debordement + saut + ombre);
+    // ... et de quoi loger l'etiquette au-dessus de la tuile la plus haute. Sans cette reserve,
+    // la pastille serait rognee par le haut du widget des qu'une tuile monte (mesure : 36 px
+    // necessaires, 25 px disponibles). Le dock passe de 121 a 132 px, pas plus.
+    const double etiquette = m_etiquettes ? hauteur_etiquette() + ETIQUETTE_ECART_PX : 0.0;
+    const double dessus = qMax(debordement + saut, etiquette);
+    return static_cast<int>(m_marge_bas + m_hauteur_panneau + dessus + ombre);
+}
+
+double DockNavigation::hauteur_etiquette() const
+{
+    // La police est celle du reste de l'application : la taille « sous-titre » du projet
+    // (Jetons::Typo::sous_titre, 15 px), en gras. Le 24 px de la retouche precedente etait un
+    // titre de page dans une pastille de 40 px : lisible, mais hors du rythme typographique.
+    QFont police = font();
+    police.setPixelSize(Jetons::Typo::sous_titre);
+    police.setWeight(QFont::Bold);
+    return QFontMetrics(police).height() + 2 * ETIQUETTE_MARGE_V;
+}
+
+QString DockNavigation::etiquette_texte() const
+{
+    const int index = index_etiquette();
+    if (index < 0) {
+        return QString();
+    }
+    return m_elements.at(index).libelle;
+}
+
+bool DockNavigation::etiquette_visible() const
+{
+    return m_etiquettes && index_etiquette() >= 0;
+}
+
+int DockNavigation::index_etiquette() const
+{
+    // Le SURVOL passe avant l'epingle. C'est la demande du 07/12 : « des que je survole un
+    // bouton, je dois voir le nom de CE bouton ». L'epingle ne sert que lorsque le pointeur est
+    // ailleurs : elle garde l'etiquette du clic precedent pendant ses 1,6 s.
+    const int index = (m_survole >= 0) ? m_survole : m_etiquette_epinglee;
+    if (index < 0 || index >= m_elements.size() || m_elements.at(index).separateur) {
+        return -1;
+    }
+    return index;
+}
+
+void DockNavigation::peindre_etiquette(QPainter &peintre)
+{
+    const int index = index_etiquette();
+    if (index < 0) {
+        return;
+    }
+    QFont police = font();
+    police.setPixelSize(Jetons::Typo::sous_titre);
+    police.setWeight(QFont::Bold);
+    peintre.setFont(police);
+    const QFontMetrics metriques(police);
+
+    const QString texte = m_elements.at(index).libelle;
+    const double largeur = metriques.horizontalAdvance(texte) + 2 * ETIQUETTE_MARGE_H;
+    const double hauteur = hauteur_etiquette();
+
+    // Au-dessus de la tuile, centree sur elle, et TOUJOURS dans le widget : une pastille rognee
+    // serait pire que pas de pastille du tout.
+    const QRectF tuile = rect_element(index, m_mouvements.at(index).taille,
+                                      m_mouvements.at(index).montee);
+    const double x = qBound(2.0, tuile.center().x() - largeur / 2.0,
+                            qMax(2.0, double(width()) - largeur - 2));
+    const double y = qMax(2.0, tuile.top() - hauteur - ETIQUETTE_ECART_PX);
+    const QRectF cadre(x, y, largeur, hauteur);
+
+    // Ombre douce, carte, liseré : les trois couches du composant d'origine.
+    peintre.setPen(Qt::NoPen);
+    for (int i = 3; i >= 1; --i) {
+        peintre.setBrush(QColor(24, 24, 27, 12 - i * 3));
+        peintre.drawRoundedRect(cadre.adjusted(-i, -i + 2, i, i + 2), 7 + i, 7 + i);
+    }
+    peintre.setBrush(QColor(Theme::fondSurface()));
+    peintre.setPen(QPen(QColor(Theme::bordure()), 1));
+    peintre.drawRoundedRect(cadre, 8, 8);
+
+    peintre.setPen(QColor(Theme::textePrincipal()));
+    peintre.drawText(cadre, Qt::AlignCenter, texte);
 }
 
 double DockNavigation::taille_element(int index) const
@@ -383,7 +407,12 @@ void DockNavigation::reconstruire_zones()
         // La zone ne peint rien : son unique role est de porter les evenements. Elle porte le
         // nom d'objet « boutonDestination », celui que la recette et le pilote cherchent.
         zone->setAttribute(Qt::WA_Hover);
-        installEventFilter(zone);
+        // LE defaut du 07/12 : cette ligne etait ecrite `installEventFilter(zone)`, c'est-a-dire
+        // « la zone filtre les evenements du dock » — l'inverse de ce qu'il faut. Le dock ne
+        // recevait donc AUCUN Enter ni MouseMove de ses tuiles : ni etiquette au survol, ni
+        // grossissement sous le pointeur. Seul le clic marchait, parce qu'il passe par le signal
+        // `clicked`. Un test qui envoie un vrai QEvent::Enter l'a vu tout de suite.
+        zone->installEventFilter(this);
         m_groupe->addButton(zone, i);
         m_zones.append(zone);
         connect(zone, &QToolButton::clicked, this, [this, i]() { clic_recu(i); });
@@ -607,6 +636,8 @@ void DockNavigation::paintEvent(QPaintEvent *)
                                 cote_point / 2.0, cote_point / 2.0);
         }
     }
+    // --- L'etiquette de survol, peinte en dernier : elle doit passer par-dessus tout.
+    peindre_etiquette(peintre);
 }
 
 // ---------------------------------------------------------------------------- animation
@@ -759,7 +790,7 @@ void DockNavigation::montrer_etiquette_bref(int index, int duree_ms)
     }
     m_etiquette_epinglee = index;
     m_minuteur_etiquette->start(duree_ms);
-    placer_etiquette(index);
+    update();
 }
 
 void DockNavigation::survoler(int index)
@@ -767,9 +798,7 @@ void DockNavigation::survoler(int index)
     if (index < 0 || index >= m_elements.size()) {
         m_survole = -1;
         m_pointeur_dedans = false;
-        if (m_etiquette != nullptr) {
-            m_etiquette->hide();
-        }
+        update();
         demarrer_animation();
         return;
     }
@@ -781,40 +810,8 @@ void DockNavigation::survoler(int index)
     m_pointeur_dedans = true;
     m_pointeur_x = depart + index * (m_taille_base + m_ecart) + m_taille_base / 2.0;
     emit survol_change(index);
-    placer_etiquette(index);
+    update();
     demarrer_animation();
-}
-
-QWidget *DockNavigation::etiquette() const
-{
-    return m_etiquette.data();
-}
-
-// ---------------------------------------------------------------------------- etiquettes
-void DockNavigation::placer_etiquette(int index)
-{
-    if (!m_etiquettes || index < 0 || index >= m_elements.size()) {
-        if (m_etiquette != nullptr) {
-            m_etiquette->hide();
-        }
-        return;
-    }
-    if (m_etiquette == nullptr) {
-        m_etiquette = new EtiquetteDock(window());
-        m_fondu_etiquette->setTargetObject(m_etiquette.data());
-    }
-    auto *etiquette = static_cast<EtiquetteDock *>(m_etiquette.data());
-    etiquette->set_texte(m_elements.at(index).libelle);
-
-    const QRectF tuile = rect_element(index, m_mouvements.at(index).taille,
-                                      m_mouvements.at(index).montee);
-    const QPoint centre = mapToGlobal(QPoint(qRound(tuile.center().x()), qRound(tuile.top())));
-    etiquette->move(centre.x() - etiquette->width() / 2, centre.y() - etiquette->height() - 10);
-    if (!etiquette->isVisible()) {
-        etiquette->setWindowOpacity(0.0);
-        etiquette->show();
-        m_fondu_etiquette->start();
-    }
 }
 
 // ---------------------------------------------------------------------------- menu
@@ -877,11 +874,9 @@ void DockNavigation::leaveEvent(QEvent *evenement)
         m_survole = -1;
         emit survol_change(-1);
     }
-    // On ne cache pas l'etiquette si elle vient d'etre epinglee par un clic : elle a encore
+    // L'etiquette s'efface avec le survol, sauf si un clic vient de l'epingler : elle a encore
     // 1,6 s a vivre.
-    if (m_etiquette != nullptr && m_etiquette_epinglee < 0) {
-        m_etiquette->hide();
-    }
+    update();
     demarrer_animation();
 }
 
@@ -909,7 +904,7 @@ bool DockNavigation::eventFilter(QObject *objet, QEvent *evenement)
         if (m_survole != index) {
             m_survole = index;
             emit survol_change(index);
-            placer_etiquette(index);
+            update();
         }
         demarrer_animation();
         break;
@@ -917,13 +912,12 @@ bool DockNavigation::eventFilter(QObject *objet, QEvent *evenement)
     case QEvent::Enter:
         m_pointeur_dedans = true;
         m_survole = index;
-        placer_etiquette(index);
+        update();
         demarrer_animation();
         break;
     case QEvent::Leave:
-        // Rien : passer d'une case a une autre, ou au mince espace entre deux, ne doit pas
-        // faire clignoter l'etiquette. C'est DockNavigation::leaveEvent() qui la cache, quand le
-        // pointeur quitte vraiment le dock.
+        // Passer d'une case a une autre ne doit pas faire clignoter l'etiquette : c'est
+        // DockNavigation::leaveEvent() qui la retire, quand le pointeur quitte vraiment le dock.
         break;
     case QEvent::FocusIn: {
         auto *focus = static_cast<QFocusEvent *>(evenement);

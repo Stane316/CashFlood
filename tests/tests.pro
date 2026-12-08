@@ -35,3 +35,9 @@ SOURCES += $$files($$PWD/test_*.cpp)
 # (mesure du 07/12/2026 : tests.pro ne compilait plus, alors qu'il annoncait 423 cas).
 # Ces tests-la vivent dans tests_ui.pro, qui demande widgets.
 SOURCES -= $$PWD/test_barre_filtres.cpp
+
+# Meme regle pour le dock : test_dock.cpp cree des widgets (QToolButton, QEvent::Enter). Il vit
+# dans tests_dock.pro. Le 07/12, l'ajout de ce fichier a fait echouer tests.pro exactement comme
+# test_barre_filtres.cpp l'avait fait : un projet QT -= gui ne compile pas d'en-tete de widget.
+# C'est la deuxieme fois : la ligne est ici pour que la troisieme n'arrive pas.
+SOURCES -= $$PWD/test_dock.cpp
