@@ -14,6 +14,7 @@
 #include <QWidget>
 
 #include "core/modele/filtre_transactions.h"
+#include "core/modele/transaction.h"
 
 class ServiceTransaction;
 class ServiceCompte;
@@ -42,6 +43,12 @@ public:
     // Relit tout et redessine : au depart, apres chaque operation, et quand un service
     // signale un changement (trois signaux, fiche M4 etape U6).
     void rafraichir();
+
+    // BO-2 (S10) : les operations TELLES QU'AFFICHEES, filtres et tri compris, dans l'ordre des
+    // lignes. C'est la liste que l'export ecrit : « ce que je vois est ce qui sort ». Une
+    // methode sur la page plutot qu'une requete dans la fenetre : la page est la seule a
+    // connaitre le filtre courant, et aucune requete SQL ne remonte dans l'interface.
+    QList<Transaction> transactions_affichees() const;
 
 public slots:
     // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
