@@ -471,9 +471,12 @@ void FenetrePrincipale::construire_menu()
     m_actions.rafraichir->setEnabled(base_disponible);
     m_actions.effacer_filtres->setEnabled(base_disponible);
     m_actions.sauvegarder->setEnabled(base_disponible);
-    // L'export a besoin de la page des operations ; sans base, il n'y a rien a exporter.
+    // L'export depend de la base, pas de la page : construire_menu() s'execute AVANT la
+    // creation des pages, et tester m_page_transactions ici desactivait l'action pour toujours
+    // (mesure du 07/12 : le menu Fichier > Exporter restait grise). Le slot verifie lui-meme
+    // que la page existe ; l'action, elle, obeit a la seule condition qui la concerne.
     if (m_actions.exporter != nullptr) {
-        m_actions.exporter->setEnabled(base_disponible && m_page_transactions != nullptr);
+        m_actions.exporter->setEnabled(base_disponible);
     }
     m_actions.reinitialiser->setEnabled(base_disponible);
 }
