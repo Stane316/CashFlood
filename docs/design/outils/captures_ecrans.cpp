@@ -242,7 +242,11 @@ int main(int argc, char *argv[])
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
     ServiceParametres service_parametres(&depot_parametres);
-    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base);
+    // S9a : le depot des categories est transmis, comme dans main() : sans lui le banc
+    // afficherait « 53 375 FCFA » a la place d'un nom de categorie, et la capture ne
+    // prouverait pas ce que voit l'utilisateur.
+    ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
+                                  &depot_categories);
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
 
@@ -491,7 +495,8 @@ int main(int argc, char *argv[])
         }
     }
     out() << "Entree marquee apres le parcours : " << marquee
-          << " (doit etre 4, la derniere ouverte)\n";
+          << " (doit etre " << (destinations.size() - 1)
+          << ", la derniere entree du dock, qui n'est plus la page 4)\n";
     out().flush();
 
     return (echecs_navigation == 0) ? 0 : 1;
