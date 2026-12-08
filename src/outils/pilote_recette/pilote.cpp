@@ -289,9 +289,13 @@ static QString barre_etat(FenetrePrincipale *f)
 // est celui de l'en-tete de la fenetre. On lit donc le texte REELLEMENT visible.
 static QString titre_page(FenetrePrincipale *f)
 {
+    // « Tableau de bord » ajoute le 07/12 (BO-8, S9b) : c'est desormais le titre de l'ecran
+    // d'accueil. Sans lui dans cette liste, R-03 rendait une chaine VIDE — le pilote ne
+    // reconnaissait pas le titre et repondait « aucune page », ce qui ressemblait a un bug du
+    // produit alors que c'etait la liste de l'instrument qui etait incomplete.
     const QStringList connus = {QStringLiteral("Mes comptes"), QStringLiteral("Transactions"),
                                 QStringLiteral("Budgets"), QStringLiteral("Catégories"),
-                                QStringLiteral("Réglages")};
+                                QStringLiteral("Réglages"), QStringLiteral("Tableau de bord")};
     for (QLabel *l : f->findChildren<QLabel *>())
     {
         if (l->isVisible() && connus.contains(l->text()))
@@ -626,9 +630,15 @@ int main(int argc, char *argv[])
 
     // --- R-03
     {
+        // CHANGE LE 07/12/2026 (BO-8, S9b) : le produit ne s'ouvre plus sur « Mes comptes » mais
+        // sur le tableau de bord — c'est une demande explicite de la fiche BO-8 (« ouvert au
+        // lancement »), pas un effet de bord. Le critere de R-03 devient donc : l'ecran
+        // d'accueil est le tableau de bord, ET les cinq pages restent atteignables (R-04).
         const QString titre = titre_page(f);
-        const bool ok = titre == QStringLiteral("Mes comptes");
-        verdict("R-03", ok, QStringLiteral("page affichee au lancement = « %1 »").arg(titre));
+        const bool ok = titre == QStringLiteral("Tableau de bord");
+        verdict("R-03", ok,
+                QStringLiteral("page affichee au lancement = « %1 » (attendu : « Tableau de "
+                               "bord » depuis BO-8)").arg(titre));
     }
 
     // --- R-04
