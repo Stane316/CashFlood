@@ -47,6 +47,12 @@ QString texteSurLateraleFaible();
 QString texteSurLateraleEteint();
 // Ajoutee par le lot U-4 : la seule couleur d'avertissement du produit.
 QString avertissement();
+// Ajoutee le 08/12/2026 (FIX_DOCK-02) : la couleur de l'INDICATEUR d'alerte, c'est-a-dire la
+// pastille pleine posee sur une tuile du dock. A ne pas confondre avec la palette des
+// categories (palette_categories.h) : les categories sont creees par l'utilisateur et portent
+// SA couleur ; une alerte est un etat du produit et ne lui emprunte jamais la sienne, meme
+// quand les deux valeurs coincident aujourd'hui.
+QString alerte();
 
 // Feuille de style unique de l'application (QSS). Elle est volontairement lisible et
 // commentee : un correcteur doit pouvoir suivre chaque regle.
