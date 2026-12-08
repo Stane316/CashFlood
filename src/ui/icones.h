@@ -35,7 +35,8 @@ enum class Nom
     Succes,         // cercle coche
     Attention,      // triangle
     Erreur,         // cercle croix
-    Vide            // boite ouverte : etat vide
+    Vide,           // boite ouverte : etat vide
+    TableauDeBord   // cadran a trois aiguilles : le tableau de bord (BO-8)
 };
 
 // Une icone d'une seule couleur, a la taille demandee (16 ou 20 px).
