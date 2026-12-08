@@ -17,6 +17,18 @@ QT += core widgets sql testlib
 QT -= gui
 
 CONFIG += c++11 console
+# ---------------------------------------------------------------------------
+# Bruit de compilation des en-tetes de Qt (mesure du 08/12/2026) : avec GCC 14,
+# <QtTest> tire QtCore/qfutureinterface.h, qui declenche
+#   « template-id not allowed for constructor in C++20 [-Wtemplate-id-cdtor] »
+# une fois par fichier de test (28 dans tests.pro, 1 dans chacun des deux autres).
+# Ce n'est PAS notre code : aucune ligne du depot n'est en cause, et l'application
+# (qui n'inclut pas QtTest) compile avec 0 avertissement.
+# On tait CE diagnostic-la, et lui seul : tous les autres avertissements restent
+# actifs. Le garde « gcc: » evite d'envoyer un drapeau inconnu a MSVC ; GCC ignore
+# silencieusement un -Wno-... qu'il ne connait pas, donc les vieux GCC passent.
+# ---------------------------------------------------------------------------
+gcc: QMAKE_CXXFLAGS += -Wno-template-id-cdtor
 CONFIG -= app_bundle
 
 TARGET = tests_ui
