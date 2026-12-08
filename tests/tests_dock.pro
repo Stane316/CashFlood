@@ -43,6 +43,11 @@ SOURCES += $$PWD/../src/ui/widgets/dock.cpp $$PWD/../src/ui/widgets/barre_naviga
 # Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
 HEADERS += $$PWD/../src/ui/palette.h
 SOURCES += $$PWD/../src/ui/palette.cpp
+# Lot 1, sprint 02 : les icones SVG. Le MEME .pri que l'application, donc le meme
+# drapeau CASHFLOOD_AVEC_ICONES_SVG et la meme ressource : un test ne peut pas
+# dessiner autre chose que le produit (lecon de graphiques.pri).
+include($$PWD/../src/ui/icones_svg.pri)
+
 HEADERS += $$PWD/../src/ui/composants.h $$PWD/../src/ui/theme.h $$PWD/../src/ui/icones.h
 HEADERS += $$PWD/../src/ui/jetons.h
 SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src/ui/icones.cpp

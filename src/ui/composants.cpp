@@ -16,10 +16,12 @@
 #include <QFontMetricsF>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QTableView>
 #include <QTableWidget>
 #include <QTableWidgetItem>
+#include <QVector>
 
 #include "core/modele/palette_categories.h"
 #include "ui/jetons.h"
@@ -57,6 +59,90 @@ QPixmap Composants::pastille_categorie(const QString &couleur, int taille)
     return pastille;
 }
 
+namespace
+{
+// ---------------------------------------------------------------------------
+// Le suivi des boutons habilles (Lot 1, sprint 02).
+//
+// Un QIcon garde les couleurs qu'on lui a donnees au moment ou on l'a construit :
+// changer de theme ne le repeint pas tout seul. Pour que « les icones deja posees
+// soient refaites » (critere 5 de la fiche), il faut donc savoir QUELS boutons ont
+// ete habilles, et avec quoi, puis les re-habiller.
+//
+// QPointer, jamais un pointeur nu : un dialogue detruit laisse une entree nulle,
+// pas une entree qui plante. C'est le piege que la fiche du sprint signale (une
+// lambda sans objet contexte plante apres la destruction d'un dialogue) ; ici il
+// n'y a ni lambda ni objet ephemere : un objet statique, un signal, un slot.
+// ---------------------------------------------------------------------------
+struct BoutonSuivi
+{
+    QPointer<QPushButton> bouton;
+    Composants::Variante variante;
+    Icones::Nom icone;
+};
+
+QVector<BoutonSuivi> &boutons_suivis()
+{
+    static QVector<BoutonSuivi> liste;
+    return liste;
+}
+
+class Rabatteur : public QObject
+{
+    Q_OBJECT
+
+public slots:
+    void rafraichir()
+    {
+        // Copie de la liste : habiller_bouton() la met a jour pendant le parcours.
+        const QVector<BoutonSuivi> instantane = boutons_suivis();
+        for (const BoutonSuivi &suivi : instantane) {
+            if (!suivi.bouton.isNull()) {
+                Composants::habiller_bouton(suivi.bouton.data(), suivi.variante, suivi.icone);
+            }
+        }
+    }
+};
+
+Rabatteur *rabatteur()
+{
+    static Rabatteur unique;
+    static bool branche = false;
+    if (!branche) {
+        QObject::connect(Theme::notificateur(), SIGNAL(theme_change()),
+                         &unique, SLOT(rafraichir()));
+        branche = true;
+    }
+    return &unique;
+}
+
+void suivre(QPushButton *bouton, Composants::Variante variante, Icones::Nom icone)
+{
+    rabatteur();
+
+    for (BoutonSuivi &suivi : boutons_suivis()) {
+        if (suivi.bouton.data() == bouton) {
+            suivi.variante = variante;
+            suivi.icone = icone;
+            return;
+        }
+    }
+
+    // Nettoyage : les boutons detruits ne doivent pas s'accumuler indefiniment.
+    if (boutons_suivis().size() > 64) {
+        QVector<BoutonSuivi> vivants;
+        for (const BoutonSuivi &suivi : boutons_suivis()) {
+            if (!suivi.bouton.isNull()) {
+                vivants.append(suivi);
+            }
+        }
+        boutons_suivis() = vivants;
+    }
+
+    boutons_suivis().append(BoutonSuivi{bouton, variante, icone});
+}
+} // namespace
+
 void Composants::habiller_bouton(QPushButton *bouton, Variante variante, Icones::Nom icone)
 {
     if (bouton == nullptr) {
@@ -83,12 +169,20 @@ void Composants::habiller_bouton(QPushButton *bouton, Variante variante, Icones:
     if (icone != Icones::Nom::Aucune) {
         // La couleur de l'icone suit la variante : blanche sur un fond plein,
         // celle du texte sur un fond clair.
-        const QColor couleur = (variante == Variante::Secondaire)
+        const QColor normale = (variante == Variante::Secondaire)
                                    ? QColor(Theme::textePrincipal())
                                    : QColor(Theme::texteSurFondPlein());
-        bouton->setIcon(Icones::deux_etats(icone, Jetons::Icone::petite, couleur, couleur));
+        // Defaut corrige par le sprint 02 : un bouton desactive gardait l'icone
+        // normale -- blanche sur le fond clair du bouton desactive, donc invisible.
+        // Un bouton desactive se lit : son icone prend le gris du texte secondaire
+        // (5,97:1 sur le fond de l'application, au-dessus du seuil de 3:1).
+        const QColor desactivee = QColor(Theme::texteSecondaire());
+        bouton->setIcon(Icones::icone_bouton(icone, Jetons::Icone::petite, normale, desactivee));
         bouton->setIconSize(QSize(Jetons::Icone::petite, Jetons::Icone::petite));
     }
+
+    // Retenu pour pouvoir refaire l'icone quand le theme change.
+    suivre(bouton, variante, icone);
 }
 
 QFrame *Composants::carte(QWidget *parent)
@@ -345,3 +439,5 @@ int Composants::declarer_ordre_tabulation(QWidget *conteneur)
 
     return ordonnes.size();
 }
+
+#include "composants.moc"

@@ -78,3 +78,9 @@ SOURCES -= $$PWD/test_pastilles.cpp
 # tests_theme.pro, qui demande widgets. Sans cette ligne, tests.pro ne compile plus du tout
 # (« QApplication: No such file or directory ») — verifie le 09/12/2026 : c'est bien arrive.
 SOURCES -= $$PWD/test_theme.cpp
+
+# Sixieme occurrence, sprint 02 du Lot 1 : test_icones.cpp cree une QApplication, un
+# QPushButton desactive et lit la ressource des icones. Il vit dans tests_icones.pro.
+# Sans cette ligne, tests.pro ne compile plus (« QApplication: No such file or directory »),
+# exactement comme avec test_theme.cpp au sprint precedent.
+SOURCES -= $$PWD/test_icones.cpp
