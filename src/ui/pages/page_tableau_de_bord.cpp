@@ -190,6 +190,7 @@ void PageTableauDeBord::construire_interface()
     racine->setSpacing(Jetons::Espace::s);
 
     QWidget *vue_graphiques = Graphiques::creer_vue(m_service_budget, this);
+    m_vue_graphiques = vue_graphiques;
     if (vue_graphiques != nullptr) {
         QTabWidget *onglets = new QTabWidget(this);
         onglets->setObjectName(QStringLiteral("onglets_tableau_de_bord"));
@@ -212,6 +213,11 @@ void PageTableauDeBord::construire_interface()
 
 void PageTableauDeBord::rafraichir()
 {
+    // Les graphiques suivent la page : ils sont relus au meme moment qu'elle, donc un
+    // tableau de bord qui vient de voir une depense ne montre jamais un camembert de la
+    // veille. Sans le module, cet appel ne fait rien (Graphiques::rafraichir).
+    Graphiques::rafraichir(m_vue_graphiques);
+
     // Une page sans service (fenetre construite sans base) affiche des tirets, jamais un
     // plantage : c'est le cas de la page « Mes comptes » quand la base n'a pas pu s'ouvrir.
     if (m_service_budget == nullptr) {

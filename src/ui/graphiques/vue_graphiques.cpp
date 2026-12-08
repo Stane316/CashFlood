@@ -1,30 +1,72 @@
 // ----------------------------------------------------------------------------
 // vue_graphiques.cpp
-// Rôle    : implementation de vue_graphiques.h (BO-1, S11a).
+// Rôle    : les deux graphiques du tableau de bord (BO-1, S11b).
 // Module  : BO-1 (graphiques sous garde)   Auteur : Stane   Date : 08/12/2026
 //
-// S11a ne dessine encore rien : ce fichier pose la vue et son etat. Il existe pour
-// que le drapeau CASHFLOOD_AVEC_GRAPHIQUES ait un effet VISIBLE et mesurable — un
-// onglet qui apparait avec le module et disparait sans lui — au lieu d'un #ifdef
-// qui ne changerait que le contenu d'un binaire.
+// Le camembert et les barres ne lisent AUCUNE donnee par elles-memes : tout vient de
+// ServiceBudget (S9a pour les chiffres, S11b pour les deux series). La vue ne fait que
+// dessiner — c'est la regle du produit : pas de SQL dans l'interface, et une somme qui
+// vit dans une page ne se teste pas.
+//
+// Tout le fichier est sous #ifdef : sans Qt Charts il n'est meme pas compile
+// (graphiques.pri ne l'ajoute pas a SOURCES).
 // ----------------------------------------------------------------------------
 #ifdef CASHFLOOD_AVEC_GRAPHIQUES
 
 #include "ui/graphiques/vue_graphiques.h"
 
+#include <QColor>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
+#include <QSet>
 #include <QVBoxLayout>
 
+#include <QtCharts/QBarCategoryAxis>
+#include <QtCharts/QBarSeries>
+#include <QtCharts/QBarSet>
+#include <QtCharts/QChart>
+#include <QtCharts/QChartView>
+#include <QtCharts/QPieSeries>
+#include <QtCharts/QPieSlice>
+#include <QtCharts/QValueAxis>
+
+#include "core/formatage_montant.h"
+#include "core/modele/palette_categories.h"
+#include "core/services/service_budget.h"
+#include "ui/composants.h"
 #include "ui/jetons.h"
 #include "ui/theme.h"
+
+QT_CHARTS_USE_NAMESPACE
+
+namespace
+{
+// Le camembert ne dessine pas quinze parts : au-dela de huit, les etiquettes se
+// chevauchent et la figure ne se lit plus. Les parts suivantes sont regroupees.
+const int PARTS_AFFICHEES = 8;
+
+// Le nombre de mois des barres. Six : un semestre se lit d'un coup d'oeil, et c'est la
+// meme fenetre que la periode budgetaire d'un mois vue de haut.
+const int MOIS_AFFICHES = 6;
+
+QString nom_du_mois(int mois)
+{
+    static const char *const noms[] = {"janv.", "févr.", "mars", "avr.", "mai", "juin",
+                                       "juil.", "août", "sept.", "oct.", "nov.", "déc."};
+    if (mois < 1 || mois > 12) {
+        return QString();
+    }
+    return QString::fromUtf8(noms[mois - 1]);
+}
+} // namespace
 
 VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
     : QWidget(parent)
     , m_service(service)
 {
-    // Le nom d'objet sert au pilote de recette et aux tests d'interface : c'est lui
-    // qui prouve que l'onglet existe quand le module est la, et qu'il n'existe pas
-    // sinon.
+    // Le nom d'objet sert a la recette et aux tests : c'est lui qui prouve que l'onglet
+    // existe quand le module est la, et qu'il n'existe pas sinon.
     setObjectName(QStringLiteral("vue_graphiques"));
     construire_interface();
     rafraichir();
@@ -32,34 +74,252 @@ VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
 
 void VueGraphiques::construire_interface()
 {
-    QVBoxLayout *colonne = new QVBoxLayout(this);
-    colonne->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l, Jetons::Espace::l,
-                                Jetons::Espace::l);
-    colonne->setSpacing(Jetons::Espace::s);
+    QVBoxLayout *racine = new QVBoxLayout(this);
+    racine->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l, Jetons::Espace::l,
+                               Jetons::Espace::l);
+    racine->setSpacing(Jetons::Espace::s);
 
+    // La ligne d'etat sert aux cas ou il n'y a rien a dessiner (base absente, aucune
+    // donnee). Elle est vide — donc invisible — le reste du temps.
     m_texte_etat = new QLabel(this);
     m_texte_etat->setObjectName(QStringLiteral("etat_graphiques"));
     Theme::appliquer_variante(m_texte_etat, QStringLiteral("etiquetteSecondaire"));
     m_texte_etat->setWordWrap(true);
-    colonne->addWidget(m_texte_etat);
-    colonne->addStretch(1);
+    m_texte_etat->setVisible(false);
+    racine->addWidget(m_texte_etat);
+
+    QHBoxLayout *rangee = new QHBoxLayout();
+    rangee->setContentsMargins(0, 0, 0, 0);
+    rangee->setSpacing(Jetons::Espace::l);
+
+    // --- Carte 1 : les depenses par categorie --------------------------------
+    QFrame *carte_categories = Composants::carte(this);
+    QVBoxLayout *colonne_categories = new QVBoxLayout(carte_categories);
+    colonne_categories->setContentsMargins(Jetons::Espace::m, Jetons::Espace::m,
+                                           Jetons::Espace::m, Jetons::Espace::m);
+    colonne_categories->setSpacing(Jetons::Espace::xs);
+
+    m_titre_categories = new QLabel(tr("Dépenses par catégorie — période en cours"),
+                                    carte_categories);
+    m_titre_categories->setObjectName(QStringLiteral("titre_graphique_categories"));
+    QFont police = m_titre_categories->font();
+    police.setPointSize(Jetons::Typo::sous_titre);
+    police.setBold(true);
+    m_titre_categories->setFont(police);
+    m_titre_categories->setStyleSheet(
+        QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    colonne_categories->addWidget(m_titre_categories);
+
+    m_vue_categories = new QChartView(carte_categories);
+    m_vue_categories->setObjectName(QStringLiteral("graphique_categories"));
+    static_cast<QChartView *>(m_vue_categories)->setRenderHint(QPainter::Antialiasing);
+    m_vue_categories->setMinimumHeight(240);
+    colonne_categories->addWidget(m_vue_categories, 1);
+
+    // --- Carte 2 : les revenus et les depenses par mois ----------------------
+    QFrame *carte_mois = Composants::carte(this);
+    QVBoxLayout *colonne_mois = new QVBoxLayout(carte_mois);
+    colonne_mois->setContentsMargins(Jetons::Espace::m, Jetons::Espace::m, Jetons::Espace::m,
+                                     Jetons::Espace::m);
+    colonne_mois->setSpacing(Jetons::Espace::xs);
+
+    m_titre_mois = new QLabel(tr("Revenus et dépenses par mois"), carte_mois);
+    m_titre_mois->setObjectName(QStringLiteral("titre_graphique_mois"));
+    m_titre_mois->setFont(police);
+    m_titre_mois->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    colonne_mois->addWidget(m_titre_mois);
+
+    m_vue_mois = new QChartView(carte_mois);
+    m_vue_mois->setObjectName(QStringLiteral("graphique_mois"));
+    static_cast<QChartView *>(m_vue_mois)->setRenderHint(QPainter::Antialiasing);
+    m_vue_mois->setMinimumHeight(240);
+    colonne_mois->addWidget(m_vue_mois, 1);
+
+    rangee->addWidget(carte_categories, 1);
+    rangee->addWidget(carte_mois, 1);
+    racine->addLayout(rangee, 1);
 }
 
 void VueGraphiques::rafraichir()
 {
-    if (m_texte_etat == nullptr) {
-        return;
-    }
-
     if (m_service == nullptr) {
+        // Une fenetre construite sans base confie un service nul : on le dit, et on
+        // n'essaie pas de dessiner un camembert vide.
         m_texte_etat->setText(tr("Aucune donnée : la base n'a pas pu être ouverte."));
+        m_texte_etat->setVisible(true);
+        m_vue_categories->setVisible(false);
+        m_vue_mois->setVisible(false);
         return;
     }
 
-    // S11a : la place est posee, les deux series arrivent avec S11b. La phrase dit ce
-    // qui viendra, sans promettre de chiffres qu'aucune serie ne dessine encore.
-    m_texte_etat->setText(tr("Les deux graphiques se dessineront ici : les dépenses par "
-                             "catégorie, puis les revenus et les dépenses par mois."));
+    m_texte_etat->setVisible(false);
+    m_vue_categories->setVisible(true);
+    m_vue_mois->setVisible(true);
+
+    const QDate aujourdhui = QDate::currentDate();
+    dessiner_camembert(aujourdhui);
+    dessiner_barres(aujourdhui);
+}
+
+void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
+{
+    const QList<ServiceBudget::DepenseCategorie> parts =
+        m_service->depenses_par_categorie(aujourdhui);
+
+    QChart *graphique = new QChart();
+    graphique->setBackgroundVisible(false);
+    graphique->setMargins(QMargins(0, 0, 0, 0));
+
+    if (parts.isEmpty()) {
+        graphique->setTitle(tr("Aucune dépense sur la période"));
+        graphique->legend()->hide();
+    } else {
+        QPieSeries *serie = new QPieSeries(graphique);
+        const QStringList teintes = PaletteCategories::couleurs();
+        QSet<QString> teintes_posees;
+        qint64 reste = 0;
+        qint64 total = 0;
+        for (const ServiceBudget::DepenseCategorie &part : parts) {
+            total += part.montant;
+        }
+        for (int i = 0; i < parts.size(); ++i) {
+            const ServiceBudget::DepenseCategorie &part = parts.at(i);
+            if (i >= PARTS_AFFICHEES) {
+                // Au-dela de huit parts, la fin du camembert est regroupee : une part
+                // « autres » se lit, quinze etiquettes ne se lisent pas.
+                reste += part.montant;
+                continue;
+            }
+            QPieSlice *tranche = new QPieSlice(part.nom, static_cast<qreal>(part.montant),
+                                               serie);
+            // La couleur de la categorie quand elle en a une (BO-3) : le camembert parle
+            // alors la meme langue que la liste des categories.
+            QColor teinte;
+            if (!part.couleur.isEmpty()) {
+                teinte = QColor(part.couleur);
+            } else if (!teintes.isEmpty()) {
+                teinte = QColor(teintes.at(i % teintes.size()));
+            }
+            // Deux categories peuvent legitimement porter la meme couleur : la palette de
+            // BO-3 compte huit teintes, et le jeu de recette en compte douze (« Restaurant »,
+            // « Courses », « Carburant » et « Loyer » sortent toutes en #ff375f une fois les
+            // huit prises). Sur une page Categories, deux pastilles identiques se distinguent
+            // par leur nom ; sur un camembert, deux parts de la meme teinte ne se distinguent
+            // plus. Les teintes deja posees sont donc eclaircies a la marge — la couleur
+            // choisie reste la reference, elle n'est pas remplacee.
+            // Deux teintes de plus en plus claires, puis deux de plus en plus sombres : au-dela
+            // du quatrieme doublon on rend la couleur telle quelle plutot que de tirer vers le
+            // blanc (mesure du 08/12 : la quatrieme part d'une meme couleur virait au blanc et
+            // disparaissait sur le fond clair de la carte).
+            static const int ECLAIRCIR[2] = { 120, 140 };
+            static const int ASSOMBRIR[2] = { 115, 135 };
+            if (teinte.isValid()) {
+                const QColor origine = teinte;
+                for (int essai = 0; essai < 4 && teintes_posees.contains(teinte.name()); ++essai) {
+                    teinte = (essai < 2) ? origine.lighter(ECLAIRCIR[essai])
+                                         : origine.darker(ASSOMBRIR[essai - 2]);
+                }
+            }
+            if (teinte.isValid()) {
+                teintes_posees.insert(teinte.name());
+                tranche->setBrush(teinte);
+            }
+            // Le nom et le pourcentage vont dans la LEGENDE, pas sur la tranche : mesure du
+            // 08/12, une etiquette posee a l'exterieur sortait tronquee des que le nom
+            // depassait huit caracteres (« Restaur... »). Le montant, lui, est dans le
+            // titre de la carte ; le detail par categorie reste sur la page Categories.
+            const int pourcentage = total > 0
+                                        ? static_cast<int>((part.montant * 100 + total / 2) / total)
+                                        : 0;
+            tranche->setLabel(tr("%1 (%2 %)").arg(part.nom).arg(pourcentage));
+            serie->append(tranche);
+        }
+        if (reste > 0) {
+            QPieSlice *tranche = new QPieSlice(tr("Autres"), static_cast<qreal>(reste), serie);
+            tranche->setBrush(QColor(Theme::bordureInteraction()));
+            tranche->setLabel(tr("Autres"));
+            tranche->setLabelVisible(true);
+            serie->append(tranche);
+        }
+        serie->setLabelsVisible(false);
+        graphique->addSeries(serie);
+        graphique->legend()->setVisible(true);
+        graphique->legend()->setAlignment(Qt::AlignRight);
+        // La legende en petit : mesure du 08/12, « Restaurant (12 %) » sortait tronque a la
+        // taille de police par defaut dans une carte de 500 px.
+        QFont police_legende = graphique->legend()->font();
+        police_legende.setPointSize(9);   // plus petit que la police de l'application (10)
+        graphique->legend()->setFont(police_legende);
+        m_titre_categories->setText(
+            tr("Dépenses par catégorie — %1 sur la période").arg(formater_montant(total)));
+    }
+
+    static_cast<QChartView *>(m_vue_categories)->setChart(graphique);
+}
+
+void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
+{
+    const QList<ServiceBudget::TotauxMois> mois =
+        m_service->totaux_par_mois(aujourdhui, MOIS_AFFICHES);
+
+    QChart *graphique = new QChart();
+    graphique->setBackgroundVisible(false);
+    graphique->setMargins(QMargins(0, 0, 0, 0));
+    // Pas d'animation : mesure du 08/12, les barres « poussaient » pendant une seconde
+    // et la capture du banc, prise aussitot, montrait un graphique vide. Un tableau de
+    // bord n'a pas besoin de faire joli au premier dixieme de seconde.
+    graphique->setAnimationOptions(QChart::NoAnimation);
+
+    QBarSet *revenus = new QBarSet(tr("Revenus"));
+    QBarSet *depenses = new QBarSet(tr("Dépenses"));
+    revenus->setColor(QColor(Theme::positif()));
+    depenses->setColor(QColor(Theme::negatif()));
+
+    QStringList etiquettes;
+    qreal maximum = 0.0;
+    for (const ServiceBudget::TotauxMois &un_mois : mois) {
+        // Un montant est un qint64 en FCFA entiers (RT-01 : jamais de double pour
+        // l'argent). Le graphique, lui, travaille en qreal : c'est le seul endroit ou le
+        // montant est converti, et il ne sert qu'a dessiner — jamais a calculer.
+        const qreal en_revenus = static_cast<qreal>(un_mois.revenus);
+        const qreal en_depenses = static_cast<qreal>(un_mois.depenses);
+        *revenus << en_revenus;
+        *depenses << en_depenses;
+        maximum = qMax(maximum, qMax(en_revenus, en_depenses));
+        etiquettes.append(
+            QStringLiteral("%1 %2").arg(nom_du_mois(un_mois.mois)).arg(un_mois.annee));
+    }
+
+    QBarSeries *serie = new QBarSeries(graphique);
+    serie->append(revenus);
+    serie->append(depenses);
+    graphique->addSeries(serie);
+
+    QBarCategoryAxis *axe_x = new QBarCategoryAxis(graphique);
+    axe_x->append(etiquettes);
+    graphique->addAxis(axe_x, Qt::AlignBottom);
+
+    QValueAxis *axe_y = new QValueAxis(graphique);
+    axe_y->setLabelFormat(QStringLiteral("%.0f"));
+    // Un plafond a zero (aucun mouvement) laisse Qt dessiner un axe 0..1 : on impose une
+    // borne utile pour que la figure reste lisible quand tout est vide.
+    axe_y->setRange(0.0, maximum > 0.0 ? maximum * 1.1 : 1.0);
+    graphique->addAxis(axe_y, Qt::AlignLeft);
+
+    // Rattachement EXPLICITE. Mesure du 08/12 : sans ces deux lignes, Qt dessine les axes
+    // (donc les mois et les graduations) mais AUCUNE barre — la figure avait l'air vide
+    // alors que les donnees etaient la. Un graphique muet est pire qu'une erreur.
+    serie->attachAxis(axe_x);
+    serie->attachAxis(axe_y);
+
+    graphique->legend()->setVisible(true);
+    graphique->legend()->setAlignment(Qt::AlignBottom);
+
+    if (maximum <= 0.0) {
+        graphique->setTitle(tr("Aucun mouvement sur les six derniers mois"));
+    }
+
+    static_cast<QChartView *>(m_vue_mois)->setChart(graphique);
 }
 
 #endif // CASHFLOOD_AVEC_GRAPHIQUES

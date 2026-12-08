@@ -32,6 +32,11 @@ QString message_indisponible();
 // Le widget des deux graphiques, ou nullptr quand le module n'est pas la.
 // `service` est preté, jamais possede ; `parent` suit la regle des autres pages.
 QWidget *creer_vue(ServiceBudget *service, QWidget *parent);
+
+// Demande a la vue de relire ses donnees. Sans effet si `vue` est nulle : la page du
+// tableau de bord appelle ceci a chaque rafraichissement, sans savoir si les graphiques
+// existent — c'est justement ce que cette porte evite de lui faire savoir.
+void rafraichir(QWidget *vue);
 }
 
 #endif // GRAPHIQUES_H

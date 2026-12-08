@@ -8,7 +8,11 @@
 // ----------------------------------------------------------------------------
 #include "service_budget.h"
 
+#include <QHash>
 #include <QSet>
+
+#include "core/modele/filtre_transactions.h"
+#include "core/modele/transaction.h"
 
 #include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_categorie.h"
@@ -297,4 +301,98 @@ Resultat ServiceBudget::enregistrer_en_transaction(const Budget &budget, bool es
     // définitives (RT-17).
     emit budgets_modifies();
     return Resultat::ok(id);
+}
+
+// ----------------------------------------------------------------------------
+// S11b — les donnees des deux graphiques (BO-1)
+// ----------------------------------------------------------------------------
+
+QList<ServiceBudget::DepenseCategorie>
+ServiceBudget::depenses_par_categorie(const QDate &date_reference) const
+{
+    QList<DepenseCategorie> resultat;
+    if (!est_pret() || !date_reference.isValid()) {
+        return resultat;
+    }
+    const PeriodeBudgetaire periode = periode_courante(date_reference);
+    if (!periode.est_valide()) {
+        return resultat;
+    }
+
+    // La meme lecture que categorie_la_plus_consommee(), et la meme exclusion de la
+    // categorie 0 : le camember est la version « toutes les parts » de ce chiffre-la.
+    const QList<QPair<int, qint64> > totaux =
+        m_depot_transaction->totaux_par_categorie(periode.debut(), periode.fin());
+
+    // Les noms, une seule fois pour toutes les parts (le depot ne connait que des ids).
+    QHash<int, Categorie> categories_par_id;
+    if (m_depot_categorie != nullptr) {
+        const QList<Categorie> categories = m_depot_categorie->lister();
+        for (const Categorie &categorie : categories) {
+            categories_par_id.insert(categorie.id, categorie);
+        }
+    }
+
+    for (const QPair<int, qint64> &ligne : totaux) {
+        if (ligne.first == 0 || ligne.second <= 0) {
+            continue;
+        }
+        const Categorie categorie = categories_par_id.value(ligne.first);
+        DepenseCategorie part;
+        part.id = ligne.first;
+        part.nom = categorie.nom;
+        part.couleur = categorie.couleur;
+        part.montant = ligne.second;
+        resultat.append(part);
+    }
+    return resultat;
+}
+
+QList<ServiceBudget::TotauxMois>
+ServiceBudget::totaux_par_mois(const QDate &date_reference, int nombre_mois) const
+{
+    QList<TotauxMois> resultat;
+    if (!est_pret() || !date_reference.isValid() || nombre_mois <= 0) {
+        return resultat;
+    }
+    // Six mois par defaut, et jamais plus de vingt-quatre : un graphique en barres qui
+    // couvrirait cinq ans ne se lirait pas dans une fenetre de 960 px.
+    const int borne = qMin(nombre_mois, 24);
+    const QDate premier_mois(date_reference.year(), date_reference.month(), 1);
+
+    // Les mois, du plus ancien au plus recent : c'est l'ordre de lecture du graphique.
+    for (int i = borne - 1; i >= 0; --i) {
+        const QDate debut = premier_mois.addMonths(-i);
+        TotauxMois mois;
+        mois.debut = debut;
+        mois.annee = debut.year();
+        mois.mois = debut.month();
+        resultat.append(mois);
+    }
+
+    // UNE lecture pour tout l'intervalle, puis un tri par mois en memoire : le depot
+    // n'a pas d'agregat par mois, et en ajouter un serait une requete SQL nouvelle.
+    FiltreTransactions filtre;
+    filtre.date_min = resultat.first().debut;
+    filtre.date_max = premier_mois.addMonths(1).addDays(-1);
+    const QList<Transaction> operations = m_depot_transaction->lister(filtre);
+
+    for (const Transaction &operation : operations) {
+        if (!operation.date_operation.isValid()) {
+            continue;
+        }
+        for (TotauxMois &mois : resultat) {
+            if (mois.annee != operation.date_operation.year()
+                || mois.mois != operation.date_operation.month()) {
+                continue;
+            }
+            if (operation.type == TypeTransaction::revenu) {
+                mois.revenus += operation.montant;
+            } else {
+                mois.depenses += operation.montant;
+            }
+            break;
+        }
+    }
+    return resultat;
 }
