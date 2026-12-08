@@ -122,7 +122,8 @@ public:
                                                     m_depotCategories.data()));
         m_parametres.reset(new ServiceParametres(m_depotParametres.data()));
         m_budgets.reset(new ServiceBudget(m_depotBudgets.data(), m_depotTransactions.data(),
-                                          m_parametres.data(), m_base.data()));
+                                          m_parametres.data(), m_base.data(),
+                                          m_depotCategories.data()));
         m_donnees.reset(new ServiceDonnees(m_base.data(), m_depotComptes.data(),
                                            m_depotTransactions.data(), m_depotBudgets.data(),
                                            m_depotCategories.data()));
