@@ -9,6 +9,7 @@
 #include <QFont>
 
 #include "core/formatage_montant.h"
+#include "ui/composants.h"
 #include "ui/theme.h"
 
 namespace
@@ -89,6 +90,14 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
             return QVariant();
         }
 
+    case Qt::DecorationRole:
+        // BO-3 (CO-9, CO-10) : la colonne Categorie porte la pastille. Aucune colonne
+        // ajoutee, donc aucune largeur perdue a 960x600.
+        if (index.column() == ColonneCategorie) {
+            return Composants::pastille_categorie(couleur_categorie(transaction.categorie_id));
+        }
+        return QVariant();
+
     case Qt::ForegroundRole:
         // La couleur ne sert qu'au montant : ailleurs, elle distrairait.
         if (index.column() == ColonneMontant) {
@@ -167,6 +176,13 @@ void ModeleTransactions::definir_noms_categories(const QHash<int, QString> &noms
     endResetModel();
 }
 
+void ModeleTransactions::definir_couleurs_categories(const QHash<int, QString> &couleurs)
+{
+    beginResetModel();
+    m_couleurs_categories = couleurs;
+    endResetModel();
+}
+
 Transaction ModeleTransactions::transaction_a(int ligne) const
 {
     if (ligne < 0 || ligne >= m_transactions.size()) {
@@ -190,4 +206,10 @@ QString ModeleTransactions::nom_compte(int identifiant) const
 QString ModeleTransactions::nom_categorie(int identifiant) const
 {
     return m_noms_categories.value(identifiant, tr("(inconnu)"));
+}
+
+QString ModeleTransactions::couleur_categorie(int identifiant) const
+{
+    // Aucune table, ou categorie inconnue : chaine vide, donc pastille cerclée et vide.
+    return m_couleurs_categories.value(identifiant, QString());
 }

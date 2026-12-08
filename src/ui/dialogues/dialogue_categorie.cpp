@@ -6,11 +6,17 @@
 #include "dialogue_categorie.h"
 #include "ui_dialogue_categorie.h"
 
+#include <QButtonGroup>
 #include <QFormLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QSize>
+#include <QToolButton>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "core/modele/palette_categories.h"
 #include "core/services/service_categorie.h"
 #include "ui/composants.h"
 #include "ui/theme.h"
@@ -56,6 +62,8 @@ DialogueCategorie::DialogueCategorie(ServiceCategorie *service, const Categorie 
     disposition_nom->addWidget(m_erreur_nom);
     m_ui->disposition_champs->setWidget(0, QFormLayout::FieldRole, conteneur_nom);
 
+    construire_rangee_couleurs();
+
     if (!creation) {
         m_ui->champ_nom->setText(m_existante.nom);
         m_ui->champ_nom->selectAll();
@@ -73,6 +81,68 @@ DialogueCategorie::~DialogueCategorie()
     delete m_ui;
 }
 
+int DialogueCategorie::nombre_choix_couleur() const
+{
+    return m_boutons_couleur == nullptr ? 0 : m_boutons_couleur->buttons().size();
+}
+
+void DialogueCategorie::construire_rangee_couleurs()
+{
+    // CO-11 : neuf choix -- les huit teintes de la palette du noyau, plus « aucune ».
+    QStringList choix = PaletteCategories::couleurs();
+    choix << QString();
+
+    // La couleur courante est rappelee a l'ouverture : « aucune » pour une creation, la teinte
+    // enregistree pour un renommage. Une couleur enregistree HORS palette (base ecrite a la
+    // main) ne coche rien : la case « aucune » reste choisie, donc renommer la conservera
+    // (le service ne remplace pas une couleur par du vide).
+    int rang_courant = choix.size() - 1;
+    const QString normalisee = PaletteCategories::normaliser(m_existante.couleur);
+    if (!normalisee.isEmpty()) {
+        const int trouve = choix.indexOf(normalisee);
+        if (trouve >= 0) {
+            rang_courant = trouve;
+        }
+    }
+    m_couleur_choisie = choix.at(rang_courant);
+
+    auto *conteneur = new QWidget(this);
+    auto *rangee = new QHBoxLayout(conteneur);
+    rangee->setContentsMargins(0, 0, 0, 0);
+    rangee->setSpacing(6);
+
+    m_boutons_couleur = new QButtonGroup(this);
+    m_boutons_couleur->setExclusive(true);
+
+    enum { COTE = 18 };
+    for (int i = 0; i < choix.size(); ++i) {
+        auto *bouton = new QToolButton(conteneur);
+        bouton->setObjectName(QStringLiteral("boutonCouleur%1").arg(i));
+        bouton->setCheckable(true);
+        bouton->setAutoRaise(true);
+        bouton->setIcon(QIcon(Composants::pastille_categorie(choix.at(i), COTE)));
+        bouton->setIconSize(QSize(COTE, COTE));
+        bouton->setProperty("couleur", choix.at(i));
+        bouton->setChecked(i == rang_courant);
+        if (choix.at(i).isEmpty()) {
+            bouton->setText(tr("Aucune"));
+            bouton->setToolTip(tr("Aucune couleur : la pastille reste cerclée et vide."));
+        } else {
+            bouton->setToolTip(choix.at(i));
+        }
+        m_boutons_couleur->addButton(bouton, i);
+        rangee->addWidget(bouton);
+    }
+    rangee->addStretch(1);
+
+    connect(m_boutons_couleur, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked),
+            this, [this](QAbstractButton *bouton) {
+                m_couleur_choisie = bouton->property("couleur").toString();
+            });
+
+    m_ui->disposition_champs->addRow(tr("Couleur"), conteneur);
+}
+
 void DialogueCategorie::montrer_erreur(const QString &message)
 {
     m_erreur_nom->setText(message);
@@ -85,8 +155,11 @@ void DialogueCategorie::valider()
     m_erreur_nom->setVisible(false);
 
     const QString nom = m_ui->champ_nom->text();
-    const Resultat resultat = (m_existante.id == 0) ? m_service->creer(nom)
-                                                    : m_service->renommer(m_existante.id, nom);
+    // BO-3 (CO-11) : la couleur choisie accompagne le nom. C'est le service qui valide et qui
+    // decide (« aucune » a la creation recoit la premiere teinte libre, CO-6).
+    const Resultat resultat = (m_existante.id == 0)
+                                  ? m_service->creer(nom, m_couleur_choisie)
+                                  : m_service->renommer(m_existante.id, nom, m_couleur_choisie);
 
     if (!resultat.est_succes()) {
         // Le message est celui du service, mot pour mot : l'interface ne reecrit aucune

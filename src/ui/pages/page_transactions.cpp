@@ -217,15 +217,20 @@ void PageTransactions::remplir_modeles()
     }
 
     QHash<int, QString> categories;
+    // BO-3 (CO-9) : la meme boucle rapporte la pastille que le nom -- une seule lecture du
+    // service, donc aucune chance que la couleur et le nom se desynchronisent.
+    QHash<int, QString> couleurs_categories;
     if (m_service_categories != nullptr) {
         const QList<Categorie> liste = m_service_categories->lister();
         for (const Categorie &categorie : liste) {
             categories.insert(categorie.id, categorie.nom);
+            couleurs_categories.insert(categorie.id, categorie.couleur);
         }
     }
 
     m_modele->definir_noms_comptes(comptes);
     m_modele->definir_noms_categories(categories);
+    m_modele->definir_couleurs_categories(couleurs_categories);
 }
 
 QList<Transaction> PageTransactions::transactions_affichees() const

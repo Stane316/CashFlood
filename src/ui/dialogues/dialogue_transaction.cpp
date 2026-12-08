@@ -7,6 +7,7 @@
 #include "ui_dialogue_transaction.h"
 
 #include <QComboBox>
+#include <QIcon>
 #include <QDateEdit>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -22,6 +23,7 @@
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/jetons.h"
+#include "ui/delegues/delegue_pastille.h"
 #include "ui/theme.h"
 
 DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
@@ -152,11 +154,19 @@ void DialogueTransaction::remplir_listes()
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
         for (const Categorie &categorie : categories) {
-            m_ui->liste_deroulante_categorie->addItem(categorie.nom, categorie.id);
+            // BO-3 (CO-9) : la meme pastille que dans le tableau des operations.
+            m_ui->liste_deroulante_categorie->addItem(
+                QIcon(Composants::pastille_categorie(categorie.couleur,
+                                                     DeleguePastille::COTE_PASTILLE)),
+                categorie.nom, categorie.id);
         }
 
         // « Divers » par defaut (maquette 2) : c'est la categorie de repli du produit.
         const Categorie divers = m_categories->divers();
+        m_ui->liste_deroulante_categorie->setItemDelegate(
+            new DeleguePastille(m_ui->liste_deroulante_categorie));
+        m_ui->liste_deroulante_categorie->setIconSize(
+            QSize(DeleguePastille::COTE_PASTILLE, DeleguePastille::COTE_PASTILLE));
         const int rang = m_ui->liste_deroulante_categorie->findData(divers.id);
         if (rang >= 0) {
             m_ui->liste_deroulante_categorie->setCurrentIndex(rang);
