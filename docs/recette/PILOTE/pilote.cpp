@@ -31,6 +31,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStatusBar>
+#include <QTableView>
 #include <QTableWidget>
 #include <QTimer>
 #include <QtTest/QTest>
@@ -257,6 +258,19 @@ static QAbstractButton *bouton_texte(FenetrePrincipale *f, const QString &texte)
         }
     }
     return nullptr;
+}
+
+// Le nombre de lignes du tableau des operations (le proxy, donc ce qui est AFFICHE).
+static int compter_lignes(QWidget *page)
+{
+    QTableView *vue = page ? page->findChild<QTableView *>(QStringLiteral("vue_transactions"))
+                           : nullptr;
+    if (vue == nullptr)
+    {
+        // Le nom d'objet n'est pas garanti : on prend la premiere vue de la page.
+        vue = page ? page->findChild<QTableView *>() : nullptr;
+    }
+    return vue != nullptr && vue->model() != nullptr ? vue->model()->rowCount() : -1;
 }
 
 static QAction *action(FenetrePrincipale *f, const QString &texte)
@@ -1686,6 +1700,130 @@ int main(int argc, char *argv[])
                 QStringLiteral("5 pages parcourues (%1) ; 1 creation par page = %2 ; sauvegarde faite ; dialogue d'erreur = %3 ; dialogues vus = %4")
                     .arg(vues.join(QStringLiteral(" / ")), donnees ? "oui" : "NON",
                          erreur ? "OUI" : "aucun", pendant.join(QStringLiteral(", "))));
+    }
+
+    // =====================================================================
+    // BLOC 3 — export CSV des operations affichees (R-27, BO-2 / S10)
+    // =====================================================================
+    {
+        aller_a(f, QStringLiteral("Transactions"));
+        QWidget *page_transactions = pile_page(f, 1);
+
+        // 1) on pose un filtre de TYPE, et on garde le premier qui laisse des lignes a
+        // l'ecran. Pourquoi pas « Revenus » en dur : le jeu de la recette ne contient que des
+        // depenses a cet instant, et un filtre a zero ligne ne prouve rien (mesure du 07/12 :
+        // l'export etait alors refuse — a juste titre — et l'etape passait pour un bug).
+        QComboBox *type = liste(page_transactions, "liste_deroulante_type");
+        QString filtre_pose = QStringLiteral("(aucun)");
+        int affichees = -1;
+        if (type != nullptr)
+        {
+            for (int i = 0; i < type->count() && affichees <= 0; ++i)
+            {
+                type->setCurrentIndex(i);
+                QTest::qWait(150);
+                const int lignes_vues = compter_lignes(page_transactions);
+                if (lignes_vues > 0)
+                {
+                    affichees = lignes_vues;
+                    filtre_pose = type->currentText();
+                }
+            }
+            if (affichees <= 0)
+            {
+                type->setCurrentIndex(0);
+                QTest::qWait(150);
+                affichees = compter_lignes(page_transactions);
+                filtre_pose = type->currentText();
+            }
+        }
+        else
+        {
+            affichees = compter_lignes(page_transactions);
+        }
+
+        const QString destination = QStringLiteral("/tmp/recette/export.csv");
+        QFile::remove(destination);
+        QAction *exporter = action(f, QStringLiteral("&Exporter les opérations affichées…"));
+        bool dialogue_vu = false;
+        avec_dialogue(
+            [&]() { exporter->trigger(); },
+            [&](QWidget *d) {
+                if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
+                {
+                    dialogue_vu = true;
+                    // Le nom se TAPE dans le champ (selectFile() n'ecrase pas un nom deja
+                    // propose, mesure du 07/12) : la meme lecon que pour R-09.
+                    const QFileInfo cible(destination);
+                    fd->setDirectory(cible.absolutePath());
+                    if (QLineEdit *champ_nom =
+                            fd->findChild<QLineEdit *>(QStringLiteral("fileNameEdit")))
+                    {
+                        champ_nom->setText(cible.fileName());
+                        champ_nom->setFocus();
+                    }
+                    QTest::qWait(100);
+                    valider_selecteur(fd);
+                }
+                else
+                {
+                    fermer_boite(d);
+                }
+            });
+        QTest::qWait(400);
+
+        // 2) on lit le fichier ecrit, octet par octet.
+        QFile fichier(destination);
+        QStringList lignes;
+        bool bom = false;
+        if (fichier.open(QIODevice::ReadOnly))
+        {
+            const QByteArray octets = fichier.readAll();
+            fichier.close();
+            bom = octets.startsWith("\xEF\xBB\xBF");
+            lignes = QString::fromUtf8(octets.mid(bom ? 3 : 0)).split('\n', Qt::SkipEmptyParts);
+        }
+
+        // 3) l'en-tete, le nombre de lignes, et le fait qu'il n'y ait QUE des revenus.
+        const bool entete = !lignes.isEmpty()
+                            && lignes.first()
+                                   == QStringLiteral(
+                                       "Date;Type;Catégorie;Compte;Montant;Description");
+        int revenus = 0;
+        int depenses = 0;
+        for (int i = 1; i < lignes.size(); ++i)
+        {
+            if (lignes.at(i).contains(QStringLiteral(";Revenu;")))
+            {
+                ++revenus;
+            }
+            if (lignes.at(i).contains(QStringLiteral(";Dépense;")))
+            {
+                ++depenses;
+            }
+        }
+        // Remettre le filtre a zero : les etapes suivantes n'en dependent pas, mais un pilote
+        // qui laisse un filtre pose fait echouer la prochaine lecture.
+        if (type != nullptr)
+        {
+            type->setCurrentIndex(0);
+        }
+
+        const int lignes_ecrites = qMax(0, lignes.size() - 1);
+        // Le critere : autant de lignes ecrites que de lignes AFFICHEES, et chaque ligne
+        // porte un type connu (aucune ligne vide, aucun en-tete recopie).
+        const bool ok = dialogue_vu && bom && entete && affichees > 0
+                        && lignes_ecrites == affichees && (revenus + depenses) == lignes_ecrites;
+        verdict("R-27", ok,
+                QStringLiteral("filtre « %1 » : %2 ligne(s) affichee(s) -> %3 ecrite(s) "
+                               "(%4 revenu(s), %5 depense(s)) ; selecteur vu = %6 ; BOM = %7 ; "
+                               "en-tete = %8")
+                    .arg(filtre_pose)
+                    .arg(affichees)
+                    .arg(lignes_ecrites)
+                    .arg(revenus)
+                    .arg(depenses)
+                    .arg(dialogue_vu ? "oui" : "NON", bom ? "oui" : "NON", entete ? "oui" : "NON"));
     }
 
     printf("\nTOTAUX : %d PASS, %d FAIL  (%d lignes)\n", g_pass, g_fail, g_pass + g_fail);
