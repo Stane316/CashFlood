@@ -32,8 +32,10 @@ public:
     // Le service est preté, jamais possede : meme regle que les autres pages.
     explicit VueGraphiques(ServiceBudget *service, QWidget *parent = nullptr);
 
+public slots:
     // Relit les donnees et redessine les deux series. Publique pour la fenetre (apres une
-    // remise a zero) et pour la mesure, comme PageTableauDeBord::rafraichir().
+    // remise a zero) et pour la mesure, comme PageTableauDeBord::rafraichir(). SLOT depuis le
+    // 10/12 (BO-4) : `theme_change()` le declenche pour recolorer les series.
     void rafraichir();
 
 private:

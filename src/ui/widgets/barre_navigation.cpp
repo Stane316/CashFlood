@@ -38,6 +38,10 @@ BarreNavigation::BarreNavigation(QWidget *parent)
 
     setFixedHeight(m_dock->hauteur_totale());
 
+    // BO-4 : le signal du socle, avec un objet de contexte (la barre elle-même).
+    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
+            SLOT(rafraichir_theme()));
+
     // Le compteur de la barre suit la page : une seule source de vérité.
     connect(m_dock, &DockNavigation::element_active, this, [this](int index) {
         if (index >= 0 && index < m_entrees.size() && !m_entrees.at(index).separateur) {
@@ -104,6 +108,16 @@ void BarreNavigation::set_pastille(int page, const QString &texte, bool point)
     if (change) {
         reconstruire();
     }
+}
+
+void BarreNavigation::rafraichir_theme()
+{
+    // Les icônes sont refaites avec les teintes du nouveau mode. `reconstruire()` repose les
+    // éléments du dock : le survol et l'animation en cours sont perdus, ce qui est le prix
+    // d'un changement de thème (geste rare) et vaut mieux que des icônes invisibles.
+    reconstruire();
+    m_dock->rafraichir_theme();
+    update();
 }
 
 void BarreNavigation::reconstruire()

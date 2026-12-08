@@ -72,6 +72,14 @@ public:
     // Appelée par afficher_page(), pour que la barre et la pile ne puissent pas diverger.
     void set_page_courante(int page);
 
+public slots:
+    // BO-4 (10/12) : les icônes du dock portent des couleurs lues à la construction
+    // (texte secondaire / accent). Sans ce slot, un passage en sombre laissait des
+    // pictogrammes sombres sur un panneau sombre. Il reconstruit les éléments ET redemande
+    // au dock de relire ses deux teintes cachées.
+    void rafraichir_theme();
+
+public:
     int nombre_destinations() const;
 
     QString pastille(int page) const;

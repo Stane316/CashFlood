@@ -137,6 +137,10 @@ DockNavigation::DockNavigation(QWidget *parent)
     m_minuteur->setTimerType(Qt::PreciseTimer);
     connect(m_minuteur, &QTimer::timeout, this, &DockNavigation::avancer);
 
+    // BO-4 : le signal du socle, avec un objet de contexte (le dock lui-meme).
+    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
+            SLOT(rafraichir_theme()));
+
     // L'etiquette reste affichee un instant apres un clic : on doit pouvoir lire ou l'on
     // vient d'arriver, meme si le pointeur est deja reparti.
     m_minuteur_etiquette->setSingleShot(true);
@@ -358,6 +362,13 @@ double DockNavigation::taille_element(int index) const
 }
 
 // ---------------------------------------------------------------------------- elements
+void DockNavigation::rafraichir_theme()
+{
+    m_accent = QColor(Theme::accent());
+    m_couleur_pastille = QColor(Theme::alerte());
+    update();
+}
+
 void DockNavigation::set_elements(const QVector<Dock::Element> &elements)
 {
     m_elements = elements;

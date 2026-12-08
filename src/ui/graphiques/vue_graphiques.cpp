@@ -15,6 +15,7 @@
 
 #include "ui/graphiques/vue_graphiques.h"
 
+#include <QBrush>
 #include <QColor>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -22,6 +23,7 @@
 #include <QSet>
 #include <QVBoxLayout>
 
+#include <QtCharts/QAbstractAxis>
 #include <QtCharts/QBarCategoryAxis>
 #include <QtCharts/QBarSeries>
 #include <QtCharts/QBarSet>
@@ -59,6 +61,30 @@ QString nom_du_mois(int mois)
     }
     return QString::fromUtf8(noms[mois - 1]);
 }
+
+// BO-4 (10/12) : les couleurs que Qt Charts ne prend PAS dans la palette de l'application.
+// QChart a son propre jeu (ChartThemeLight) : titres, légendes et axes restaient donc sur des
+// gris sombres. Mesuré sur la capture en sombre du 10/12 : le texte de légende sortait en
+// rgb(64,64,68) sur un fond rgb(18,21,27), soit 1,88:1 — illisible, et très en dessous du 3:1
+// que le produit tient partout ailleurs. Ces quatre teintes viennent du thème, jamais d'ici.
+void appliquer_couleurs_du_theme(QChart *graphique)
+{
+    const QColor texte(Theme::textePrincipal());
+    const QColor secondaire(Theme::texteSecondaire());
+    const QColor grille(Theme::bordure());
+
+    graphique->setTitleBrush(QBrush(texte));
+    graphique->setBackgroundBrush(QBrush(QColor(Theme::fondSurface())));
+    graphique->legend()->setLabelColor(texte);
+
+    for (QAbstractAxis *axe : graphique->axes()) {
+        axe->setLabelsColor(secondaire);
+        axe->setLinePenColor(grille);
+        axe->setGridLineColor(grille);
+        axe->setMinorGridLineColor(grille);
+        axe->setTitleBrush(QBrush(secondaire));
+    }
+}
 } // namespace
 
 VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
@@ -70,6 +96,12 @@ VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
     setObjectName(QStringLiteral("vue_graphiques"));
     construire_interface();
     rafraichir();
+
+    // BO-4 (10/12) : les deux graphiques prennent leurs couleurs dans le theme au moment ou
+    // ils sont construits (Theme::positif(), Theme::negatif(), Theme::bordureInteraction()).
+    // Le signal du socle les reconstruit donc, sinon un passage en sombre laissait des séries
+    // et des grilles aux couleurs de l'ancien mode. Objet de contexte : la vue.
+    connect(Theme::notificateur(), SIGNAL(theme_change()), this, SLOT(rafraichir()));
 }
 
 void VueGraphiques::construire_interface()
@@ -255,6 +287,7 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
             tr("Dépenses par catégorie — %1 sur la période").arg(formater_montant(total)));
     }
 
+    appliquer_couleurs_du_theme(graphique);
     static_cast<QChartView *>(m_vue_categories)->setChart(graphique);
 }
 
@@ -320,6 +353,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
         graphique->setTitle(tr("Aucun mouvement sur les six derniers mois"));
     }
 
+    appliquer_couleurs_du_theme(graphique);
     static_cast<QChartView *>(m_vue_mois)->setChart(graphique);
 }
 

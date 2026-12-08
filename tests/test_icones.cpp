@@ -2,7 +2,7 @@
 // test_icones.cpp
 // Rôle    : cas de test du module d'icônes (Lot 1, sprint 02 : D-1).
 // Auteur  : Stane   Date : 09/12/2026
-// Remarque: quatre choses seulement, et ce sont celles de la fiche : les 34 icônes
+// Remarque: quatre choses seulement, et ce sont celles de la fiche : les icônes
 //           se rendent, aucune ne manque dans la ressource, l'état désactivé
 //           DIFFÈRE de l'état normal, et une icône posée suit le changement de
 //           thème. Le jugement esthétique (« les pictogrammes se ressemblent-ils ? »)
@@ -143,9 +143,11 @@ private slots:
     // -----------------------------------------------------------------------
     // Critère 1 : les 34 icônes se rendent.
     // -----------------------------------------------------------------------
-    void le_module_annonce_trente_quatre_icones()
+    void le_module_annonce_les_icones_attendues()
     {
-        QCOMPARE(Icones::toutes().size(), 34);
+        // 36 depuis le 10/12 : les 34 du sprint 02 + le soleil et la lune de la bascule
+        // clair / sombre (BO-4). Le compte est ecrit ici pour qu'un ajout d'icone se voie.
+        QCOMPARE(Icones::toutes().size(), 36);
         // Aucun doublon : deux noms sur le même fichier donneraient 34 entrées
         // mais 33 images, et personne ne le verrait.
         QSet<QString> fichiers;
@@ -155,7 +157,7 @@ private slots:
                                     .arg(int(nom))));
             fichiers.insert(Icones::nom(nom));
         }
-        QCOMPARE(fichiers.size(), 34);
+        QCOMPARE(fichiers.size(), 36);
     }
 
     void aucune_icone_ne_manque_dans_la_ressource()
