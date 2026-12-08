@@ -228,6 +228,27 @@ void PageTransactions::remplir_modeles()
     m_modele->definir_noms_categories(categories);
 }
 
+QList<Transaction> PageTransactions::transactions_affichees() const
+{
+    QList<Transaction> operations;
+    if (m_modele == nullptr || m_proxy == nullptr) {
+        return operations;
+    }
+
+    // On lit le PROXY (donc le tri et le filtre d'affichage), puis on repasse par le modele :
+    // c'est la meme regle que ligne_source_selectionnee(), et elle evite d'exporter dans un
+    // ordre qui n'est pas celui du tableau.
+    for (int ligne = 0; ligne < m_proxy->rowCount(); ++ligne) {
+        const QModelIndex index = m_proxy->index(ligne, 0);
+        const QModelIndex source = m_proxy->mapToSource(index);
+        if (!source.isValid()) {
+            continue;
+        }
+        operations.append(m_modele->transaction_a(source.row()));
+    }
+    return operations;
+}
+
 void PageTransactions::rafraichir()
 {
     if (m_service == nullptr) {

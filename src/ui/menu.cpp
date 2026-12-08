@@ -52,6 +52,14 @@ Actions construire(QMainWindow *fenetre)
     actions.reinitialiser->setStatusTip(
         QObject::tr("Efface les comptes, les opérations, les budgets et les catégories"));
 
+    // BO-2 (S10) : l'export CSV des operations affichees. Ctrl+E (« Exporter »), et le libelle
+    // dit « affichées » : c'est ce que l'utilisateur voit a l'ecran, filtres compris, qui part
+    // dans le fichier. Un export qui ignorerait le filtre serait un piege.
+    actions.exporter = new QAction(QObject::tr("&Exporter les opérations affichées…"), fenetre);
+    actions.exporter->setShortcut(QKeySequence(Qt::CTRL + Qt::Key_E));
+    actions.exporter->setStatusTip(
+        QObject::tr("Enregistre les opérations affichées dans un fichier CSV"));
+
     actions.quitter = new QAction(QObject::tr("&Quitter"), fenetre);
     actions.quitter->setShortcut(QKeySequence::Quit);
 
@@ -60,6 +68,7 @@ Actions construire(QMainWindow *fenetre)
     // Le menu n'est pose qu'une fois : une barre de menus par fenetre, pas une par page.
     QMenu *fichier = fenetre->menuBar()->addMenu(QObject::tr("&Fichier"));
     fichier->addAction(actions.sauvegarder);
+    fichier->addAction(actions.exporter);
     fichier->addAction(actions.reinitialiser);
     fichier->addSeparator();
     fichier->addAction(actions.quitter);
