@@ -46,6 +46,10 @@ QString Theme::texteSurLateraleFaible()   { return QStringLiteral("#b6bec9"); }
 // insuffisant pour du texte reel (pied de barre laterale). #8b95a5 donne 5,76:1.
 QString Theme::texteSurLateraleEteint()   { return QStringLiteral("#8b95a5"); }
 QString Theme::avertissement()   { return QStringLiteral("#92400e"); }
+// Meme valeur que la premiere teinte de la palette des categories, et c'est assume : l'une est
+// un choix de l'utilisateur, l'autre un etat du produit. Les deux jetons sont independants,
+// donc l'un peut changer sans l'autre, et le dock ne designe plus une couleur de categorie.
+QString Theme::alerte()   { return QStringLiteral("#ff453a"); }
 
 namespace
 {
