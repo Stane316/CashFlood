@@ -114,19 +114,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // trois pages qui montrent des comptes, des operations et des categories, non. Elles
         // gardaient donc a l'ecran — et dans la barre de filtres — des lignes qui n'existent
         // plus. C'est la meme regle pour les trois : aprs un effacement, on relit tout.
-        // BO-8 (S9b) : le tableau de bord se rafraichit sur les MEMES signaux que les pastilles.
-        // Un chiffre qui date de l'operation precedente est un chiffre faux.
-        if (m_contexte.transactions != nullptr) {
-            connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees,
-                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
-        }
-        if (m_contexte.budgets != nullptr) {
-            connect(m_contexte.budgets, &ServiceBudget::budgets_modifies,
-                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
-        }
         if (m_contexte.donnees != nullptr) {
-            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
-                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
             connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
                     m_page_comptes, &PageComptes::rafraichir);
             connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
@@ -162,6 +150,28 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // gardent leur numero : rien de ce qui les nomme ne change.
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
         m_pages->addWidget(m_page_tableau_de_bord); // 5
+
+        // BO-8 (S9b) : le tableau de bord se rafraichit sur les MEMES signaux que les
+        // pastilles. Un chiffre qui date de l'operation precedente est un chiffre faux.
+        //
+        // CES TROIS CONNEXIONS ETAIENT ECRITES AVANT LA CREATION DE LA PAGE — donc avec un
+        // pointeur nul : Qt refusait la connexion (« invalid null parameter ») et le tableau
+        // de bord ne se rafraichissait plus jamais tout seul. Mesure du 09/12 : ajouter une
+        // operation laissait les trois chiffres de la page a leur valeur precedente jusqu'au
+        // redemarrage. Connecter APRES avoir construit, c'est la seule facon de ne pas se
+        // tromper ; l'ordre est desormais celui du code, pas celui de l'habitude.
+        if (m_contexte.transactions != nullptr) {
+            connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
+        if (m_contexte.budgets != nullptr) {
+            connect(m_contexte.budgets, &ServiceBudget::budgets_modifies,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
+        if (m_contexte.donnees != nullptr) {
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
         m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
