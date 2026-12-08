@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------------------
 #include "composants.h"
 
+#include <QAbstractItemView>
 #include <QAbstractSpinBox>
 #include <QColor>
 #include <QPainter>
@@ -12,11 +13,14 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QHash>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QHeaderView>
 #include <QMessageBox>
 #include <QPointer>
+#include <QItemSelectionModel>
 #include <QPushButton>
 #include <QTableView>
 #include <QTableWidget>
@@ -368,6 +372,84 @@ QFont Composants::police_montants()
 
     return police_montants(QApplication::font(), familles,
                            [](const QFont &police) { return chiffres_tabulaires(police); });
+}
+
+namespace
+{
+// Le filtre qui rend une liste desélectionnable. Il vit dans cet unité de compilation : aucune
+// API publique n'est ajoutee, seul `Composants::permettre_deselection` sort.
+class DeselecteurDeListe : public QObject
+{
+public:
+    explicit DeselecteurDeListe(QAbstractItemView *vue)
+        : QObject(vue)
+        , m_vue(vue)
+    {
+    }
+
+protected:
+    bool eventFilter(QObject *objet, QEvent *evenement) override
+    {
+        QAbstractItemView *vue = m_vue.data();
+        if (vue == nullptr) {
+            return false;
+        }
+        QItemSelectionModel *selection = vue->selectionModel();
+        if (selection == nullptr) {
+            return false;
+        }
+
+        if (evenement->type() == QEvent::MouseButtonPress && objet == vue->viewport()) {
+            auto *clic = static_cast<QMouseEvent *>(evenement);
+            if (clic->button() == Qt::LeftButton && !vue->indexAt(clic->pos()).isValid()) {
+                // `clear` efface la selection ET l'index courant : sans l'index courant, la
+                // ligne resterait « courante » et les pages relisent souvent les deux.
+                selection->clear();
+            }
+            // L'evenement continue : le clic garde son role (focus au clavier, fermeture
+            // d'un editeur en cours). On ne l'avale pas.
+            return false;
+        }
+
+        // Le focus est en general sur le VIEWPORT, pas sur la vue elle-meme : mesurer sur la
+        // page Categories l'a montre (Echap sans effet tant que seul `vue` etait ecoute).
+        if (evenement->type() == QEvent::KeyPress && (objet == vue || objet == vue->viewport())) {
+            auto *touche = static_cast<QKeyEvent *>(evenement);
+            if (touche->key() == Qt::Key_Escape && selection->hasSelection()) {
+                selection->clear();
+                // Echap n'est avale QUE s'il y avait quelque chose a annuler : sinon une
+                // boite de dialogue ouverte par-dessus continue de se fermer normalement.
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+private:
+    QPointer<QAbstractItemView> m_vue;
+};
+} // namespace
+
+bool Composants::permettre_deselection(QAbstractItemView *vue)
+{
+    if (vue == nullptr || vue->selectionModel() == nullptr) {
+        return false;
+    }
+    // Une propriete dynamique, et PAS findChild : la classe du filtre n'a pas Q_OBJECT (elle
+    // ne declare ni signal ni slot), donc qobject_cast la confond avec n'importe quel enfant
+    // et le premier `findChild` renverrait vrai avant meme d'avoir installe quoi que ce soit
+    // (defaut mesure le 10/12 : les six cas de desélection echouaient pour cette raison).
+    static const char CLE[] = "cashflood_liste_deselectionnable";
+    if (vue->property(CLE).toBool()) {
+        return true; // deja installe
+    }
+
+    auto *deselecteur = new DeselecteurDeListe(vue);
+    vue->viewport()->installEventFilter(deselecteur);
+    vue->installEventFilter(deselecteur);
+    vue->setProperty(CLE, true);
+    return true;
 }
 
 int Composants::declarer_ordre_tabulation(QWidget *conteneur)

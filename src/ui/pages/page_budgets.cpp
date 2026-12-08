@@ -135,6 +135,8 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     connect(m_ui->bouton_reglages, &QPushButton::clicked, this, &PageBudgets::ouvrir_reglages);
     connect(m_ui->tableau_budgets, &QTableWidget::itemSelectionChanged, this,
             &PageBudgets::mettre_a_jour_boutons);
+    // Correctif du 10/12 : meme geste que sur les autres listes (clic dans le vide, Echap).
+    Composants::permettre_deselection(m_ui->tableau_budgets);
     // Double-clic = modifier, le geste attendu sur une liste (meme choix que les autres pages).
     connect(m_ui->tableau_budgets, &QTableWidget::cellDoubleClicked, this,
             &PageBudgets::modifier);

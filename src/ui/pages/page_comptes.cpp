@@ -43,6 +43,8 @@ PageComptes::PageComptes(ServiceCompte *service, QWidget *parent)
 
     // Chaque compte est presente comme une carte ; le fond de la liste reste celui de la page.
     m_ui->liste_comptes->setFrameShape(QFrame::NoFrame);
+    // Correctif du 10/12 : meme geste que sur les autres listes (clic dans le vide, Echap).
+    Composants::permettre_deselection(m_ui->liste_comptes);
     Theme::appliquer_variante(m_ui->liste_comptes, QStringLiteral("listeCartes"));
 
     // Le titre de la page est deja affiche par la fenetre : on masque celui de la maquette
