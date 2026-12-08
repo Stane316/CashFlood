@@ -47,6 +47,10 @@ HEADERS += $$PWD/../src/ui/widgets/barre_filtres.h
 SOURCES += $$PWD/../src/ui/widgets/barre_filtres.cpp
 FORMS   += $$PWD/../src/ui/widgets/barre_filtres.ui
 
+# Le socle de theme : theme.cpp ne contient plus aucune teinte, il lit palette.cpp.
+# Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
+HEADERS += $$PWD/../src/ui/palette.h
+SOURCES += $$PWD/../src/ui/palette.cpp
 HEADERS += $$PWD/../src/ui/composants.h $$PWD/../src/ui/theme.h $$PWD/../src/ui/icones.h
 SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src/ui/icones.cpp
 

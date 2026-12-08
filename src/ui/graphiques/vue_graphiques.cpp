@@ -106,8 +106,9 @@ void VueGraphiques::construire_interface()
     police.setPointSize(Jetons::Typo::sous_titre);
     police.setBold(true);
     m_titre_categories->setFont(police);
-    m_titre_categories->setStyleSheet(
-        QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    // La couleur vient de la feuille globale par une VARIANTE : une feuille locale
+    // figerait la teinte du moment et le theme sombre ne la changerait pas.
+    Theme::appliquer_variante(m_titre_categories, QStringLiteral("textePrincipal"));
     colonne_categories->addWidget(m_titre_categories);
 
     m_vue_categories = new QChartView(carte_categories);
@@ -126,7 +127,7 @@ void VueGraphiques::construire_interface()
     m_titre_mois = new QLabel(tr("Revenus et dépenses par mois"), carte_mois);
     m_titre_mois->setObjectName(QStringLiteral("titre_graphique_mois"));
     m_titre_mois->setFont(police);
-    m_titre_mois->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    Theme::appliquer_variante(m_titre_mois, QStringLiteral("textePrincipal"));
     colonne_mois->addWidget(m_titre_mois);
 
     m_vue_mois = new QChartView(carte_mois);

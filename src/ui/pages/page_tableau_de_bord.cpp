@@ -77,7 +77,7 @@ QWidget *PageTableauDeBord::carte_chiffre(const QString &libelle, QLabel **valeu
     police.setPointSize(Jetons::Typo::titre);
     police.setBold(true);
     chiffre->setFont(police);
-    chiffre->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    Theme::appliquer_variante(chiffre, QStringLiteral("textePrincipal"));
     colonne->addWidget(chiffre);
 
     QLabel *detail = new QLabel(QString(), carte);
@@ -104,7 +104,7 @@ QWidget *PageTableauDeBord::bloc(const QString &titre, QWidget *contenu)
     police.setPointSize(Jetons::Typo::sous_titre);
     police.setBold(true);
     etiquette->setFont(police);
-    etiquette->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
+    Theme::appliquer_variante(etiquette, QStringLiteral("textePrincipal"));
     colonne->addWidget(etiquette);
     colonne->addWidget(contenu);
     colonne->addStretch(1);
@@ -237,8 +237,9 @@ void PageTableauDeBord::rafraichir()
 
     // Le reste peut etre negatif (les depassements comptent) : on le dit en rouge, comme un
     // solde negatif ailleurs dans le produit, et on explique pourquoi.
-    const QString couleur_reste = (reste < 0) ? Theme::negatif() : Theme::textePrincipal();
-    m_reste_a_depenser->setStyleSheet(QStringLiteral("color: %1;").arg(couleur_reste));
+    Theme::appliquer_variante(m_reste_a_depenser,
+                              reste < 0 ? QStringLiteral("couleurNegative")
+                                        : QStringLiteral("textePrincipal"));
 
     qint64 plafonds = 0;
     for (const ProgressionBudget &suivi : suivis) {

@@ -15,6 +15,9 @@ HEADERS += $$PWD/menu.h
 SOURCES += $$PWD/menu.cpp
 
 # --- Assemblage (M8) : la fenetre et le theme ---
+# La palette AVANT le theme : theme.cpp lit palette.cpp (sprint 01 du Lot 1).
+HEADERS += $$PWD/palette.h
+SOURCES += $$PWD/palette.cpp
 HEADERS += $$PWD/theme.h
 SOURCES += $$PWD/theme.cpp
 HEADERS += $$PWD/fenetre_principale.h

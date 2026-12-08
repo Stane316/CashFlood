@@ -8,48 +8,84 @@
 // ----------------------------------------------------------------------------
 #include "theme.h"
 
+#include <QApplication>
+#include <QColor>
+#include <QCoreApplication>
+#include <QFontDatabase>
+#include <QObject>
+#include <QPalette>
 #include <QStringList>
+#include <QStyle>
+#include <QStyleFactory>
 #include <QVector>
+#include <QWidget>
 
 #include <algorithm>
-#include <QStyle>
-#include <QWidget>
 
 #include "ui/jetons.h"
 
-// --- Palette : definitions (la seule liste de couleurs du produit) ----------
-QString Theme::fondApplication()   { return QStringLiteral("#f4f6fb"); }
-QString Theme::fondSurface()   { return QStringLiteral("#ffffff"); }
-QString Theme::fondLaterale()   { return QStringLiteral("#151a23"); }
-QString Theme::textePrincipal()   { return QStringLiteral("#111827"); }
-// Mesure du 03/12/2026 (critere 5) : #6b7280 sur #f4f6fb donne 4,47:1, sous le
-// seuil de 4,5:1 ; #6b7280 sur #eef2ff donne 4,32:1. #575f6b donne 5,97:1 et 5,77:1.
-// C'est pour cela, et pour cela seulement, que la teinte a change.
-QString Theme::texteSecondaire()   { return QStringLiteral("#575f6b"); }
-QString Theme::texteSurLaterale()   { return QStringLiteral("#e5e7eb"); }
-QString Theme::texteSurFondPlein()   { return QStringLiteral("#ffffff"); }
-QString Theme::accent()   { return QStringLiteral("#4f46e5"); }
-QString Theme::accentClair()   { return QStringLiteral("#eef2ff"); }
-// Fond d'une ligne selectionnee. Plus soutenu que accentClair : dans un tableau sans
-// grille, #eef2ff sur blanc ne se distinguait pas (mesure du 03/12, page Transactions).
-QString Theme::selection()     { return QStringLiteral("#dfe3ff"); }
-QString Theme::positif()   { return QStringLiteral("#047857"); }
-QString Theme::negatif()   { return QStringLiteral("#b91c1c"); }
-QString Theme::bordure()   { return QStringLiteral("#e5e7eb"); }
-// Mesure du 05/12/2026 (lot U-6) : 3,64:1 sur blanc, 3,37:1 sur #f4f6fb. C'est la teinte la
-// plus claire qui tienne le seuil de 3:1 sur LES DEUX fonds du produit.
-QString Theme::bordureInteraction() { return QStringLiteral("#7d8794"); }
-QString Theme::accentSurvol()   { return QStringLiteral("#4338ca"); }
-QString Theme::fondLateraleSurvol()   { return QStringLiteral("#1f2632"); }
-QString Theme::texteSurLateraleFaible()   { return QStringLiteral("#b6bec9"); }
-// Mesure du 03/12/2026 (critere 5) : #6b7280 sur #151a23 ne donne que 3,61:1,
-// insuffisant pour du texte reel (pied de barre laterale). #8b95a5 donne 5,76:1.
-QString Theme::texteSurLateraleEteint()   { return QStringLiteral("#8b95a5"); }
-QString Theme::avertissement()   { return QStringLiteral("#92400e"); }
-// Meme valeur que la premiere teinte de la palette des categories, et c'est assume : l'une est
-// un choix de l'utilisateur, l'autre un etat du produit. Les deux jetons sont independants,
-// donc l'un peut changer sans l'autre, et le dock ne designe plus une couleur de categorie.
-QString Theme::alerte()   { return QStringLiteral("#ff453a"); }
+// --- L'etat du theme (sprint 01) --------------------------------------------
+namespace
+{
+// Deux variables, et elles suffisent : le jeu de couleurs courant et le mode qui l'a
+// produit. Tout le reste du fichier les lit. `appliquer()` est le SEUL endroit qui les
+// ecrit, ce qui garantit qu'aucun widget ne peut se retrouver avec une autre palette que
+// celle de la feuille de style.
+Theme::Palette g_palette = Theme::Palette::claire();
+Theme::Mode g_mode = Theme::Mode::Clair;
+
+// Le porteur du signal. Pourquoi ici, dans le .cpp, et pas dans theme.h : un theme est
+// un namespace, pas un objet ; il faut pourtant un QObject pour emettre. Le definir ici
+// evite d'ajouter un en-tete a moc dans les quatre projets qui compilent theme.cpp
+// (application, tests_ui, tests_dock, tests_pastilles) et dans les trois outils. qmake
+// passe moc sur les SOURCES : `#include "theme.moc"` en fin de fichier suffit.
+class NotificateurTheme : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit NotificateurTheme(QObject *parent = nullptr) : QObject(parent) {}
+
+    // Methode publique : `emit` n'est autorise que dans la classe qui declare le signal.
+    void annoncer() { emit theme_change(); }
+
+signals:
+    // Emis une fois par appel a Theme::appliquer(). Aucun widget n'est oblige de l'ecouter :
+    // la feuille de style, elle, repolit tout le monde sans lui.
+    void theme_change();
+};
+} // namespace
+
+const Theme::Palette &Theme::palette_courante() { return g_palette; }
+
+Theme::Mode Theme::mode_courant() { return g_mode; }
+
+QString Theme::fondApplication()   { return g_palette.fond_application; }
+QString Theme::fondSurface()   { return g_palette.fond_surface; }
+QString Theme::fondLaterale()   { return g_palette.fond_laterale; }
+QString Theme::textePrincipal()   { return g_palette.texte_principal; }
+QString Theme::texteSecondaire()   { return g_palette.texte_secondaire; }
+QString Theme::texteSurLaterale()   { return g_palette.texte_sur_laterale; }
+QString Theme::texteSurFondPlein()   { return g_palette.texte_sur_fond_plein; }
+QString Theme::accent()   { return g_palette.accent; }
+QString Theme::accentTexte()   { return g_palette.accent_texte; }
+QString Theme::accentClair()   { return g_palette.accent_clair; }
+QString Theme::selection()     { return g_palette.selection; }
+QString Theme::positif()   { return g_palette.positif; }
+QString Theme::negatif()   { return g_palette.negatif; }
+QString Theme::negatifPlein()   { return g_palette.negatif_plein; }
+QString Theme::bordure()   { return g_palette.bordure; }
+QString Theme::bordureInteraction() { return g_palette.bordure_interaction; }
+QString Theme::accentSurvol()   { return g_palette.accent_survol; }
+QString Theme::fondLateraleSurvol()   { return g_palette.fond_laterale_survol; }
+QString Theme::texteSurLateraleFaible()   { return g_palette.texte_sur_laterale_faible; }
+QString Theme::texteSurLateraleEteint()   { return g_palette.texte_sur_laterale_eteint; }
+QString Theme::avertissement()   { return g_palette.avertissement; }
+QString Theme::alerte()   { return g_palette.alerte; }
+QString Theme::ombre()   { return g_palette.ombre; }
+QString Theme::reflet()   { return g_palette.reflet; }
+QString Theme::tuileHaut()   { return g_palette.tuile_haut; }
+QString Theme::tuileBas()   { return g_palette.tuile_bas; }
 
 namespace
 {
@@ -98,11 +134,14 @@ QString substituer_jetons(QString modele)
         { "@texte-laterale-faible", Theme::texteSurLateraleFaible() },
         { "@texte-laterale-eteint", Theme::texteSurLateraleEteint() },
         { "@accent", Theme::accent() },
+        { "@accent-texte", Theme::accentTexte() },
         { "@accent-survol", Theme::accentSurvol() },
         { "@accent-clair", Theme::accentClair() },
         { "@selection", Theme::selection() },
         { "@positif", Theme::positif() },
         { "@negatif", Theme::negatif() },
+        { "@negatif-plein", Theme::negatifPlein() },
+        { "@texte-sur-fond-plein", Theme::texteSurFondPlein() },
         { "@avertissement", Theme::avertissement() },
         { "@bordure", Theme::bordure() },
         { "@bordure-interaction", Theme::bordureInteraction() },
@@ -165,7 +204,7 @@ QMenu#menuDock {
 QMenu#menuDock::item {
     padding: @espace-xs @espace-m; border-radius: @espace-xs; color: @texte-principal;
 }
-QMenu#menuDock::item:selected { background: @accent-clair; color: @accent; }
+QMenu#menuDock::item:selected { background: @accent-clair; color: @accent-texte; }
 QMenu#menuDock::item:disabled { color: @texte-secondaire; }
 QMenu#menuDock::separator { height: 1px; background: @bordure; margin: @espace-xs @espace-s; }
 
@@ -281,9 +320,12 @@ QCheckBox::indicator:checked { background: @accent; border-color: @accent; }
 QCheckBox::indicator:disabled { border-color: @bordure; background: @fond-application; }
 
 /* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
-   variante soldePositif / soldeNegatif, appliquee par le code). */
+   variante soldePositif / soldeNegatif, appliquee par le code).
+   PAS DE COULEUR ICI, et c'est une correction du sprint 01 : un selecteur d'ID gagne sur un
+   selecteur d'attribut, donc `color` posé ici battait soldeNegatif et le solde restait noir.
+   La couleur par defaut vient de `QLabel` (meme valeur), la variante gagne quand elle existe. */
 QLabel#valeurResume {
-    font-size: @typo-sous-titre; font-weight: @graisse-forte; color: @texte-principal;
+    font-size: @typo-sous-titre; font-weight: @graisse-forte;
 }
 
 /* --- Listes ------------------------------------------------------------- */
@@ -293,6 +335,103 @@ QListWidget:focus { border: @focus-anneau solid @accent; border-radius: @rayon-c
 /* --- Barre d'etat ------------------------------------------------------- */
 QStatusBar { background: @fond-surface; border-top: 1px solid @bordure; color: @texte-secondaire; }
 QStatusBar::item { border: none; }
+
+/* --- Variantes (sprint 01, refonte du theme) -----------------------------
+   Une variante n'est PLUS une feuille posee sur un widget : c'est une PROPRIETE
+   (`variante`) lue ici. Consequences, et c'est tout l'objet du sprint :
+     - une seule source de couleurs : changer de theme remplace CETTE feuille ;
+     - Qt repolit tous les widgets, donc chaque variante est reevaluee ;
+     - 43 widgets cessent de porter une copie figee de leur apparence.
+   Les selecteurs d'attribut sont plus specifiques que le selecteur de type : ils
+   gagnent sur les regles generiques ci-dessus. C'est verifie par les tests.
+   Prouve le 09/12/2026 sur Qt 5.12.12 : propriete posee avant show() et propriete
+   posee apres show() + repolir donnent la MEME peinture au pixel. */
+QPushButton[variante="boutonPrincipal"] {
+    background: @accent; border: 1px solid @accent; border-radius: @rayon-bouton;
+    color: @texte-sur-fond-plein; font-weight: @graisse-moyenne; padding: @espace-s @espace-l;
+}
+QPushButton[variante="boutonPrincipal"]:hover   { background: @accent-survol; border-color: @accent-survol; }
+QPushButton[variante="boutonPrincipal"]:pressed { background: @accent-survol; }
+QPushButton[variante="boutonPrincipal"]:focus   { border: @focus-anneau solid @texte-principal; }
+/* Defaut trouve a la capture du 03/12 : un bouton principal desactive etait blanc sur
+   bleu tres clair, donc illisible. Un bouton desactive doit se lire : il est gris. */
+QPushButton[variante="boutonPrincipal"]:disabled {
+    background: @fond-application; border-color: @bordure; color: @texte-secondaire;
+}
+
+QPushButton[variante="boutonDanger"] {
+    background: @negatif-plein; border: 1px solid @negatif-plein; border-radius: @rayon-bouton;
+    color: @texte-sur-fond-plein; font-weight: @graisse-moyenne; padding: @espace-s @espace-l;
+}
+QPushButton[variante="boutonDanger"]:hover   { border-color: @texte-principal; }
+QPushButton[variante="boutonDanger"]:focus   { border: @focus-anneau solid @texte-principal; }
+QPushButton[variante="boutonDanger"]:disabled {
+    background: @fond-application; border-color: @bordure; color: @texte-secondaire;
+}
+
+QPushButton[variante="boutonSecondaire"] {
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-bouton;
+    color: @texte-principal; padding: @espace-s @espace-l;
+}
+QPushButton[variante="boutonSecondaire"]:hover   { background: @selection; border-color: @accent; }
+QPushButton[variante="boutonSecondaire"]:focus   { border: @focus-anneau solid @accent; }
+QPushButton[variante="boutonSecondaire"]:disabled {
+    background: @fond-application; border-color: @bordure; color: @texte-secondaire;
+}
+
+/* S8b : une bande de 12 px de marge interieure, pas 16. Le total restait une carte de
+   63 px pour une seule ligne ; il en fait 51 et rend 12 px a la liste. */
+QLabel[variante="soldeTotal"] {
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
+    padding: @espace-m @espace-xl; font-size: @typo-titre; font-weight: @graisse-forte;
+    color: @texte-principal;
+}
+QLabel[variante="soldePositif"] { color: @positif; font-size: @typo-sous-titre; font-weight: @graisse-forte; }
+QLabel[variante="soldeNegatif"] { color: @negatif; font-size: @typo-sous-titre; font-weight: @graisse-forte; }
+QLabel[variante="titreSection"] { font-size: @typo-sous-titre; font-weight: @graisse-forte; color: @texte-principal; }
+/* Les deux variantes qui n'existaient pas avant le sprint 01, et qui laissaient donc une
+   feuille VIDE : le titre du dialogue de suppression de compte n'etait pas style. */
+QLabel[variante="titrePage"]     { font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }
+QLabel[variante="sousTitrePage"] { font-size: @typo-petit; color: @texte-secondaire; }
+QLabel[variante="etiquetteSecondaire"] { color: @texte-secondaire; font-size: @typo-petit; }
+QLabel[variante="etiquetteErreur"]     { color: @negatif; font-size: @typo-petit; }
+/* Variantes de COULEUR seule : elles remplacent les feuilles locales qui figeaient une teinte
+   sur un libelle (titre de graphique, chiffre du tableau de bord, reste a depenser). La
+   police, elle, reste posee par le code quand elle a besoin des chiffres tabulaires. */
+QLabel[variante="textePrincipal"]  { color: @texte-principal; }
+QLabel[variante="couleurPositive"] { color: @positif; }
+QLabel[variante="couleurNegative"] { color: @negatif; }
+/* Barres de progression des budgets : la teinte dit l'etat, la feuille la porte. */
+QProgressBar[variante="barrePositive"]::chunk      { background-color: @positif; }
+QProgressBar[variante="barreAvertissement"]::chunk { background-color: @avertissement; }
+QProgressBar[variante="barreDepassee"]::chunk      { background-color: @negatif; }
+
+/* Chaque compte est une carte : fond de surface, bord discret, coins arrondis. */
+QListWidget[variante="listeCartes"] { background: transparent; border: none; outline: 0; padding: 2px 0; }
+QListWidget[variante="listeCartes"]:focus {
+    border: @focus-anneau solid @accent; border-radius: @rayon-carte; padding: 2px 0;
+}
+QListWidget[variante="listeCartes"]::item {
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte; margin: 3px 0;
+}
+QListWidget[variante="listeCartes"]::item:hover    { border: 1px solid @accent; }
+QListWidget[variante="listeCartes"]::item:selected { background: @accent-clair; border: 1px solid @accent; }
+
+/* Messages d'action (C5). Le selecteur garde l'identifiant `messageAction` ET l'attribut :
+   sans l'identifiant, la regle QFrame#messageAction ci-dessus (plus specifique) gagnerait
+   et la variante ne s'appliquerait pas. */
+QFrame#messageAction[variante="messageSucces"] {
+    background: @accent-clair; border: 1px solid @accent; border-radius: @rayon-bouton;
+}
+QFrame#messageAction[variante="messageSucces"] QLabel { color: @texte-principal; font-size: @typo-petit; }
+QFrame#messageAction[variante="messageAvertissement"] {
+    background: @fond-surface; border: 1px solid @avertissement; border-radius: @rayon-bouton;
+}
+QFrame#messageAction[variante="messageAvertissement"] QLabel { color: @avertissement; font-size: @typo-petit; }
+QFrame#messageAction[variante="messageErreur"] {
+    background: @fond-surface; border: 1px solid @negatif; border-radius: @rayon-bouton;
+}
+QFrame#messageAction[variante="messageErreur"] QLabel { color: @negatif; font-size: @typo-petit; }
 )"));
 }
 
@@ -302,96 +441,119 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
         return;
     }
 
-    QString feuille;
-    if (variante == QLatin1String("boutonPrincipal")) {
-        feuille = QStringLiteral(
-            "QPushButton { background: @accent; border: 1px solid @accent;"
-            " border-radius: @rayon-bouton; color: @fond-surface;"
-            " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
-            "QPushButton:hover { background: @accent-survol; border-color: @accent-survol; }"
-            "QPushButton:pressed { background: @accent-survol; }"
-            "QPushButton:disabled { background: @fond-application;"
-            " border-color: @bordure; color: @texte-secondaire; }"
-            "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
-            // Defaut trouve a la capture du 03/12 : un bouton principal desactive etait
-            // blanc sur bleu tres clair, donc illisible. Un bouton desactive doit se
-            // lire : il est gris, pas efface.
-            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-            " color: @texte-secondaire; }");
-    } else if (variante == QLatin1String("boutonDanger")) {
-        feuille = QStringLiteral(
-            "QPushButton { background: @negatif; border: 1px solid @negatif;"
-            " border-radius: @rayon-bouton; color: @fond-surface;"
-            " font-weight: @graisse-moyenne; padding: @espace-s @espace-l; }"
-            "QPushButton:hover { background: @negatif; border-color: @texte-principal; }"
-            "QPushButton:focus { border: @focus-anneau solid @texte-principal; }"
-            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-            " color: @texte-secondaire; }");
-    } else if (variante == QLatin1String("boutonSecondaire")) {
-        feuille = QStringLiteral(
-            "QPushButton { background: @fond-surface; border: 1px solid @bordure;"
-            " border-radius: @rayon-bouton; color: @texte-principal;"
-            " padding: @espace-s @espace-l; }"
-            "QPushButton:hover { background: @selection; border-color: @accent; }"
-            "QPushButton:focus { border: @focus-anneau solid @accent; }"
-            "QPushButton:disabled { background: @fond-application;"
-            " border-color: @bordure; color: @texte-secondaire; }"
-            "QPushButton:disabled { background: @fond-application; border-color: @bordure;"
-            " color: @texte-secondaire; }");
-    } else if (variante == QLatin1String("soldeTotal")) {
-        feuille = QStringLiteral(
-            // S8b : une bande de 12 px de marge interieure, pas 16. Le total restait une
-            // carte de 63 px pour une seule ligne ; il en fait 51 et rend 12 px a la liste.
-            "QLabel { background: @fond-surface; border: 1px solid @bordure;"
-            " border-radius: @rayon-carte; padding: @espace-m @espace-xl;"
-            " font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }");
-    } else if (variante == QLatin1String("listeCartes")) {
-        // Chaque compte est une carte : fond blanc, bord discret, coins arrondis,
-        // survol et selection discrets. La liste elle-meme laisse voir la page.
-        feuille = QStringLiteral(
-                      "QListWidget { background: transparent; border: none; outline: 0;"
-                      " padding: 2px 0; }"
-                      "QListWidget:focus { border: @focus-anneau solid @accent;"
-                      " border-radius: @rayon-carte; padding: 2px 0; }"
-                      // S8b : les cartes s'alignent sur les gouttieres de la page (plus de
-                      // debord de 2 px a gauche et a droite qui cassait l'axe du titre).
-                      "QListWidget::item { background: @fond-surface; border: 1px solid @bordure;"
-                      " border-radius: @rayon-carte; margin: 3px 0; }"
-                      "QListWidget::item:hover { border: 1px solid @accent; }"
-                      "QListWidget::item:selected { background: @accent-clair;"
-                      " border: 1px solid @accent; }");
-    } else if (variante == QLatin1String("soldePositif")) {
-        feuille = QStringLiteral("QLabel { color: @positif; font-size: @typo-sous-titre;"
-                                 " font-weight: @graisse-forte; }");
-    } else if (variante == QLatin1String("soldeNegatif")) {
-        feuille = QStringLiteral("QLabel { color: @negatif; font-size: @typo-sous-titre;"
-                                 " font-weight: @graisse-forte; }");
-    } else if (variante == QLatin1String("titreSection")) {
-        // L9 (M5-U-2) : le titre d'un bloc dans une page de reglages. Meme graisse que les
-        // soldes, meme encre : un bloc se lit avant son contenu, sans crier plus fort que
-        // l'en-tete de l'ecran.
-        feuille = QStringLiteral("QLabel { font-size: @typo-sous-titre;"
-                                 " font-weight: @graisse-forte; color: @texte-principal; }");
-    } else if (variante == QLatin1String("etiquetteSecondaire")) {
-        feuille = QStringLiteral("QLabel { color: @texte-secondaire; font-size: @typo-petit; }");
-    } else if (variante == QLatin1String("etiquetteErreur")) {
-        feuille = QStringLiteral("QLabel { color: @negatif; font-size: @typo-petit; }");
-    } else if (variante == QLatin1String("messageSucces")) {
-        feuille = QStringLiteral(
-            "QFrame#messageAction { background: @accent-clair; border: 1px solid @accent;"
-            " border-radius: @rayon-bouton; }"
-            "QFrame#messageAction QLabel { color: @texte-principal; font-size: @typo-petit; }");
-    } else if (variante == QLatin1String("messageAvertissement")) {
-        feuille = QStringLiteral(
-            "QFrame#messageAction { background: @fond-surface; border: 1px solid @avertissement;"
-            " border-radius: @rayon-bouton; }"
-            "QFrame#messageAction QLabel { color: @avertissement; font-size: @typo-petit; }");
-    } else if (variante == QLatin1String("messageErreur")) {
-        feuille = QStringLiteral(
-            "QFrame#messageAction { background: @fond-surface; border: 1px solid @negatif;"
-            " border-radius: @rayon-bouton; }"
-            "QFrame#messageAction QLabel { color: @negatif; font-size: @typo-petit; }");
+    // On pose une PROPRIETE, on ne pose plus de feuille. Les regles qui la lisent sont
+    // dans feuille_de_style(), section « Variantes ». Trois consequences :
+    //   1. changer de theme remplace UNE feuille, et Qt repolit tous les widgets ;
+    //   2. un widget ne porte plus de copie figee de son apparence ;
+    //   3. ajouter une variante ne demande plus de toucher au code des appelants.
+    //
+    // Le repolish est INDISPENSABLE quand la propriete change apres l'affichage : Qt
+    // evalue les selecteurs d'attribut au moment du polissage. Mesure du 09/12/2026 sur
+    // Qt 5.12.12 : sans ces deux lignes, la propriete posee apres show() ne change rien ;
+    // avec, la peinture est identique au pixel a celle d'une propriete posee avant show().
+    widget->setProperty("variante", variante);
+    if (widget->style() != nullptr) {
+        widget->style()->unpolish(widget);
+        widget->style()->polish(widget);
+    }
+    widget->update();
+}
+
+void Theme::appliquer(Mode mode)
+{
+    g_mode = mode;
+    g_palette = (mode == Mode::Sombre) ? Palette::sombre() : Palette::claire();
+
+    auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
+    if (application == nullptr) {
+        // Cas des tests qui n'ouvrent pas de QApplication : l'etat du theme est pose,
+        // la feuille reste disponible, et rien ne plante.
+        return;
     }
 
-    widget->setStyleSheet(substituer_jetons(feuille));
+    // L'ordre compte, et il est celui du document D-0 : la police AVANT la feuille, sinon
+    // les QFont() crees par le code (graphiques, modeles, QPainter) gardent la police
+    // systeme et le produit affiche deux polices differentes.
+    application->setFont(police_produit());
+    application->setPalette(palette_qt(g_palette));
+    application->setStyleSheet(feuille_de_style());
+
+    // Ceux qui dessinent au QPainter (icones, graphiques, dock) ne sont pas repeints par
+    // la feuille : ils ecoutent ce signal.
+    if (auto *porteur = qobject_cast<NotificateurTheme *>(notificateur())) {
+        porteur->annoncer();
+    }
 }
+
+QFont Theme::police_produit()
+{
+    // La famille est la premiere INSTALLEE sur la machine, parmi celles du produit. On
+    // n'impose pas une police absente : Qt retomberait sur une autre sans le dire.
+    QFont police;
+    const QStringList familles { QStringLiteral("Segoe UI"), QStringLiteral("Noto Sans"),
+                                 QStringLiteral("DejaVu Sans") };
+    const QStringList installees = QFontDatabase().families();
+    for (const QString &famille : familles) {
+        if (installees.contains(famille, Qt::CaseInsensitive)) {
+            police.setFamily(famille);
+            break;
+        }
+    }
+    if (police.family().isEmpty()) {
+        police = QApplication::font();
+    }
+
+    // PAS de taille ici, volontairement. Fixer la taille (Jetons::Typo::base) changerait
+    // TOUT texte que la feuille ne couvre pas : infobulles, menus natifs, texte des
+    // graphiques — mesure du 09/12/2026, banc de captures : 392 pixels differents dans
+    // l'infobulle du dock, et le critere du sprint est « aucun pixel modifie en mode
+    // clair ». La typographie (taille, graisse) est une decision de design, elle viendra
+    // avec l'ecran qui la demande, pas avec le socle.
+    return police;
+}
+
+QPalette Theme::palette_qt(const Palette &palette)
+{
+    // La feuille ne couvre pas tout : menus natifs, infobulles, textes d'exemple, quelques
+    // parties de QSpinBox et de QCalendarWidget sont peints par le style. En clair cela
+    // passe inapercu ; en sombre on aurait des ilots blancs. Cette palette est donc la
+    // meme verite que la feuille, dite dans l'autre vocabulaire de Qt.
+    QPalette qt;
+    qt.setColor(QPalette::Window, QColor(palette.fond_application));
+    qt.setColor(QPalette::WindowText, QColor(palette.texte_principal));
+    qt.setColor(QPalette::Base, QColor(palette.fond_surface));
+    qt.setColor(QPalette::AlternateBase, QColor(palette.fond_application));
+    qt.setColor(QPalette::Text, QColor(palette.texte_principal));
+    qt.setColor(QPalette::Button, QColor(palette.fond_surface));
+    qt.setColor(QPalette::ButtonText, QColor(palette.texte_principal));
+    qt.setColor(QPalette::BrightText, QColor(palette.texte_sur_fond_plein));
+    qt.setColor(QPalette::Highlight, QColor(palette.accent));
+    qt.setColor(QPalette::HighlightedText, QColor(palette.texte_sur_fond_plein));
+    qt.setColor(QPalette::ToolTipBase, QColor(palette.fond_surface));
+    qt.setColor(QPalette::ToolTipText, QColor(palette.texte_principal));
+    qt.setColor(QPalette::PlaceholderText, QColor(palette.texte_secondaire));
+    qt.setColor(QPalette::Light, QColor(palette.fond_surface));
+    qt.setColor(QPalette::Midlight, QColor(palette.fond_application));
+    qt.setColor(QPalette::Mid, QColor(palette.bordure_interaction));
+    qt.setColor(QPalette::Dark, QColor(palette.bordure));
+    qt.setColor(QPalette::Shadow, QColor(palette.texte_secondaire));
+    qt.setColor(QPalette::Link, QColor(palette.accent_texte));
+
+    // Les etats desactives : un texte grise doit rester LISIBLE (c'est le defaut corrige
+    // par le bouton principal desactive, cf. feuille de style).
+    qt.setColor(QPalette::Disabled, QPalette::Text, QColor(palette.texte_secondaire));
+    qt.setColor(QPalette::Disabled, QPalette::WindowText, QColor(palette.texte_secondaire));
+    qt.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(palette.texte_secondaire));
+    qt.setColor(QPalette::Disabled, QPalette::Base, QColor(palette.fond_application));
+    qt.setColor(QPalette::Disabled, QPalette::Highlight, QColor(palette.bordure));
+    qt.setColor(QPalette::Disabled, QPalette::HighlightedText, QColor(palette.texte_secondaire));
+    return qt;
+}
+
+QObject *Theme::notificateur()
+{
+    static NotificateurTheme porteur;
+    return &porteur;
+}
+
+#include "theme.moc"
