@@ -29,7 +29,9 @@ HEADERS += $$PWD/modele/budget.h
 HEADERS += $$PWD/modele/filtre_transactions.h
 HEADERS += $$PWD/modele/periode_budgetaire.h
 HEADERS += $$PWD/modele/progression_budget.h
-
+# --- BO-3 : palette des couleurs de categories (noyau, sans interface) ----
+HEADERS += $$PWD/modele/palette_categories.h
+SOURCES += $$PWD/modele/palette_categories.cpp
 SOURCES += $$PWD/modele/resultat.cpp
 SOURCES += $$PWD/modele/filtre_transactions.cpp
 SOURCES += $$PWD/modele/periode_budgetaire.cpp
