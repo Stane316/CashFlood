@@ -154,6 +154,8 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
             &PageTransactions::supprimer_selection);
     connect(m_vue->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, &PageTransactions::mise_a_jour_boutons);
+    // Correctif du 10/12 : meme geste que sur les autres listes (clic dans le vide, Echap).
+    Composants::permettre_deselection(m_vue);
     connect(m_vue, &QTableView::doubleClicked, this, [this](const QModelIndex &) {
         modifier_selection();
     });

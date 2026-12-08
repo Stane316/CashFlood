@@ -19,6 +19,7 @@
 
 #include "ui/icones.h"
 
+class QAbstractItemView;
 class QFont;
 class QPushButton;
 class QVBoxLayout;
@@ -105,6 +106,16 @@ QFont police_montants(const QFont &depart, const QStringList &familles,
 // Vrai si les dix chiffres de la police ont exactement la meme avance (donc s'alignent
 // verticalement d'une ligne a l'autre). Public : le harnais du lot le verifie directement.
 bool chiffres_tabulaires(const QFont &police);
+
+// Deselection (correctif du 10/12) : rend une liste « desélectionnable ». Sans cela, une
+// ligne cliquee par erreur restait selectionnee : un clic dans la partie vide de la liste ne
+// faisait rien, et Echap non plus. Les boutons de la page restaient donc actifs sur une
+// categorie qu'on ne voulait plus (mesure du 10/12 sur la page Categories : clic dans le vide
+// -> 1 ligne toujours selectionnee).
+// Pose un filtre d'evenement sur la vue et sur son viewport ; le filtre appartient a la vue
+// et disparait avec elle. Ne prend effet que sur une vue qui a un modele : rend false sinon.
+// Idempotent : un second appel ne pose pas un second filtre.
+bool permettre_deselection(QAbstractItemView *vue);
 
 // Ordre de tabulation (critere 8 de M8-U, correctif du 05/12) : remet la chaine de focus du
 // conteneur dans l'ordre VISUEL (de haut en bas, puis de gauche a droite). Rend le nombre de

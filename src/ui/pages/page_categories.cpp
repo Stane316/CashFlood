@@ -44,6 +44,10 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     m_ui->tableau_categories->setTabKeyNavigation(false);
     m_ui->tableau_categories->setSelectionMode(QAbstractItemView::SingleSelection);
     m_ui->tableau_categories->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // Correctif du 10/12 : une categorie cliquee par erreur ne se deselectionnait plus. Le
+    // clic dans la partie vide du tableau et Echap effacent maintenant la selection, donc les
+    // boutons Renommer / Supprimer se desactivent — mesure sur la page avant/apres.
+    Composants::permettre_deselection(m_ui->tableau_categories);
     m_ui->tableau_categories->verticalHeader()->setVisible(false);
     // Le nom prend la place disponible, les deux autres colonnes se règlent sur leur
     // contenu : c'est la colonne qui se lit qui doit s'étirer, pas celle des nombres.
