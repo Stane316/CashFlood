@@ -74,6 +74,17 @@ void dessiner(QPainter &peintre, Icones::Nom nom)
         }
         break;
 
+    case Icones::Nom::TableauDeBord:
+        // Trois barres de hauteurs differentes, posees sur une ligne : l'image d'un tableau de
+        // bord, et rien d'autre. Un premier essai en demi-cercle + aiguille (le 07/12) ne se
+        // lisait pas a 36 px : on aurait dit un appareil photo. Trois barres se reconnaissent
+        // a toutes les tailles, et c'est la meme famille de trait que les autres icones.
+        peintre.drawLine(QPointF(5.0, 18.5), QPointF(5.0, 12.0));
+        peintre.drawLine(QPointF(12.0, 18.5), QPointF(12.0, 6.5));
+        peintre.drawLine(QPointF(19.0, 18.5), QPointF(19.0, 9.5));
+        peintre.drawLine(QPointF(3.5, 21.0), QPointF(20.5, 21.0));
+        break;
+
     case Icones::Nom::Ajouter:
         peintre.drawLine(QPointF(12.0, 5.0), QPointF(12.0, 19.0));
         peintre.drawLine(QPointF(5.0, 12.0), QPointF(19.0, 12.0));

@@ -36,6 +36,7 @@
 #include "ui/pages/page_categories.h"
 #include "ui/pages/page_comptes.h"
 #include "ui/pages/page_reglages.h"
+#include "ui/pages/page_tableau_de_bord.h"
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
 
@@ -104,7 +105,19 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // trois pages qui montrent des comptes, des operations et des categories, non. Elles
         // gardaient donc a l'ecran — et dans la barre de filtres — des lignes qui n'existent
         // plus. C'est la meme regle pour les trois : aprs un effacement, on relit tout.
+        // BO-8 (S9b) : le tableau de bord se rafraichit sur les MEMES signaux que les pastilles.
+        // Un chiffre qui date de l'operation precedente est un chiffre faux.
+        if (m_contexte.transactions != nullptr) {
+            connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
+        if (m_contexte.budgets != nullptr) {
+            connect(m_contexte.budgets, &ServiceBudget::budgets_modifies,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
         if (m_contexte.donnees != nullptr) {
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
             connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
                     m_page_comptes, &PageComptes::rafraichir);
             connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
@@ -136,10 +149,18 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_pages->addWidget(m_page_budgets);      // 2
         m_pages->addWidget(m_page_categories);   // 3
         m_pages->addWidget(m_page_reglages);     // 4
+        // BO-8 (S9b) : la sixieme destination, AJOUTEE a la fin de la pile. Les cinq premieres
+        // gardent leur numero : rien de ce qui les nomme ne change.
+        m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
+        m_pages->addWidget(m_page_tableau_de_bord); // 5
         m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
-    afficher_page(0);
+    // S9b : le produit s'ouvre sur le tableau de bord. C'est la demande de la fiche BO-8
+    // (« ouvert au lancement ») : la premiere chose qu'on voit est l'etat de ses comptes, pas
+    // une liste vide. Sans base ouverte, il n'y a rien a montrer : on reste alors sur la page
+    // qui explique l'erreur (index 0, « Mes comptes »).
+    afficher_page(est_base_ouverte ? PagesFenetre::TableauDeBord : PagesFenetre::Comptes);
 }
 
 void FenetrePrincipale::construire_barre_navigation()
@@ -154,6 +175,9 @@ void FenetrePrincipale::construire_barre_navigation()
         Icones::Nom icone;
     };
     const Destination destinations[] = {
+        // S9b : le tableau de bord est en TETE du dock — c'est l'ecran d'accueil, et c'est la
+        // place qu'un utilisateur lui cherche. Son index de page reste 5 (voir PagesFenetre).
+        { "Tableau de bord", PagesFenetre::TableauDeBord, Icones::Nom::TableauDeBord },
         { "Comptes", 0, Icones::Nom::Comptes },
         { "Transactions", 1, Icones::Nom::Transactions },
         { "Budgets", 2, Icones::Nom::Budgets },
@@ -397,7 +421,8 @@ void FenetrePrincipale::afficher_page(int index)
     // L'en-tete suit la page : un seul titre pour l'ecran, pas un titre par page.
     static const char *const titres[] = {
         QT_TR_NOOP("Mes comptes"), QT_TR_NOOP("Transactions"), QT_TR_NOOP("Budgets"),
-        QT_TR_NOOP("Catégories"), QT_TR_NOOP("Réglages")
+        QT_TR_NOOP("Catégories"), QT_TR_NOOP("Réglages"),
+        QT_TR_NOOP("Tableau de bord")
     };
     static const char *const sous_titres[] = {
         QT_TR_NOOP("Suivez le solde de chacun de vos comptes."),
@@ -405,9 +430,12 @@ void FenetrePrincipale::afficher_page(int index)
         QT_TR_NOOP("Fixez un plafond par catégorie et suivez sa progression."),
         QT_TR_NOOP("Organisez vos dépenses et vos revenus."),
         QT_TR_NOOP("Adaptez le logiciel à votre façon de compter."),
+        QT_TR_NOOP("Vos chiffres du mois en un coup d'œil."),
     };
 
-    if (index >= 0 && index < 5) {
+    // Le tableau de bord est le SIXIEME titre, alors qu'il est la PREMIERE destination du dock :
+    // ce sont deux ordres differents, et c'est voulu (voir PagesFenetre).
+    if (index >= 0 && index <= static_cast<int>(PagesFenetre::TableauDeBord)) {
         m_titre_page->setText(tr(titres[index]));
         m_sous_titre_page->setText(tr(sous_titres[index]));
     }
