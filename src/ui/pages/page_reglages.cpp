@@ -53,6 +53,12 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     // couraient sur toute cette largeur (plus de 110 caracteres par ligne, deux fois la
     // limite de lecture confortable). On borne le texte, pas les champs : les commandes
     // gardent leur place a droite.
+    // Le grand espace vertical entre les deux sections a disparu (il separait deux reglages
+    // qui se lisent a la suite). Pour que la place libre tombe EN BAS et ne se reparte pas
+    // entre les libelles — sans ce ressort, chaque titre passait de 18 a 41 px de haut —, on
+    // pose un ressort terminal.
+    m_ui->disposition_principale->addStretch(1);
+
     const int LARGEUR_LECTURE = 760;
     for (QLabel *paragraphe : {m_ui->etiquette_explication, m_ui->etiquette_explication_donnees,
                                m_ui->etiquette_note, m_ui->etiquette_apercu}) {
