@@ -36,10 +36,11 @@ include($$PWD/../src/bonus/bonus.pri)
 HEADERS += $$PWD/registre_tests.h
 SOURCES += $$PWD/main_tests.cpp
 
-# Le modele de la page des categories (lot L5) vit dans la couche ui, mais il ne dépend que
-# de QtCore : on le compile ici pour le tester sans fenetre, comme le modele des operations.
-HEADERS += $$PWD/../src/ui/modeles/modele_categories.h
-SOURCES += $$PWD/../src/ui/modeles/modele_categories.cpp
+# BO-3 (BO3-02) : le modele des categories ne vit PLUS dans ce projet. Il porte desormais une
+# pastille (Qt::DecorationRole, CO-9), donc il rend un QPixmap et a besoin de QtGui -- que ce
+# projet refuse (QT -= gui). Il a suivi son test dans tests_pastilles.pro.
+# C'est la troisieme fois que la meme regle s'applique : un projet sans interface ne compile
+# pas un fichier qui touche a QtGui ou QtWidgets.
 
 # Tous les fichiers test_*.cpp sont pris automatiquement : personne n'a de ligne a ajouter.
 # Apres avoir cree un NOUVEAU fichier de test : Construire -> Executer qmake.
@@ -57,3 +58,12 @@ SOURCES -= $$PWD/test_barre_filtres.cpp
 # test_barre_filtres.cpp l'avait fait : un projet QT -= gui ne compile pas d'en-tete de widget.
 # C'est la deuxieme fois : la ligne est ici pour que la troisieme n'arrive pas.
 SOURCES -= $$PWD/test_dock.cpp
+
+# Meme regle, troisieme occurrence : test_modele_categories.cpp exige QPixmap depuis que le
+# modele decore la colonne du nom. Il vit dans tests_pastilles.pro, avec les pastilles.
+SOURCES -= $$PWD/test_modele_categories.cpp
+
+# Et test_pastilles.cpp, pour la meme raison : QPixmap, QPainter et le dialogue des
+# categories. La regle tient en une phrase : un projet QT -= gui ne compile aucun
+# fichier de test qui touche a l'interface, pas seulement ceux qui creent une fenetre.
+SOURCES -= $$PWD/test_pastilles.cpp

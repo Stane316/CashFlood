@@ -58,6 +58,7 @@
 #include "core/services/service_donnees.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
+#include "ui/delegues/delegue_pastille.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
 #include "ui/fenetre_principale.h"
 #include "ui/theme.h"
@@ -1834,6 +1835,130 @@ int main(int argc, char *argv[])
                     .arg(revenus)
                     .arg(depenses)
                     .arg(dialogue_vu ? "oui" : "NON", bom ? "oui" : "NON", entete ? "oui" : "NON"));
+    }
+
+    // =====================================================================
+    // BLOC 6 — couleurs des categories (R-28, BO-3 / BO3-02)
+    // =====================================================================
+    {
+        aller_a(f, QStringLiteral("Catégories"));
+        QWidget *pcat = page(f, "PageCategories");
+        QTableView *tableau = pcat->findChild<QTableView *>(QStringLiteral("tableau_categories"));
+
+        // 1) creer une categorie en CHOISISSANT une teinte dans le dialogue : la 7e pastille
+        // (indice 6, #bf5af2), au milieu de la rangee, pour ne pas tomber sur la premiere ni
+        // sur « aucune » par accident.
+        QString couleur_choisie;
+        avec_dialogue(
+            [&]() { clic(pcat, "bouton_ajouter"); },
+            [&](QWidget *d) {
+                saisir(champ(d, "champ_nom"), QStringLiteral("Couleur R-28"));
+                if (QAbstractButton *pastille =
+                        d->findChild<QAbstractButton *>(QStringLiteral("boutonCouleur6")))
+                {
+                    couleur_choisie = pastille->property("couleur").toString();
+                    pastille->click();
+                }
+                QTest::qWait(100);
+                capturer(d, QStringLiteral("r28_dialogue_couleur.png"));
+                bouton(d, "bouton_valider")->click();
+            });
+        QTest::qWait(400);
+
+        // 2) la pastille est dans le TABLEAU des categories : decoration non nulle sur la
+        // colonne du nom, et nulle ailleurs (aucune colonne ajoutee, decision D3).
+        int ligne = -1;
+        bool pastille_tableau = false;
+        bool decoree_ailleurs = false;
+        if (tableau != nullptr && tableau->model() != nullptr)
+        {
+            for (int i = 0; i < tableau->model()->rowCount(); ++i)
+            {
+                if (tableau->model()->index(i, 0).data().toString()
+                    == QStringLiteral("Couleur R-28"))
+                {
+                    ligne = i;
+                    pastille_tableau =
+                        tableau->model()->index(i, 0).data(Qt::DecorationRole).isValid();
+                    decoree_ailleurs =
+                        tableau->model()->index(i, 2).data(Qt::DecorationRole).isValid();
+                    break;
+                }
+            }
+        }
+        if (ligne >= 0)
+        {
+            tableau->selectRow(ligne);
+        }
+        QTest::qWait(200);
+        capturer(f, QStringLiteral("r28_page_categories.png"));
+
+        // 3) la MEME pastille dans la liste deroulante des categories de la page Transactions :
+        // c'est la ou le delegue de rendu travaille.
+        aller_a(f, QStringLiteral("Transactions"));
+        QComboBox *filtre = liste(pile_page(f, 1), "liste_deroulante_categorie");
+        bool pastille_filtre = false;
+        bool delegue_pose = false;
+        if (filtre != nullptr)
+        {
+            delegue_pose = filtre->itemDelegate() != nullptr
+                           && qobject_cast<const DeleguePastille *>(filtre->itemDelegate())
+                                  != nullptr;
+            for (int i = 0; i < filtre->count(); ++i)
+            {
+                if (filtre->itemText(i) == QStringLiteral("Couleur R-28"))
+                {
+                    pastille_filtre = !filtre->itemIcon(i).isNull();
+                }
+            }
+        }
+
+        // 4) la couleur tient apres REDEMARRAGE : on ferme, on reassemble sur le meme fichier.
+        app->fermer();
+        app.reset(new Application(chemin));
+        app->montrer();
+        f = app->fenetre();
+        aller_a(f, QStringLiteral("Catégories"));
+        bool pastille_apres = false;
+        QWidget *pcat2 = page(f, "PageCategories");
+        QTableView *tableau2 = pcat2->findChild<QTableView *>(QStringLiteral("tableau_categories"));
+        if (tableau2 != nullptr && tableau2->model() != nullptr)
+        {
+            for (int i = 0; i < tableau2->model()->rowCount(); ++i)
+            {
+                if (tableau2->model()->index(i, 0).data().toString()
+                    == QStringLiteral("Couleur R-28"))
+                {
+                    pastille_apres =
+                        tableau2->model()->index(i, 0).data(Qt::DecorationRole).isValid();
+                }
+            }
+        }
+        QString couleur_relue;
+        for (const Categorie &c : app->categories()->lister())
+        {
+            if (c.nom == QStringLiteral("Couleur R-28"))
+            {
+                couleur_relue = c.couleur;
+            }
+        }
+        capturer(f, QStringLiteral("r28_apres_relance.png"));
+
+        const bool ok = !couleur_choisie.isEmpty() && couleur_relue == couleur_choisie
+                        && pastille_tableau && !decoree_ailleurs && pastille_filtre
+                        && delegue_pose && pastille_apres;
+        verdict("R-28", ok,
+                QStringLiteral("couleur choisie = %1 ; pastille dans le tableau = %2 ; ailleurs "
+                               "dans la ligne = %3 ; pastille dans le filtre = %4 ; delegue de "
+                               "pastille pose = %5 ; apres relance : couleur relue = %6, pastille "
+                               "= %7")
+                    .arg(couleur_choisie)
+                    .arg(pastille_tableau ? "oui" : "NON")
+                    .arg(decoree_ailleurs ? "OUI (defaut)" : "non")
+                    .arg(pastille_filtre ? "oui" : "NON")
+                    .arg(delegue_pose ? "oui" : "NON")
+                    .arg(couleur_relue.isEmpty() ? QStringLiteral("(aucune)") : couleur_relue)
+                    .arg(pastille_apres ? "oui" : "NON"));
     }
 
     printf("\nTOTAUX : %d PASS, %d FAIL  (%d lignes)\n", g_pass, g_fail, g_pass + g_fail);

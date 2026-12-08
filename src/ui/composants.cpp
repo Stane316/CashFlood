@@ -6,6 +6,9 @@
 #include "composants.h"
 
 #include <QAbstractSpinBox>
+#include <QColor>
+#include <QPainter>
+#include <QPixmap>
 #include <QApplication>
 #include <QComboBox>
 #include <QHash>
@@ -18,8 +21,41 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
+#include "core/modele/palette_categories.h"
 #include "ui/jetons.h"
 #include "ui/theme.h"
+
+QPixmap Composants::pastille_categorie(const QString &couleur, int taille)
+{
+    // Taille demandee, bornee : en dessous de 8 px le cercle vide ne se distingue plus d'une
+    // tache, et au-dela de 24 px la pastille vole la place du texte dans une ligne de tableau.
+    const int cote = (taille < 8 || taille > 24) ? 12 : taille;
+
+    QPixmap pastille(cote, cote);
+    pastille.fill(Qt::transparent);
+
+    QPainter peintre(&pastille);
+    peintre.setRenderHint(QPainter::Antialiasing, true);
+
+    // Le trait fait 1,5 px et on retire un demi-trait de chaque cote : a 1 px, le cercle des
+    // categories sans couleur disparait presque sur un ecran dense.
+    const qreal marge = 0.75;
+    const QRectF disque(marge, marge, cote - 2 * marge, cote - 2 * marge);
+
+    if (PaletteCategories::est_valide(couleur)) {
+        peintre.setPen(Qt::NoPen);
+        peintre.setBrush(QColor(PaletteCategories::normaliser(couleur)));
+    } else {
+        // CO-10 : cerclée et vide. Le trait prend la teinte neutre du noyau -- aucune couleur
+        // ecrite en dur ici (RT-02, CO-12).
+        peintre.setBrush(Qt::NoBrush);
+        peintre.setPen(QPen(QColor(PaletteCategories::neutre()), 1.5));
+    }
+    peintre.drawEllipse(disque);
+    peintre.end();
+
+    return pastille;
+}
 
 void Composants::habiller_bouton(QPushButton *bouton, Variante variante, Icones::Nom icone)
 {

@@ -5,6 +5,8 @@
 // ----------------------------------------------------------------------------
 #include "modele_categories.h"
 
+#include "ui/composants.h"
+
 ModeleCategories::ModeleCategories(QObject *parent)
     : QAbstractTableModel(parent)
 {
@@ -43,6 +45,15 @@ QVariant ModeleCategories::data(const QModelIndex &index, int role) const
         default:
             return QVariant();
         }
+
+    case Qt::DecorationRole:
+        // BO-3 (CO-9) : la pastille devant le NOM, et rien ailleurs. Une colonne de plus
+        // aurait casse la mesure des 960x600 pour un gain nul (decision D3) : le nom porte
+        // deja la couleur dans l'oeil.
+        if (index.column() == ColonneNom) {
+            return Composants::pastille_categorie(categorie.couleur);
+        }
+        return QVariant();
 
     case Qt::TextAlignmentRole:
         // Les nombres s'alignent a droite, comme partout dans l'application.

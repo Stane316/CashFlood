@@ -11,6 +11,7 @@
 #define COMPOSANTS_H
 
 #include <QFrame>
+#include <QPixmap>
 #include <QString>
 #include <QStringList>
 
@@ -78,6 +79,13 @@ bool confirmer(QWidget *parent, const QString &titre, const QString &texte,
 
 // Informe et attend le clic sur « Compris ».
 void informer(QWidget *parent, const QString &titre, const QString &texte);
+
+// C11 (BO-3, CO-9 et CO-10) : la pastille d'une categorie -- un disque plein de sa couleur,
+// ou CERCLÉ ET VIDE quand la categorie n'a pas de couleur. Jamais un gris plein : il se
+// confondrait avec la teinte neutre de « Divers », et l'utilisateur croirait avoir choisi.
+// Une seule definition pour tout le produit : la meme image sert de decoration dans les deux
+// tableaux et d'icone dans les deux listes deroulantes.
+QPixmap pastille_categorie(const QString &couleur, int taille = 12);
 
 // Police des montants : chiffres tabulaires (critere 5 du chantier M8-U, lot U-6).
 // Qt 5.12 n'expose PAS les options OpenType (QFont::setFeature date de Qt 6) : on ne peut pas

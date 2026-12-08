@@ -44,6 +44,9 @@ HEADERS += $$PWD/widgets/dock.h
 SOURCES += $$PWD/widgets/dock.cpp
 
 # --- Modele de la liste des categories (lot L5) -------------------------
+# --- Delegues de rendu (BO-3, BO3-02) : la pastille dans les listes deroulantes
+HEADERS += $$PWD/delegues/delegue_pastille.h
+SOURCES += $$PWD/delegues/delegue_pastille.cpp
 HEADERS += $$PWD/modeles/modele_categories.h
 SOURCES += $$PWD/modeles/modele_categories.cpp
 

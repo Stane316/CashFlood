@@ -14,6 +14,7 @@
 #include "core/modele/categorie.h"
 
 class ServiceCategorie;
+class QButtonGroup;
 class QLabel;
 
 namespace Ui { class DialogueCategorie; }
@@ -34,6 +35,15 @@ public:
     // 03/12 : le message annoncait « Divers » pour une categorie nommee « Abonnements »).
     QString nom_enregistre() const { return m_nom_enregistre; }
 
+    // BO-3 (CO-11) : la couleur choisie, « » pour « aucune couleur ». C'est cette valeur que
+    // valider() transmet au service : le dialogue ne decide pas du format, il ne fait que
+    // rapporter un choix pris dans la palette du noyau.
+    QString couleur_choisie() const { return m_couleur_choisie; }
+
+    // Le nombre de choix offerts : huit teintes + « aucune ». Public parce que le test UI le
+    // compte, et parce qu'une palette qui grandirait sans que la rangee suive se verrait.
+    int nombre_choix_couleur() const;
+
 private slots:
     void valider();
 
@@ -45,7 +55,14 @@ private:
     ServiceCategorie *m_service;
     Categorie m_existante;
     QString m_nom_enregistre;
+    // La rangee des pastilles est construite en code : le nombre de teintes appartient a la
+    // palette du noyau, une ligne de .ui par couleur obligerait a toucher l'interface chaque
+    // fois que la palette change.
+    void construire_rangee_couleurs();
+
     QLabel *m_erreur_nom = nullptr;
+    QButtonGroup *m_boutons_couleur = nullptr;
+    QString m_couleur_choisie;
 };
 
 #endif // DIALOGUE_CATEGORIE_H

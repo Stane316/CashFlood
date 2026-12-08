@@ -49,4 +49,9 @@ FORMS   += $$PWD/../src/ui/widgets/barre_filtres.ui
 HEADERS += $$PWD/../src/ui/composants.h $$PWD/../src/ui/theme.h $$PWD/../src/ui/icones.h
 SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src/ui/icones.cpp
 
+# BO-3 (BO3-02) : la barre de filtres porte une pastille dans sa liste des
+# categories, donc son delegue de rendu fait partie de ses dependances.
+HEADERS += $$PWD/../src/ui/delegues/delegue_pastille.h
+SOURCES += $$PWD/../src/ui/delegues/delegue_pastille.cpp
+
 SOURCES += $$PWD/test_barre_filtres.cpp

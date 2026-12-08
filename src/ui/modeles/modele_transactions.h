@@ -51,6 +51,11 @@ public:
     void definir_noms_comptes(const QHash<int, QString> &noms);
     void definir_noms_categories(const QHash<int, QString> &noms);
 
+    // BO-3 (CO-9) : identifiant de categorie -> couleur. Meme principe que les noms : le
+    // modele ne lit ni la base ni le service, la page lui apporte la table. Sans table, les
+    // pastilles sont CERCLÉES ET VIDES (CO-10), ce qui est la verite : on ne sait rien.
+    void definir_couleurs_categories(const QHash<int, QString> &couleurs);
+
     // L'operation d'une ligne donnee, ou une operation d'identifiant 0 si la ligne
     // n'existe pas. C'est ce que la page utilise apres mapToSource.
     Transaction transaction_a(int ligne) const;
@@ -60,10 +65,12 @@ public:
 private:
     QString nom_compte(int identifiant) const;
     QString nom_categorie(int identifiant) const;
+    QString couleur_categorie(int identifiant) const;
 
     QList<Transaction> m_transactions;
     QHash<int, QString> m_noms_comptes;
     QHash<int, QString> m_noms_categories;
+    QHash<int, QString> m_couleurs_categories;
 };
 
 #endif // MODELE_TRANSACTIONS_H

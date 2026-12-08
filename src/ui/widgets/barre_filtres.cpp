@@ -8,6 +8,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QIcon>
 #include <QDate>
 #include <QDateEdit>
 #include <QLabel>
@@ -18,6 +19,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "ui/composants.h"
+#include "ui/delegues/delegue_pastille.h"
 #include "ui/theme.h"
 
 namespace {
@@ -47,6 +49,13 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     Composants::habiller_bouton(m_ui->bouton_mois_dernier, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     afficher_erreur(QString());
+
+    // BO-3 (CO-9) : la liste des categories porte la pastille de chacune. Le delegue est pose
+    // une fois ; les icones sont reposees a chaque remplissage (rafraichir_listes() y repasse).
+    m_ui->liste_deroulante_categorie->setItemDelegate(
+        new DeleguePastille(m_ui->liste_deroulante_categorie));
+    m_ui->liste_deroulante_categorie->setIconSize(
+        QSize(DeleguePastille::COTE_PASTILLE, DeleguePastille::COTE_PASTILLE));
 
     remplir_listes();
     activer_dates();
@@ -142,7 +151,12 @@ void BarreFiltres::remplir_listes()
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
         for (const Categorie &categorie : categories) {
-            m_ui->liste_deroulante_categorie->addItem(categorie.nom, categorie.id);
+            // L'icone passe par addItem : elle sert dans la liste ouverte (delegue) ET dans la
+            // case fermee de la liste deroulante, sans deuxieme definition.
+            m_ui->liste_deroulante_categorie->addItem(
+                QIcon(Composants::pastille_categorie(categorie.couleur,
+                                                     DeleguePastille::COTE_PASTILLE)),
+                categorie.nom, categorie.id);
         }
     }
 
