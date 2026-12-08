@@ -31,7 +31,6 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QStatusBar>
-#include <QTableView>
 #include <QTableWidget>
 #include <QTimer>
 #include <QtTest/QTest>
@@ -552,6 +551,15 @@ int main(int argc, char *argv[])
     QFile::remove(chemin);
     QFile::remove(QStringLiteral("/tmp/recette/sauvegarde.db"));
     QFile::remove(QStringLiteral("/tmp/recette/reset_sauvegarde.db"));
+    // Les sorties des etapes qui precedent : un reliquat d'un passage precedent fait apparaitre
+    // la confirmation « le fichier existe deja », que le pilote ne sait pas rendre.
+    const QDir dossierRecette(QStringLiteral("/tmp/recette"));
+    const QStringList reliquats = dossierRecette.entryList(
+        {QStringLiteral("*.csv"), QStringLiteral("parcours.db")}, QDir::Files);
+    for (const QString &nom : reliquats)
+    {
+        QFile::remove(dossierRecette.filePath(nom));
+    }
 
     // Chien de garde global : si le parcours se bloque, on le dit et on sort (3).
     std::thread garde([]() {
@@ -1671,8 +1679,11 @@ int main(int argc, char *argv[])
             [&](QWidget *d) {
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
-                    fd->selectFile(QStringLiteral("/tmp/recette/parcours.db"));
-                    QTest::qWait(100);
+                    // Meme geste qu'en R-09 : le nom se tape dans le champ. `selectFile()`
+                    // laisse le nom propose, et si ce nom existe deja le dialogue demande
+                    // une confirmation que le pilote ne sait pas rendre (mesure du 08/12 :
+                    // R-26 restait bloque sur « already exists »).
+                    saisir_destination(fd, QStringLiteral("/tmp/recette/parcours.db"));
                     valider_selecteur(fd);
                 }
                 else
@@ -1703,16 +1714,15 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 3 — export CSV des operations affichees (R-27, BO-2 / S10)
+    // BLOC 3 — export CSV des operations affichees (R-27, BO-2 / S10b)
     // =====================================================================
     {
         aller_a(f, QStringLiteral("Transactions"));
         QWidget *page_transactions = pile_page(f, 1);
 
         // 1) on pose un filtre de TYPE, et on garde le premier qui laisse des lignes a
-        // l'ecran. Pourquoi pas « Revenus » en dur : le jeu de la recette ne contient que des
-        // depenses a cet instant, et un filtre a zero ligne ne prouve rien (mesure du 07/12 :
-        // l'export etait alors refuse — a juste titre — et l'etape passait pour un bug).
+        // l'ecran. Pourquoi pas un filtre en dur : le jeu de la recette ne contient que des
+        // depenses a cet instant, et un filtre a zero ligne ne prouve rien.
         QComboBox *type = liste(page_transactions, "liste_deroulante_type");
         QString filtre_pose = QStringLiteral("(aucun)");
         int affichees = -1;
@@ -1752,8 +1762,8 @@ int main(int argc, char *argv[])
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
                     dialogue_vu = true;
-                    // Le nom se TAPE dans le champ (selectFile() n'ecrase pas un nom deja
-                    // propose, mesure du 07/12) : la meme lecon que pour R-09.
+                    // Le nom se TAPE dans le champ : selectFile() n'ecrase pas un nom deja
+                    // propose (mesure du 07/12).
                     const QFileInfo cible(destination);
                     fd->setDirectory(cible.absolutePath());
                     if (QLineEdit *champ_nom =
@@ -1772,7 +1782,7 @@ int main(int argc, char *argv[])
             });
         QTest::qWait(400);
 
-        // 2) on lit le fichier ecrit, octet par octet.
+        // 2) on relit le fichier ecrit, octet par octet.
         QFile fichier(destination);
         QStringList lignes;
         bool bom = false;
@@ -1784,7 +1794,7 @@ int main(int argc, char *argv[])
             lignes = QString::fromUtf8(octets.mid(bom ? 3 : 0)).split('\n', Qt::SkipEmptyParts);
         }
 
-        // 3) l'en-tete, le nombre de lignes, et le fait qu'il n'y ait QUE des revenus.
+        // 3) l'en-tete, le nombre de lignes, et le type de chaque ligne.
         const bool entete = !lignes.isEmpty()
                             && lignes.first()
                                    == QStringLiteral(
@@ -1802,8 +1812,8 @@ int main(int argc, char *argv[])
                 ++depenses;
             }
         }
-        // Remettre le filtre a zero : les etapes suivantes n'en dependent pas, mais un pilote
-        // qui laisse un filtre pose fait echouer la prochaine lecture.
+        // Remettre le filtre a zero : un pilote qui laisse un filtre pose fait echouer la
+        // prochaine lecture.
         if (type != nullptr)
         {
             type->setCurrentIndex(0);
