@@ -9,16 +9,25 @@
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDate>
+#include <QDialog>
 #include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QVBoxLayout>
 
+// S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
+// docs/ARCHITECTURE_ARBORESCENCE.md). Son dossier est dans le chemin de recherche par son .pri.
+#include "export_csv.h"
+#include "core/modele/compte.h"
+#include "core/modele/categorie.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
@@ -449,6 +458,8 @@ void FenetrePrincipale::construire_menu()
             &FenetrePrincipale::effacer_filtres);
     connect(m_actions.sauvegarder, &QAction::triggered, this,
             &FenetrePrincipale::sauvegarder_base);
+    connect(m_actions.exporter, &QAction::triggered, this,
+            &FenetrePrincipale::exporter_transactions);
     connect(m_actions.reinitialiser, &QAction::triggered, this,
             &FenetrePrincipale::reinitialiser_donnees);
     connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
@@ -462,6 +473,13 @@ void FenetrePrincipale::construire_menu()
     m_actions.rafraichir->setEnabled(base_disponible);
     m_actions.effacer_filtres->setEnabled(base_disponible);
     m_actions.sauvegarder->setEnabled(base_disponible);
+    // L'export depend de la base, pas de la page : construire_menu() s'execute AVANT la
+    // creation des pages, et tester m_page_transactions ici desactivait l'action pour toujours
+    // (mesure du 07/12 : le menu Fichier > Exporter restait grise). Le slot verifie lui-meme
+    // que la page existe ; l'action, elle, obeit a la seule condition qui la concerne.
+    if (m_actions.exporter != nullptr) {
+        m_actions.exporter->setEnabled(base_disponible);
+    }
     m_actions.reinitialiser->setEnabled(base_disponible);
 }
 
@@ -498,6 +516,77 @@ void FenetrePrincipale::rafraichir_page()
 void FenetrePrincipale::effacer_filtres()
 {
     transmettre_a_la_page("effacer_filtres");
+}
+
+void FenetrePrincipale::exporter_transactions()
+{
+    if (m_page_transactions == nullptr) {
+        return;
+    }
+
+    // BO-2 (S10) : ce que l'utilisateur VOIT part dans le fichier (filtres et tri compris).
+    const QList<Transaction> operations = m_page_transactions->transactions_affichees();
+    if (operations.isEmpty()) {
+        Composants::informer(this, tr("Rien à exporter"),
+                             tr("Il n'y a aucune opération affichée : retirez les filtres, "
+                                "puis réessayez."));
+        return;
+    }
+
+    // Les noms, pas les identifiants : un CSV qui dirait « 3 » au lieu de « Alimentation »
+    // obligerait l'utilisateur a faire la correspondance a la main.
+    QHash<int, QString> comptes;
+    if (m_contexte.comptes != nullptr) {
+        const QList<Compte> tous = m_contexte.comptes->lister();
+        for (const Compte &compte : tous) {
+            comptes.insert(compte.id, compte.nom);
+        }
+    }
+    QHash<int, QString> categories;
+    if (m_contexte.categories != nullptr) {
+        const QList<Categorie> toutes = m_contexte.categories->lister();
+        for (const Categorie &categorie : toutes) {
+            categories.insert(categorie.id, categorie.nom);
+        }
+    }
+
+    // Le selecteur Qt, non natif : meme choix que la sauvegarde de la base (R-09), donc le
+    // meme comportement sur tous les postes et une recette qui peut le piloter.
+    QString dossier = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (!QDir(dossier).exists()) {
+        dossier = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+    }
+    if (!QDir(dossier).exists()) {
+        dossier = QDir::currentPath();
+    }
+    QFileDialog dialogue(this, tr("Exporter les opérations"), dossier,
+                         tr("Fichier CSV (*.csv)"));
+    dialogue.setOption(QFileDialog::DontUseNativeDialog, true);
+    dialogue.setAcceptMode(QFileDialog::AcceptSave);
+    dialogue.setFileMode(QFileDialog::AnyFile);
+    dialogue.setDefaultSuffix(QStringLiteral("csv"));
+    dialogue.setDirectory(dossier);
+    dialogue.selectFile(tr("operations_%1.csv").arg(QDate::currentDate().toString(Qt::ISODate)));
+    if (dialogue.exec() != QDialog::Accepted) {
+        return; // annulation : aucun message, ce n'est pas une erreur
+    }
+    const QStringList choisis = dialogue.selectedFiles();
+    if (choisis.isEmpty()) {
+        return;
+    }
+
+    const Resultat resultat = ExportCsv::ecrire(operations, choisis.first(), comptes, categories);
+    if (resultat.est_succes()) {
+        // Le nombre de lignes ecrites, dans la barre d'etat : la preuve, tout de suite, que
+        // l'export a bien pris ce qui etait a l'ecran (et non la base entiere).
+        statusBar()->showMessage(
+            tr("%1 opération(s) exportée(s) vers %2")
+                .arg(resultat.id_cree())
+                .arg(QFileInfo(choisis.first()).fileName()),
+            6000);
+    } else {
+        Composants::informer(this, tr("Export impossible"), resultat.message());
+    }
 }
 
 void FenetrePrincipale::sauvegarder_base()

@@ -26,6 +26,7 @@ struct Actions
     QAction *effacer_filtres = nullptr;// Echap   : revient a la liste complete
     QAction *sauvegarder = nullptr;    // Ctrl+S  : sauvegarde la base
     QAction *reinitialiser = nullptr;  //         : remise a zero, double confirmation
+    QAction *exporter = nullptr;       // Ctrl+E  : exporte les operations filtrees (BO-2)
     QAction *quitter = nullptr;        // Ctrl+Q
     QAction *a_propos = nullptr;       //         : Aide > A propos
 };
