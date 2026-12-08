@@ -1,0 +1,51 @@
+DOSSIER 05 - LE RAPPORT FINAL
+=============================
+
+Ca$hfl00d - Groupe 16 (IFRI/UAC) - version 0.7 (MVP)
+
+CE QU'IL Y A DANS CE DOSSIER
+----------------------------
+  RAPPORT_FINAL_CASHFLOOD_G16.pdf    le rapport, 42 pages (le document a remettre)
+  RAPPORT_FINAL_CASHFLOOD_G16.docx   le meme rapport, en Word (modifiable)
+  figures/                           les 5 figures, en PNG 200 dpi
+  outils/                            le generateur : la source du rapport
+  DOSSIER_05_RECETTE_M8.md           le chapitre de recette, en markdown (S7)
+
+POURQUOI DEUX FORMATS, ET POURQUOI DES OUTILS
+---------------------------------------------
+Le PDF est le document de remise : il ne bouge plus, ses numeros de page sont justes et
+ses polices sont la. Le DOCX est le document de travail : il sert a corriger une phrase
+sans repasser par le code.
+
+Les deux sortent du MEME contenu (outils/contenu_a.py et contenu_b.py) : le Word et le
+PDF ne peuvent pas diverger, puisqu'ils n'existent qu'une fois. C'est aussi ce qui rend
+le rapport verifiable : les chiffres cites viennent de outils/donnees.py.
+
+REGENERER LE RAPPORT
+--------------------
+    cd docs/rapport
+    python3 outils/generer.py .
+
+Il faut python-docx, reportlab et matplotlib. Les captures sont lues dans
+../recette/captures (les neuf captures du dossier de recette).
+
+Les fichiers .py sont en UTF-8, sans accent dans le code : le rapport, lui, est accentue.
+
+CE QUE LE RAPPORT CONTIENT
+--------------------------
+  1. Resume                                     7. Decisions et ecarts assumes
+  2. Contexte et cadrage                        8. Difficulte rencontrees
+  3. Le produit livre                           9. Le travail de l'equipe
+  4. Architecture                              10. Bilan et suites
+  5. Les exigences, une par une (28)           A-G. Annexes (captures, recette, tests,
+  6. La verification : 423 tests, 26 lignes         historique, mode d'emploi, defauts,
+     de recette, 1 defaut                           liste de controle de remise)
+
+LES CHIFFRES CITES (base develop = 13c33b5)
+-------------------------------------------
+  423 tests, 0 echec  -  26 lignes de recette : 23 PASS, 3 FAIL
+  0 ERREUR au controle qualite, 311 AVERT dont 2 justifies
+  38 demandes de fusion, 112 commits, 195 fichiers suivis
+
+Le defaut connu est DECRIT, pas corrige : DEF-FILTRES-01 (barre de filtres jamais
+rafraichie, barre_filtres.cpp:47). Son registre est dans ../recette/REGISTRE_DEFAUTS.md.
