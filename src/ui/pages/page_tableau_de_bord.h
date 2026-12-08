@@ -8,7 +8,9 @@
 // Ce que cette page ne fait PAS, et c'est volontaire :
 //   - aucune requête : les trois agrégats viennent de ServiceBudget (S9a), les progressions
 //     aussi. La page ne connaît ni SQL ni dépôt ;
-//   - aucun graphique : c'est BO-1, un autre bonus, et la fiche interdit de l'anticiper ;
+//   - aucun graphique dessine ici : c'est BO-1 (S11a), et il vit sous garde dans
+//     src/ui/graphiques/ ; cette page ne fait que demander la vue a Graphiques::creer_vue()
+//     et afficher la ligne d'explication quand le module Qt Charts est absent ;
 //   - aucun calcul de montant : elle affiche ce que le service lui donne, avec
 //     Composants::formater_montant().
 //
@@ -62,6 +64,10 @@ private:
 
     QListWidget *m_alertes = nullptr;
     QLabel *m_texte_alertes = nullptr;
+
+    // BO-1 (S11a) : la ligne qui remplace les graphiques quand Qt Charts est absent.
+    // nullptr dans l'autre configuration, ou l'onglet existe.
+    QLabel *m_texte_sans_graphiques = nullptr;
 
     Q_DISABLE_COPY(PageTableauDeBord)
 };

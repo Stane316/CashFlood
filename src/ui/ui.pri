@@ -104,3 +104,9 @@ FORMS += \
 # --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
 # HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
 FORMS += $$PWD/widgets/barre_filtres.ui
+
+# --- BO-1 (S11a) : les graphiques du tableau de bord, sous garde -------------
+# Le .pri decide seul : avec Qt Charts il demande QT += charts et pose le drapeau
+# CASHFLOOD_AVEC_GRAPHIQUES ; sans le module il ne compile que l'adaptateur, qui
+# repond « indisponible » et fournit la ligne d'explication.
+include($$PWD/graphiques/graphiques.pri)

@@ -56,4 +56,13 @@ FORMS   += $$PWD/../src/ui/dialogues/dialogue_categorie.ui
 # Les cas : le modele des categories quitte tests.pro (il rend desormais un QPixmap), et les
 # pastilles arrivent.
 SOURCES += $$PWD/test_modele_categories.cpp
+# BO-1 (S11a) : les graphiques, par le MEME .pri que l'application. Le drapeau
+# CASHFLOOD_AVEC_GRAPHIQUES est donc pose ici exactement comme la-bas : un test qui
+# affirmerait autre chose que ce que l'application fait ne servirait a rien.
+# C'est ce projet-ci qui les porte, et non tests_ui.pro : il est le seul des deux a
+# avoir un lanceur multi-classes (main_tests_ui.cpp + DECLARER_TEST), et il compile
+# deja une classe de test qui cree des widgets.
+include($$PWD/../src/ui/graphiques/graphiques.pri)
+SOURCES += $$PWD/test_graphiques.cpp
+
 SOURCES += $$PWD/test_pastilles.cpp

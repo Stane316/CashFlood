@@ -9,12 +9,14 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QProgressBar>
+#include <QTabWidget>
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
 #include "core/modele/progression_budget.h"
 #include "core/services/service_budget.h"
 #include "ui/composants.h"
+#include "ui/graphiques/graphiques.h"
 #include "ui/jetons.h"
 #include "ui/theme.h"
 
@@ -111,7 +113,10 @@ QWidget *PageTableauDeBord::bloc(const QString &titre, QWidget *contenu)
 
 void PageTableauDeBord::construire_interface()
 {
-    QVBoxLayout *page = new QVBoxLayout(this);
+    // La colonne des trois blocs. Elle n'est plus posee directement sur la page : BO-1
+    // (S11a) en fait le premier onglet quand les graphiques existent, et la laisse telle
+    // quelle quand ils n'existent pas. Aucun bloc de S9b n'est modifie pour autant.
+    QVBoxLayout *page = new QVBoxLayout();
     page->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l, Jetons::Espace::l,
                              Jetons::Espace::l);
     page->setSpacing(Jetons::Espace::s);
@@ -171,6 +176,38 @@ void PageTableauDeBord::construire_interface()
 
     page->addWidget(bloc(QStringLiteral("Alertes de dépassement"), contenu_alertes));
     page->addStretch(1);
+
+    // --- BO-1 (S11a) : les graphiques, sous garde ----------------------------------
+    // Sans Qt Charts, il ne doit y avoir NI onglet, NI zone vide : la page reste celle
+    // de S9b, et une ligne dit pourquoi les graphiques sont absents (risque R-2 du
+    // Dossier 01 : le produit ne doit jamais cesser de se configurer ni de s'ouvrir).
+    QWidget *contenu_chiffres = new QWidget(this);
+    contenu_chiffres->setObjectName(QStringLiteral("contenu_chiffres"));
+    contenu_chiffres->setLayout(page);
+
+    QVBoxLayout *racine = new QVBoxLayout(this);
+    racine->setContentsMargins(0, 0, 0, 0);
+    racine->setSpacing(Jetons::Espace::s);
+
+    QWidget *vue_graphiques = Graphiques::creer_vue(m_service_budget, this);
+    if (vue_graphiques != nullptr) {
+        QTabWidget *onglets = new QTabWidget(this);
+        onglets->setObjectName(QStringLiteral("onglets_tableau_de_bord"));
+        onglets->addTab(contenu_chiffres, tr("Chiffres"));
+        onglets->addTab(vue_graphiques, tr("Graphiques"));
+        racine->addWidget(onglets);
+    } else {
+        m_texte_sans_graphiques = new QLabel(Graphiques::message_indisponible(), this);
+        m_texte_sans_graphiques->setObjectName(QStringLiteral("texte_sans_graphiques"));
+        Theme::appliquer_variante(m_texte_sans_graphiques,
+                                   QStringLiteral("etiquetteSecondaire"));
+        m_texte_sans_graphiques->setWordWrap(true);
+        // La ligne se pose DANS la colonne des chiffres, juste sous les alertes. Ajoutee
+        // apres le widget, elle flottait en bas de page, a 250 px de ce qu'elle explique
+        // (mesure du 08/12) : une explication loin de son sujet ne s'explique plus.
+        page->insertWidget(page->count() - 1, m_texte_sans_graphiques);
+        racine->addWidget(contenu_chiffres);
+    }
 }
 
 void PageTableauDeBord::rafraichir()
