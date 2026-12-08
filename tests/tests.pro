@@ -17,6 +17,10 @@ DEFINES += QT_DEPRECATED_WARNINGS
 INCLUDEPATH += $$PWD/../src $$PWD
 include($$PWD/../src/core/core.pri)
 
+# S10a : les bonus aussi, par le MEME bonus.pri que l'application. Un bonus est du code sans
+# fenetre (ici : l'export CSV), donc il se teste dans ce projet, pas dans tests_ui.pro.
+include($$PWD/../src/bonus/bonus.pri)
+
 HEADERS += $$PWD/registre_tests.h
 SOURCES += $$PWD/main_tests.cpp
 
