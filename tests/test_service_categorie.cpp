@@ -7,6 +7,7 @@
 //           M5-D, mais le service ne le reçoit pas encore.
 // ----------------------------------------------------------------------------
 #include <QtTest>
+#include <QSet>
 #include <QSignalSpy>
 #include <QSqlQuery>
 
@@ -14,6 +15,7 @@
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
+#include "core/modele/palette_categories.h"
 #include "core/services/service_categorie.h"
 #include "registre_tests.h"
 
@@ -487,6 +489,143 @@ private slots:
 
         QVERIFY(m_service->supprimer(creation.id_cree()).est_succes());
         QCOMPARE(espion.count(), 3);
+    }
+
+    // ------------------------------------------------------------------------
+    // BO-3 (CO-3, CO-4, CO-5, CO-6) : les couleurs des categories.
+    // ------------------------------------------------------------------------
+
+    // CO-3 / CO-4 : chaque categorie de la base neuve a une couleur valide, toutes differentes,
+    // et « Divers » porte la teinte neutre.
+    void les_categories_par_defaut_ont_une_couleur_distincte()
+    {
+        const QList<Categorie> toutes = m_service->lister();
+        QVERIFY(toutes.size() >= 2);
+
+        QSet<QString> vues;
+        for (const Categorie &categorie : toutes) {
+            QVERIFY2(PaletteCategories::est_valide(categorie.couleur),
+                     qPrintable(categorie.nom + QStringLiteral(" : ") + categorie.couleur));
+            if (categorie.est_systeme) {
+                QCOMPARE(categorie.couleur, PaletteCategories::neutre());
+                continue; // la neutre ne fait pas partie de la palette : elle ne compte pas
+            }
+            vues.insert(categorie.couleur);
+        }
+        // Deux categories ordinaires ne doivent pas partager une teinte des l'ouverture.
+        QCOMPARE(vues.size(), toutes.size() - 1);
+    }
+
+    // CO-6 : une categorie creee sans couleur recoit la premiere teinte de la palette
+    // qu'aucune autre ne porte deja.
+    void une_categorie_creee_sans_couleur_recoit_la_premiere_libre()
+    {
+        QStringList prises;
+        const QList<Categorie> avant = m_service->lister();
+        for (const Categorie &categorie : avant) {
+            prises.append(categorie.couleur);
+        }
+        const QString attendue = PaletteCategories::premiere_libre(prises);
+
+        const Resultat creation = m_service->creer(QStringLiteral("Animaux"));
+        QVERIFY(creation.est_succes());
+
+        const Categorie creee = m_depot->trouver(static_cast<int>(creation.id_cree()));
+        QCOMPARE(creee.couleur, attendue);
+        QVERIFY(PaletteCategories::est_valide(creee.couleur));
+    }
+
+    // CO-5 : une couleur mal ecrite est refusee, et RIEN n'est cree.
+    void une_couleur_invalide_est_refusee_a_la_creation()
+    {
+        const int avant = m_service->lister().size();
+
+        const Resultat refus = m_service->creer(QStringLiteral("Animaux"), QStringLiteral("orange"));
+        QVERIFY(!refus.est_succes());
+        QVERIFY2(refus.message().contains(QStringLiteral("#RRGGBB")),
+                 qPrintable(refus.message()));
+
+        // Le refus ne laisse aucune trace : ni categorie, ni couleur par defaut attribuee.
+        QCOMPARE(m_service->lister().size(), avant);
+    }
+
+    // CO-5 : une couleur valide est enregistree, et en minuscules (une seule ecriture par
+    // couleur, sans quoi la detection des doublons laisserait passer deux fois la meme).
+    void une_couleur_valide_est_enregistree_en_minuscules()
+    {
+        const Resultat creation =
+            m_service->creer(QStringLiteral("Animaux"), QStringLiteral("#BF5AF2"));
+        QVERIFY(creation.est_succes());
+
+        const Categorie creee = m_depot->trouver(static_cast<int>(creation.id_cree()));
+        QCOMPARE(creee.couleur, QStringLiteral("#bf5af2"));
+    }
+
+    // CO-5 : renommer sans couleur conserve la couleur ; renommer avec une couleur mal ecrite
+    // est refuse ET ne modifie rien (ni le nom, ni la couleur).
+    void renommer_conserve_la_couleur_et_refuse_une_couleur_invalide()
+    {
+        const Resultat creation =
+            m_service->creer(QStringLiteral("Animaux"), QStringLiteral("#32d74b"));
+        QVERIFY(creation.est_succes());
+        const int id = static_cast<int>(creation.id_cree());
+
+        // Sans couleur : la couleur reste.
+        QVERIFY(m_service->renommer(id, QStringLiteral("Animaux et plantes")).est_succes());
+        QCOMPARE(m_depot->trouver(id).couleur, QStringLiteral("#32d74b"));
+
+        // Avec une couleur valide : elle remplace l'ancienne.
+        QVERIFY(m_service->renommer(id, QStringLiteral("Animaux et plantes"),
+                                    QStringLiteral("#64D2FF"))
+                    .est_succes());
+        QCOMPARE(m_depot->trouver(id).couleur, QStringLiteral("#64d2ff"));
+
+        // Avec une couleur mal ecrite : refus, et le nom precedent n'a pas bouge.
+        QVERIFY(!m_service->renommer(id, QStringLiteral("Betail"), QStringLiteral("vert"))
+                     .est_succes());
+        const Categorie inchangee = m_depot->trouver(id);
+        QCOMPARE(inchangee.nom, QStringLiteral("Animaux et plantes"));
+        QCOMPARE(inchangee.couleur, QStringLiteral("#64d2ff"));
+    }
+
+    // CO-4 : la couleur de « Divers » ne se modifie pas, meme par un renommage valide par
+    // ailleurs : la categorie systeme est refusee en bloc.
+    void la_couleur_de_divers_n_est_pas_modifiable()
+    {
+        const Categorie divers = m_service->divers();
+        QVERIFY(divers.id > 0);
+
+        QVERIFY(!m_service->renommer(divers.id, QStringLiteral("Divers"),
+                                     QStringLiteral("#ff453a"))
+                     .est_succes());
+        QCOMPARE(m_depot->trouver(divers.id).couleur, PaletteCategories::neutre());
+    }
+
+    // CO-4 (D4) : deux bases neuves donnent exactement les memes couleurs. C'est ce qui permet
+    // a la capture d'une installation de valoir pour une autre, et ce qui rend la palette
+    // testable sans passer par l'ecran.
+    void deux_bases_neuves_donnent_les_memes_couleurs()
+    {
+        // La base du cas de test, deja ouverte par init().
+        QStringList premiere;
+        for (const Categorie &categorie : m_service->lister()) {
+            premiere.append(categorie.nom + QLatin1Char('=') + categorie.couleur);
+        }
+
+        // Une seconde base neuve, independante : le gestionnaire ouvre une connexion a lui.
+        GestionnaireBase autre;
+        QVERIFY(autre.ouvrir(QStringLiteral(":memory:")).est_succes());
+        DepotCategorie depot(&autre);
+        DepotTransaction transactions(&autre);
+        ServiceCategorie service(&depot, &transactions, &autre);
+
+        QStringList seconde;
+        for (const Categorie &categorie : service.lister()) {
+            seconde.append(categorie.nom + QLatin1Char('=') + categorie.couleur);
+        }
+        autre.fermer();
+
+        QCOMPARE(seconde, premiere);
     }
 };
 

@@ -14,6 +14,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #include "core/modele/categorie.h"
 #include "core/modele/resultat.h"
@@ -52,13 +53,16 @@ public:
     // id == 0 : c'est a l'appelant de refuser, et c'est ce que font renommer et supprimer.
     Categorie divers() const;
 
-    // RM-K1. « couleur » est reservee au bonus de personnalisation : l'interface passe un
-    // texte vide, et le noyau n'en fait rien pour l'instant.
+    // RM-K1 pour le nom ; BO-3 (CO-5, CO-6) pour la couleur.
+    // Une couleur VIDE n'est pas une faute : le service attribue la premiere couleur de la
+    // palette qu'aucune categorie ne porte (CO-6). Une couleur MAL ECRITE est refusee et rien
+    // n'est cree : on ne corrige jamais une saisie en silence.
     Resultat creer(const QString &nom, const QString &couleur = QString());
 
     // RM-K1, avec ignorer_id : une categorie peut changer la casse de son propre nom
     // (« Transport » -> « transport »), sinon ce serait impossible (piege 4).
-    // Refus pour « Divers ». Une couleur vide conserve celle deja enregistree.
+    // Refus pour « Divers ». Une couleur vide conserve celle deja enregistree ; une couleur
+    // mal ecrite est refusee et rien n'est modifie (BO-3, CO-5).
     Resultat renommer(int id, const QString &nom, const QString &couleur = QString());
 
     // RM-K2, étapes S4 et S5 : les opérations de la catégorie sont RÉAFFECTÉES à « Divers »
@@ -91,6 +95,10 @@ private:
     // RM-K1 sans effet de bord : renvoie le nom nettoye (espaces retires) dans « nom_propre ».
     // « ignorer_id » vaut l'identifiant de la categorie renommee, ou 0 a la creation.
     Resultat verifier_nom(const QString &nom, int ignorer_id, QString *nom_propre) const;
+
+    // BO-3 (CO-6) : les couleurs deja portees par les categories, pour savoir laquelle est
+    // libre. Les vides sont ignorees : une categorie sans couleur n'occupe rien.
+    QStringList couleurs_prises() const;
 
     DepotCategorie *m_depot;
     DepotTransaction *m_depot_transactions;

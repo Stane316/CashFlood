@@ -5,6 +5,7 @@
 // ----------------------------------------------------------------------------
 #include "service_categorie.h"
 
+#include "core/modele/palette_categories.h"
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
@@ -76,6 +77,20 @@ Resultat ServiceCategorie::verifier_nom(const QString &nom, int ignorer_id,
     return Resultat::ok();
 }
 
+QStringList ServiceCategorie::couleurs_prises() const
+{
+    // BO-3 (CO-6) : ce que la palette doit eviter. Une couleur vide n'occupe rien : deux
+    // categories sans couleur ne doivent pas etre comptees comme un doublon de « vide ».
+    QStringList prises;
+    const QList<Categorie> existantes = m_depot->lister();
+    for (const Categorie &categorie : existantes) {
+        if (!categorie.couleur.isEmpty()) {
+            prises.append(categorie.couleur);
+        }
+    }
+    return prises;
+}
+
 Resultat ServiceCategorie::creer(const QString &nom, const QString &couleur)
 {
     if (!est_pret()) {
@@ -88,9 +103,23 @@ Resultat ServiceCategorie::creer(const QString &nom, const QString &couleur)
         return controle;
     }
 
+    // BO-3 (CO-5) : la couleur est verifiee AVANT toute ecriture. Un refus ici ne laisse
+    // donc rien derriere lui — ni categorie a moitie creee, ni signal emis.
+    if (!PaletteCategories::est_acceptee(couleur)) {
+        return Resultat::erreur(
+            tr("La couleur « %1 » n'est pas au format #RRGGBB.").arg(couleur));
+    }
+
+    // CO-6 : une couleur vide recoit la premiere teinte libre de la palette. C'est le service
+    // qui decide, pas l'interface : un appel venu d'ailleurs obtient la meme couleur.
+    QString couleur_propre = PaletteCategories::normaliser(couleur);
+    if (couleur_propre.isEmpty()) {
+        couleur_propre = PaletteCategories::premiere_libre(couleurs_prises());
+    }
+
     Categorie categorie;
     categorie.nom = nom_propre;
-    categorie.couleur = couleur;
+    categorie.couleur = couleur_propre;
     categorie.est_systeme = false;   // une categorie creee par l'utilisateur n'est jamais systeme
 
     const int identifiant = m_depot->inserer(categorie);
@@ -126,12 +155,20 @@ Resultat ServiceCategorie::renommer(int id, const QString &nom, const QString &c
         return controle;
     }
 
+    // BO-3 (CO-5) : meme regle qu'a la creation. Une couleur vide conserve celle qui est
+    // enregistree (l'interface passe un texte vide par defaut : renommer ne doit pas effacer
+    // le choix fait), une couleur valide est ecrite en minuscules, une couleur mal ecrite est
+    // refusee sans rien modifier.
+    if (!PaletteCategories::est_acceptee(couleur)) {
+        return Resultat::erreur(
+            tr("La couleur « %1 » n'est pas au format #RRGGBB.").arg(couleur));
+    }
+
     Categorie modifiee = existante;
     modifiee.nom = nom_propre;
-    // Une couleur vide ne doit pas effacer celle qui est enregistree : l'interface passe un
-    // texte vide par defaut, et renommer ne doit pas detruire le bonus de personnalisation.
-    if (!couleur.isEmpty()) {
-        modifiee.couleur = couleur;
+    const QString couleur_propre = PaletteCategories::normaliser(couleur);
+    if (!couleur_propre.isEmpty()) {
+        modifiee.couleur = couleur_propre;
     }
 
     if (!m_depot->mettre_a_jour(modifiee)) {

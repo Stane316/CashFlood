@@ -6,6 +6,8 @@
 // ----------------------------------------------------------------------------
 #include "gestionnaire_base.h"
 
+#include "core/modele/palette_categories.h"
+
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStringList>
@@ -438,8 +440,12 @@ Resultat GestionnaireBase::inserer_categories_par_defaut()
     // Une seule fonction pour l'ouverture ET la reinitialisation : sinon deux listes a tenir
     // a jour. Elle n'ouvre pas de transaction : c'est l'appelant qui groupe (R-TX).
     QSqlQuery requete(m_base);
-    if (!requete.prepare(
-            QStringLiteral("INSERT INTO categories (nom, est_systeme, ordre) VALUES (?, ?, ?)")))
+    // BO-3 (CO-3, CO-4) : la couleur est écrite dès la création, dans la même insertion que
+    // le nom. « Divers » reçoit la teinte neutre, les autres leur teinte de palette selon
+    // leur rang : deux bases neuves donnent donc exactement les mêmes couleurs (D4), sans
+    // qu'aucun rattrapage ne soit nécessaire plus tard.
+    if (!requete.prepare(QStringLiteral(
+            "INSERT INTO categories (nom, est_systeme, couleur, ordre) VALUES (?, ?, ?, ?)")))
         return Resultat::erreur(tr("Impossible de préparer les catégories : %1")
                                     .arg(requete.lastError().text()));
 
@@ -450,6 +456,11 @@ Resultat GestionnaireBase::inserer_categories_par_defaut()
         const bool systeme = nom == NOM_CATEGORIE_SYSTEME;
         requete.addBindValue(nom);
         requete.addBindValue(systeme ? 1 : 0);
+        // Couleur : neutre pour « Divers » (elle ne se choisit pas), teinte de palette pour
+        // les autres, choisie par le rang — jamais un tirage au hasard, sinon la meme base
+        // ne se ressemblerait plus d'une installation a l'autre.
+        requete.addBindValue(systeme ? PaletteCategories::neutre()
+                                     : PaletteCategories::pour_defaut(rang));
         // « Divers » est la derniere de la liste ET recoit le rang reserve : les deux
         // garanties disent la meme chose, l'une pour l'affichage, l'autre pour les calculs.
         requete.addBindValue(systeme ? ORDRE_CATEGORIE_SYSTEME : rang);
