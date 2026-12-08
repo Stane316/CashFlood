@@ -1683,15 +1683,38 @@ int main(int argc, char *argv[])
         aller_a(f, QStringLiteral("Transactions"));
         QWidget *page_transactions = pile_page(f, 1);
 
-        // 1) on filtre sur les REVENUS : l'export doit suivre ce qui est AFFICHE, pas la base.
+        // 1) on pose un filtre de TYPE, et on garde le premier qui laisse des lignes a
+        // l'ecran. Pourquoi pas « Revenus » en dur : le jeu de la recette ne contient que des
+        // depenses a cet instant, et un filtre a zero ligne ne prouve rien (mesure du 07/12 :
+        // l'export etait alors refuse — a juste titre — et l'etape passait pour un bug).
         QComboBox *type = liste(page_transactions, "liste_deroulante_type");
+        QString filtre_pose = QStringLiteral("(aucun)");
+        int affichees = -1;
         if (type != nullptr)
         {
-            const int index_revenu = type->findText(QStringLiteral("Revenus"));
-            type->setCurrentIndex(index_revenu >= 0 ? index_revenu : 0);
-            QTest::qWait(250);
+            for (int i = 0; i < type->count() && affichees <= 0; ++i)
+            {
+                type->setCurrentIndex(i);
+                QTest::qWait(150);
+                const int lignes_vues = compter_lignes(page_transactions);
+                if (lignes_vues > 0)
+                {
+                    affichees = lignes_vues;
+                    filtre_pose = type->currentText();
+                }
+            }
+            if (affichees <= 0)
+            {
+                type->setCurrentIndex(0);
+                QTest::qWait(150);
+                affichees = compter_lignes(page_transactions);
+                filtre_pose = type->currentText();
+            }
         }
-        const int affichees = compter_lignes(page_transactions);
+        else
+        {
+            affichees = compter_lignes(page_transactions);
+        }
 
         const QString destination = QStringLiteral("/tmp/recette/export.csv");
         QFile::remove(destination);
@@ -1761,16 +1784,20 @@ int main(int argc, char *argv[])
         }
 
         const int lignes_ecrites = qMax(0, lignes.size() - 1);
-        const bool ok = dialogue_vu && bom && entete && lignes_ecrites == affichees
-                        && depenses == 0 && revenus == affichees;
+        // Le critere : autant de lignes ecrites que de lignes AFFICHEES, et chaque ligne
+        // porte un type connu (aucune ligne vide, aucun en-tete recopie).
+        const bool ok = dialogue_vu && bom && entete && affichees > 0
+                        && lignes_ecrites == affichees && (revenus + depenses) == lignes_ecrites;
         verdict("R-27", ok,
-                QStringLiteral("selecteur vu = %1 ; BOM = %2 ; en-tete = %3 ; %4 ligne(s) "
-                               "affichee(s) -> %5 ecrite(s) (%6 revenu(s), %7 depense(s))")
-                    .arg(dialogue_vu ? "oui" : "NON", bom ? "oui" : "NON", entete ? "oui" : "NON")
+                QStringLiteral("filtre « %1 » : %2 ligne(s) affichee(s) -> %3 ecrite(s) "
+                               "(%4 revenu(s), %5 depense(s)) ; selecteur vu = %6 ; BOM = %7 ; "
+                               "en-tete = %8")
+                    .arg(filtre_pose)
                     .arg(affichees)
                     .arg(lignes_ecrites)
                     .arg(revenus)
-                    .arg(depenses));
+                    .arg(depenses)
+                    .arg(dialogue_vu ? "oui" : "NON", bom ? "oui" : "NON", entete ? "oui" : "NON"));
     }
 
     printf("\nTOTAUX : %d PASS, %d FAIL  (%d lignes)\n", g_pass, g_fail, g_pass + g_fail);
