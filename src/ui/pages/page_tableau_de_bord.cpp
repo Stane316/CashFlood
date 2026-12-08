@@ -41,13 +41,18 @@ PageTableauDeBord::PageTableauDeBord(ServiceBudget *service_budget, QWidget *par
 QWidget *PageTableauDeBord::carte_chiffre(const QString &libelle, QLabel **valeur,
                                           QLabel **precision)
 {
+    // On ne renomme PAS la carte : la feuille de style du produit vise `QFrame#carte`, et un
+    // nom d'objet different la laissait sans fond ni bordure — mesure du 07/12, les trois
+    // chiffres flottaient sur le fond de la page au lieu d'etre poses sur une carte.
     QFrame *carte = Composants::carte(this);
-    carte->setObjectName(QStringLiteral("carte_chiffre"));
 
     QVBoxLayout *colonne = new QVBoxLayout(carte);
-    colonne->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l,
-                                Jetons::Espace::l, Jetons::Espace::l);
-    colonne->setSpacing(Jetons::Espace::s);
+    // Marges m (12) et non l (16) : mesure du 07/12 en 960 x 600, la page debordait de 17 px
+    // et le bas du bloc « Alertes » etait coupe. Ces quatre pixels par carte, multiplies par
+    // trois cartes et deux blocs, rendent la page entiere dans la plus petite fenetre permise.
+    colonne->setContentsMargins(Jetons::Espace::m, Jetons::Espace::m,
+                                Jetons::Espace::m, Jetons::Espace::m);
+    colonne->setSpacing(Jetons::Espace::xs);
 
     QLabel *titre = new QLabel(libelle, carte);
     Theme::appliquer_variante(titre, QStringLiteral("etiquetteSecondaire"));
@@ -65,7 +70,9 @@ QWidget *PageTableauDeBord::carte_chiffre(const QString &libelle, QLabel **valeu
     // titre et le gras : police_montants() rend une police deja choisie, on ne fait que la
     // mettre a l'echelle du chiffre.
     QFont police = Composants::police_montants();
-    police.setPointSize(Jetons::Typo::grand_titre);
+    // 24 px, pas 32 : un tableau de bord a trois chiffres cote a cote ; le 32 px du solde
+    // total de la page Comptes y faisait deborder les cartes et poussait la page hors fenetre.
+    police.setPointSize(Jetons::Typo::titre);
     police.setBold(true);
     chiffre->setFont(police);
     chiffre->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::textePrincipal()));
@@ -86,9 +93,9 @@ QWidget *PageTableauDeBord::bloc(const QString &titre, QWidget *contenu)
 {
     QFrame *carte = Composants::carte(this);
     QVBoxLayout *colonne = new QVBoxLayout(carte);
-    colonne->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l,
-                                Jetons::Espace::l, Jetons::Espace::l);
-    colonne->setSpacing(Jetons::Espace::s);
+    colonne->setContentsMargins(Jetons::Espace::m, Jetons::Espace::m,
+                                Jetons::Espace::m, Jetons::Espace::m);
+    colonne->setSpacing(Jetons::Espace::xs);
 
     QLabel *etiquette = new QLabel(titre, carte);
     QFont police = etiquette->font();
@@ -105,9 +112,9 @@ QWidget *PageTableauDeBord::bloc(const QString &titre, QWidget *contenu)
 void PageTableauDeBord::construire_interface()
 {
     QVBoxLayout *page = new QVBoxLayout(this);
-    page->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::xxl, Jetons::Espace::xxl,
-                             Jetons::Espace::xxl);
-    page->setSpacing(Jetons::Espace::l);
+    page->setContentsMargins(Jetons::Espace::l, Jetons::Espace::l, Jetons::Espace::l,
+                             Jetons::Espace::l);
+    page->setSpacing(Jetons::Espace::s);
 
     // --- Bloc 1 : les trois chiffres -----------------------------------------------
     QWidget *rangee = new QWidget(this);
@@ -127,14 +134,14 @@ void PageTableauDeBord::construire_interface()
     QWidget *contenu_progression = new QWidget(this);
     QVBoxLayout *colonne_progression = new QVBoxLayout(contenu_progression);
     colonne_progression->setContentsMargins(0, 0, 0, 0);
-    colonne_progression->setSpacing(Jetons::Espace::s);
+    colonne_progression->setSpacing(Jetons::Espace::xs);
 
     m_progression = new QProgressBar(contenu_progression);
     m_progression->setObjectName(QStringLiteral("progression_globale"));
     m_progression->setRange(0, 100);
     m_progression->setValue(0);
     m_progression->setTextVisible(false);
-    m_progression->setMinimumHeight(10);
+    m_progression->setFixedHeight(10);
     colonne_progression->addWidget(m_progression);
 
     m_texte_progression = new QLabel(contenu_progression);
@@ -147,7 +154,7 @@ void PageTableauDeBord::construire_interface()
     QWidget *contenu_alertes = new QWidget(this);
     QVBoxLayout *colonne_alertes = new QVBoxLayout(contenu_alertes);
     colonne_alertes->setContentsMargins(0, 0, 0, 0);
-    colonne_alertes->setSpacing(Jetons::Espace::s);
+    colonne_alertes->setSpacing(Jetons::Espace::xs);
 
     m_texte_alertes = new QLabel(contenu_alertes);
     Theme::appliquer_variante(m_texte_alertes, QStringLiteral("etiquetteSecondaire"));
@@ -255,7 +262,11 @@ void PageTableauDeBord::rafraichir()
         m_alertes->setVisible(false);
     } else {
         const int total_alertes = depasses + approches;
-        m_texte_alertes->setText(tr("%n budget(s) à surveiller.", "", total_alertes));
+        // Le pluriel est ecrit ici : le produit ne charge aucun fichier .qm, donc la forme
+        // « %n budget(s) » s'afficherait telle quelle, avec ses parentheses.
+        m_texte_alertes->setText(total_alertes == 1
+                                     ? tr("1 budget à surveiller.")
+                                     : tr("%1 budgets à surveiller.").arg(total_alertes));
         m_alertes->setVisible(true);
         // Une seule ligne par budget : la liste ne prend jamais plus de 3 lignes de haut, pour
         // ne pas pousser la page hors de la fenetre en 960 x 600 (mesure du 07/12).
