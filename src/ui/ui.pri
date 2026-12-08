@@ -2,6 +2,10 @@
 # Chaque module ajoute ici ses pages et ses dialogues.
 
 # --- Socle visuel (M8-U) : jetons, composants, icones, retours ---
+# Lot 1, sprint 02 : les icones sont des SVG Lucide embarques (icones_svg.pri pose
+# QT += svg, le drapeau CASHFLOOD_AVEC_ICONES_SVG et la ressource icones.qrc).
+include($$PWD/icones_svg.pri)
+
 HEADERS += $$PWD/jetons.h
 HEADERS += $$PWD/icones.h
 SOURCES += $$PWD/icones.cpp
