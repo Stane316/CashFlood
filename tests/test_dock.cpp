@@ -17,6 +17,7 @@
 #include <QtTest>
 
 #include <QEvent>
+#include <QSignalSpy>
 #include <QToolButton>
 
 #include "ui/icones.h"
@@ -141,6 +142,72 @@ private slots:
         // 36 px : la pastille (15 px de police + 8 px de marge) et son ecart de 6 px.
         QVERIFY2(reserve >= 34.0,
                  qPrintable(QStringLiteral("reserve de %1 px, il en faut 34").arg(reserve)));
+    }
+    // --- LE defaut du 09/12 : le dock devenait muet apres un rafraichissement de pastille ---
+    // Une pastille change (une operation est enregistree, un budget est modifie) -> la barre
+    // reconstruit ses tuiles -> les nouvelles zones de clic naissaient CACHEES, parce qu'un
+    // enfant cree sur un parent deja visible ne s'affiche pas tout seul. Une zone cachee ne
+    // recoit aucun evenement souris : plus aucune destination n'etait cliquable.
+    // Ce cas mesure les deux choses qui comptent : les zones sont visibles, et elles cliquent.
+    void les_zones_restent_visibles_et_cliquables_apres_une_pastille()
+    {
+        BarreNavigation barre;
+        monter(barre);
+        // La plateforme « offscreen » n'expose pas toujours la fenetre : on se contente de
+        // la montrer et de laisser tourner la boucle d'evenements, ce qui suffit a rendre
+        // les enfants visibles — c'est exactement la condition que le defaut mettait en jeu.
+        barre.resize(520, 120);
+        barre.show();
+        QTest::qWait(60);
+
+        QList<QToolButton *> avant = zones(barre);
+        QCOMPARE(avant.size(), 4);
+        for (QToolButton *zone : avant) {
+            QVERIFY(zone->isVisible());
+        }
+
+        // Le geste reel : une pastille apparait sur « Budgets » (page 2).
+        QSignalSpy demande(&barre, &BarreNavigation::destination_demandee);
+        barre.set_pastille(2, QStringLiteral("3"));
+        QTest::qWait(20);
+
+        // La barre a reconstruit ses tuiles : on reprend les zones TELLES QU'ELLES SONT.
+        QList<QToolButton *> apres = zones(barre);
+        QCOMPARE(apres.size(), 4);
+        for (QToolButton *zone : apres) {
+            QVERIFY2(zone->isVisible(), "une zone reconstruite doit etre visible, sinon le dock est muet");
+        }
+
+        // Et le clic passe vraiment : c'est lui qui change de page dans l'application.
+        apres.at(1)->click();
+        QCOMPARE(demande.count(), 1);
+        QCOMPARE(demande.at(0).at(0).toInt(), static_cast<int>(1));
+    }
+
+    // Deuxieme clause du meme defaut : une pastille identique ne doit pas reconstruire les
+    // tuiles. Reconstruire detruit le survol, le focus et l'animation pour rien.
+    void une_pastille_inchangee_ne_reconstruit_rien()
+    {
+        BarreNavigation barre;
+        monter(barre);
+        // La plateforme « offscreen » n'expose pas toujours la fenetre : on se contente de
+        // la montrer et de laisser tourner la boucle d'evenements, ce qui suffit a rendre
+        // les enfants visibles — c'est exactement la condition que le defaut mettait en jeu.
+        barre.resize(520, 120);
+        barre.show();
+        QTest::qWait(60);
+
+        barre.set_pastille(2, QStringLiteral("3"));
+        QTest::qWait(20);
+        QToolButton *temoin = zones(barre).at(2);
+
+        barre.set_pastille(2, QStringLiteral("3"));   // meme texte : rien ne change
+        QTest::qWait(20);
+        QCOMPARE(zones(barre).at(2), temoin);         // la meme zone, pas une jumelle
+
+        barre.set_pastille(2, QStringLiteral("4"));   // la, ca change : reconstruction
+        QTest::qWait(20);
+        QVERIFY(zones(barre).at(2) != temoin);
     }
 };
 

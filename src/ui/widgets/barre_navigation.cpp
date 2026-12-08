@@ -88,13 +88,22 @@ void BarreNavigation::ajouter_action(int page, const QString &libelle,
 
 void BarreNavigation::set_pastille(int page, const QString &texte, bool point)
 {
+    bool change = false;
     for (Entree &entree : m_entrees) {
         if (!entree.separateur && entree.page == page) {
+            if (entree.pastille != texte || entree.pastille_point != point) {
+                change = true;
+            }
             entree.pastille = texte;
             entree.pastille_point = point;
         }
     }
-    reconstruire();
+    // Rien n'a change : on ne reconstruit pas. Reconstruire detruit et recree les zones de
+    // clic, ce qui coute un survol, un focus et une animation a chaque signal — et le 09/12
+    // ce chemin a suffi a rendre le dock muet (voir DockNavigation::reconstruire_zones).
+    if (change) {
+        reconstruire();
+    }
 }
 
 void BarreNavigation::reconstruire()

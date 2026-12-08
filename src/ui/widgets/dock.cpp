@@ -416,6 +416,15 @@ void DockNavigation::reconstruire_zones()
         m_groupe->addButton(zone, i);
         m_zones.append(zone);
         connect(zone, &QToolButton::clicked, this, [this, i]() { clic_recu(i); });
+
+        // LA ZONE DOIT ETRE MONTREE. Un enfant cree sur un parent DEJA visible ne nait pas
+        // visible : sans ce show(), les zones reconstruites apres un rafraichissement de
+        // pastille restent cachees — et une zone cachee ne recoit aucun evenement souris.
+        // Mesure du 09/12 : apres l'enregistrement d'une operation (qui rafraichit la
+        // pastille des budgets), le dock devenait MUET ; l'application ne repondait plus a
+        // aucun clic sur ses destinations. Le premier passage, lui, se faisait avant
+        // show() de la fenetre, d'ou l'illusion que tout allait bien.
+        zone->show();
     }
 
     // reserve() explicite : sans lui, GCC 14 signale un faux positif dans qvector.h
