@@ -71,6 +71,8 @@ private slots:
     void rafraichir_pastilles();
     void effacer_filtres();
     void sauvegarder_base();
+    // BO-2 (S10) : export CSV des operations affichees.
+    void exporter_transactions();
     void reinitialiser_donnees();
     void a_propos();
 
