@@ -5,7 +5,7 @@
 **Passage** : 07/12/2026 · **Résultat** : **23 PASS / 3 FAIL sur 26 lignes**, 9 captures
 **Preuves** : `docs/recette/RECETTE_M8_R01_R26.md` (la grille signée), `docs/recette/captures/`
 (9 captures + 13 annexes), `docs/recette/REGISTRE_DEFAUTS.md` (le défaut trouvé),
-`docs/recette/PILOTE/` (l'instrument et sa sortie brute)
+`src/outils/pilote_recette/` (l'instrument et sa sortie brute)
 
 ---
 
@@ -45,7 +45,7 @@ Aucun des 423 tests ne pouvait le voir, parce que la barre de filtres n'existe p
 3. **Une ligne = PASS ou FAIL**, jamais « à peu près », et la valeur observée est écrite à côté.
 4. **On ne corrige pas pendant la recette** (fiche M8 § 4.3). Un FAIL devient une entrée de registre
    avec sa gravité. Corriger à chaud, c'est récetter un code que personne n'a relu.
-5. **L'instrument est archivé.** Le passage a été fait par le pilote `docs/recette/PILOTE/pilote.cpp`
+5. **L'instrument est archivé.** Le passage a été fait par le pilote `src/outils/pilote_recette/pilote.cpp`
    (voir § 8) : il assemble l'application exactement comme `src/main.cpp`, agit sur les **vrais**
    widgets par leur `objectName`, lit ce qui est affiché, et enregistre les captures par
    `QWidget::grab()`. Sa sortie brute est jointe : chaque verdict du document se retrouve, ligne pour
@@ -166,5 +166,5 @@ remplie, la seconde ne l'est pas.
 ---
 
 **Où sont les preuves** : `RECETTE_M8_R01_R26.md` (grille et signature) · `captures/` (9 + 13) ·
-`REGISTRE_DEFAUTS.md` (le défaut) · `PILOTE/pilote.cpp` et `PILOTE/sortie_pilote.txt` (l'instrument et
+`REGISTRE_DEFAUTS.md` (le défaut) · `src/outils/pilote_recette/pilote.cpp` et `sorties_pilote/sortie_pilote.txt` (l'instrument et
 sa sortie) · `git log --oneline test/m8-recette-02-resultats-et-rapport`.

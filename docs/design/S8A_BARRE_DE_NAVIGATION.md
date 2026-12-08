@@ -45,7 +45,7 @@ que d'ajouter un filtre de couleur à l'exécution.
   (`QLabel#marqueFenetre`). Le pied disparaît : la barre d'état dit déjà le chemin de la base et la
   version du schéma, et un second numéro de version en bas de fenêtre n'apprenait rien de plus.
 
-## 4. Les mesures (banc `docs/design/outils/captures_ecrans.cpp`, 07/12/2026)
+## 4. Les mesures (banc `src/outils/banc_design/captures_ecrans.cpp`, 07/12/2026)
 
 Fenêtre **1100 × 720**, plateforme `offscreen`, même jeu de données dans les deux passages.
 

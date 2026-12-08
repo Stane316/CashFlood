@@ -2,8 +2,8 @@
 
 > **Mise à jour du 07/12/2026 (lot M6-fix-01)** : `DEF-FILTRES-01` est **CORRIGÉ** et **vérifié**.
 > Les trois lignes de recette qui l'avaient révélé — R-10, R-11 et R-17 — sont repassées de FAIL à
-> PASS avec le même instrument (`PILOTE/pilote.cpp`), la sortie avant/après étant archivée dans
-> `PILOTE/sortie_avant_correctif.txt` et `PILOTE/sortie_apres_correctif.txt`. Le statut du défaut,
+> PASS avec le même instrument (`src/outils/pilote_recette/pilote.cpp`), la sortie avant/après étant archivée dans
+> `sorties_pilote/sortie_avant_correctif.txt` et `sorties_pilote/sortie_apres_correctif.txt`. Le statut du défaut,
 > plus bas, passe donc à **fermé**. Ce qui a été fait : voir § « Correction ».
 
 
@@ -125,7 +125,7 @@ produit.
 | | |
 |---|---|
 | **Gravite** | **Moyenne** — la sixieme colonne du tableau des budgets sortait de l'ecran : il fallait faire defiler pour lire le pourcentage de progression |
-| **Trouve par** | recette M8, mesure du banc de capture (`docs/design/outils/captures_ecrans.cpp`) |
+| **Trouve par** | recette M8, mesure du banc de capture (`src/outils/banc_design/captures_ecrans.cpp`) |
 | **Symptome mesure** | a 1100 px de fenetre, avec la barre laterale de 232 px : viewport **802 px**, entetes **807 px**, soit **5 px de defilement horizontal** obligatoire |
 | **Etat** | **ferme** le 07/12/2026 |
 
