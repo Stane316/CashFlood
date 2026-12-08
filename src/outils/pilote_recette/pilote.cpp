@@ -1792,7 +1792,15 @@ int main(int argc, char *argv[])
             const QByteArray octets = fichier.readAll();
             fichier.close();
             bom = octets.startsWith("\xEF\xBB\xBF");
-            lignes = QString::fromUtf8(octets.mid(bom ? 3 : 0)).split('\n', Qt::SkipEmptyParts);
+            // Meme regle que dans test_export_csv.cpp : pas d'option SkipEmptyParts, dont le
+            // nom depend de la version de Qt (5.12 contre 5.14). Le pilote doit compiler sur
+            // les deux postes du binome, sinon la recette ne se rejoue pas.
+            lignes.clear();
+            for (const QString &ligne : QString::fromUtf8(octets.mid(bom ? 3 : 0)).split('\n')) {
+                if (!ligne.isEmpty()) {
+                    lignes.append(ligne);
+                }
+            }
         }
 
         // 3) l'en-tete, le nombre de lignes, et le type de chaque ligne.

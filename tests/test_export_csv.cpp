@@ -160,7 +160,17 @@ private slots:
 
         QVERIFY(octets.startsWith("\xEF\xBB\xBF"));
         const QString texte = QString::fromUtf8(octets.mid(3));
-        const QStringList lignes = texte.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        // Mesure du 08/12 : l'option SkipEmptyParts n'existe pas sous le meme nom d'un Qt a
+        // l'autre (QString::SkipEmptyParts en 5.12, Qt::SkipEmptyParts a partir de 5.14). Le
+        // poste de l'un des membres du binome est en Qt 5.12 : "Qt::SkipEmptyParts" y casse la
+        // compilation de tout le projet de tests. Meme remede que dans texte_recherche.cpp :
+        // on decoupe sans option et on ecarte les morceaux vides soi-meme.
+        QStringList lignes;
+        for (const QString &ligne : texte.split(QLatin1Char('\n'))) {
+            if (!ligne.isEmpty()) {
+                lignes.append(ligne);
+            }
+        }
         QCOMPARE(lignes.size(), 4); // en-tete + 3
         QCOMPARE(lignes.at(0), ExportCsv::en_tete());
         QVERIFY(lignes.at(1).startsWith(QStringLiteral("2026-12-01;Dépense;Alimentation;Courant;300")));
