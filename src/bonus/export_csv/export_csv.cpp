@@ -1,9 +1,13 @@
 // ----------------------------------------------------------------------------
 // export_csv.cpp
 // Rôle    : implementation de export_csv.h (BO-2, S10).
-// Module  : BO-2 (export CSV)   Auteur : Stane   Date : 07/12/2026
+// Module  : BO-2 (export CSV), src/bonus/   Auteur : Stane   Date : 08/12/2026
 // ----------------------------------------------------------------------------
 #include "export_csv.h"
+
+// Les includes du coeur passent par INCLUDEPATH += $$PWD/../../.. (voir export_csv.pri) :
+// un bonus lit le coeur comme n'importe quelle couche, il ne remonte jamais par un chemin
+// relatif du type ../../core/...
 
 #include <QDate>
 #include <QFile>

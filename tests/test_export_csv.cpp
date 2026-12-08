@@ -1,8 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_export_csv.cpp
 // Rôle    : les cinq cas de l'export CSV (BO-2, S10).
-// Module  : BO-2 (export CSV)   Exigences : EX-T1 · fiche BO-2, § 8.1.
-// Auteur  : Stane               Date : 07/12/2026
+// Module  : BO-2 (export CSV), src/bonus/   Exigences : BO-2/EX-1 a EX-5.
+// Fiche   : Travaux/BONUS/FICHE_BO2_EXPORT_CSV.md   Auteur : Stane   Date : 08/12/2026
 //
 // Ce que ces cas vérifient, et pourquoi ils existent :
 //   Un CSV se casse silencieusement. Un point-virgule dans une description décale les colonnes,
@@ -15,7 +15,9 @@
 #include <QFile>
 #include <QTemporaryDir>
 
-#include "core/export_csv.h"
+// S10a : le module a son adresse d'architecture, src/bonus/export_csv/. L'include suit :
+// bonus.pri ajoute $$PWD au chemin de recherche, donc « export_csv.h » suffit.
+#include "export_csv.h"
 #include "registre_tests.h"
 
 class TestExportCsv : public QObject

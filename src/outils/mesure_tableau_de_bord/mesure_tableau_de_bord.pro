@@ -11,4 +11,5 @@ INCLUDEPATH += $$PWD/../../..
 INCLUDEPATH += $$PWD/../../../src
 include($$PWD/../../../src/core/core.pri)
 include($$PWD/../../../src/ui/ui.pri)
+include($$PWD/../../../src/bonus/bonus.pri)
 SOURCES += $$PWD/mesure_tableau_de_bord.cpp

@@ -40,11 +40,6 @@ HEADERS += $$PWD/texte_recherche.h
 SOURCES += $$PWD/texte_recherche.cpp
 
 # --- M2-U0 : outil partage, mise en forme des montants (RT-02, E4) ----------
-# BO-2 (S10) : l'export CSV. Aucune dependance a QtWidgets : le coeur reste testable sans
-# fenetre, et l'ecriture d'un fichier n'est pas affaire d'interface.
-HEADERS += $$PWD/export_csv.h
-SOURCES += $$PWD/export_csv.cpp
-
 HEADERS += $$PWD/formatage_montant.h
 SOURCES += $$PWD/formatage_montant.cpp
 

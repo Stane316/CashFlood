@@ -23,7 +23,9 @@
 #include <QStatusBar>
 #include <QVBoxLayout>
 
-#include "core/export_csv.h"
+// S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
+// docs/ARCHITECTURE_ARBORESCENCE.md). Son dossier est dans le chemin de recherche par son .pri.
+#include "export_csv.h"
 #include "core/modele/compte.h"
 #include "core/modele/categorie.h"
 #include "core/services/service_budget.h"
