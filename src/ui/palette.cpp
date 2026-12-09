@@ -109,4 +109,23 @@ Palette Palette::sombre()
 
     return palette;
 }
+
+// --- Les teintes de l'interrupteur de theme (correctif 11) -------------------
+// Recopiees telles quelles du composant de JkHuger (Uiverse.io, licence MIT) : ce sont des
+// valeurs de REFERENCE, pas des choix de gout. Les modifier, c'est s'eloigner de l'image de
+// reference conservee dans PREUVES/ — et RAPPORT_VALIDATION.md dit alors de combien.
+TeintesInterrupteur TeintesInterrupteur::fixes()
+{
+    TeintesInterrupteur teintes;
+    teintes.glissiere_sombre = QStringLiteral("#043449");   // rgb(  4, 52, 73)
+    teintes.glissiere_claire = QStringLiteral("#00c3ff");   // rgb(  0,195,255)
+    teintes.pastille         = QStringLiteral("#ffffff");   // #fff
+    // rgba(53,53,53,0.3) : Qt lit l'alpha en tete (#AARRGGBB), 0x4d = 77 = 0,302.
+    teintes.ombre_pastille   = QStringLiteral("#4d353535");
+    teintes.soleil           = QStringLiteral("#f5daaa");
+    teintes.halo             = QStringLiteral("#f5deb4");
+    teintes.liseret_soleil   = QStringLiteral("#efd3a3");
+    teintes.lune             = QStringLiteral("#ffffff");
+    return teintes;
+}
 } // namespace Theme

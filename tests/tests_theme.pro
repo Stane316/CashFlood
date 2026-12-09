@@ -29,4 +29,10 @@ DEFINES += CASHFLOOD_DIR_SRC=\\\"$$PWD/../src\\\"
 HEADERS += $$PWD/../src/ui/palette.h $$PWD/../src/ui/theme.h
 SOURCES += $$PWD/../src/ui/palette.cpp $$PWD/../src/ui/theme.cpp
 
+# Correctif 11 (10/12) : l'interrupteur anime clair / sombre de l'en-tete. Il n'a besoin que
+# du socle de theme (il peint avec Theme::interrupteur() et ne connait aucune page), donc il
+# tient dans ce projet-ci : pas de huitieme cible a ouvrir dans Qt Creator.
+HEADERS += $$PWD/../src/ui/widgets/interrupteur_theme.h
+SOURCES += $$PWD/../src/ui/widgets/interrupteur_theme.cpp
+
 SOURCES += $$PWD/test_theme.cpp

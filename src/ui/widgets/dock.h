@@ -55,7 +55,13 @@ struct Element
 {
     QIcon icone;
     QString libelle;
-    bool actif = false;             // element marque (une page ouverte) : point + accent
+    // CORRECTIF 11 (10/12) : plus de champ `actif` ici. Il y avait DEUX sources pour un
+    // seul etat — ce champ, fige a la construction de la barre, et `m_actif`, pose par
+    // set_element_actif() a chaque changement de page. Le dessin les additionnait :
+    //     const bool actif = element.actif || (i == m_actif);
+    // Resultat mesure le 10/12 : en theme sombre, « Tableau de bord » restait allume
+    // quand on ouvrait « Budgets » — deux sections lumineuses dans le dock. Un seul
+    // proprietaire desormais : set_element_actif(), et rien d'autre.
     QString pastille;               // vide : pas de pastille ; « true » : simple point
     bool pastille_point = false;
     QVector<LigneMenu> menu;        // menu contextuel (clic droit, touche Menu)
@@ -83,6 +89,10 @@ public:
     void set_elements(const QVector<Dock::Element> &elements);
     int nombre_elements() const;
     void set_element_actif(int index);   // programme par le parent, ne declenche rien
+    // Tel que le dessin le voit : l'element porte-t-il l'accent et son point ? Expose pour
+    // que la recette et les tests puissent demander « combien d'elements sont marques ? »
+    // sans refaire la peinture a la main (correctif 11).
+    bool element_marque(int index) const;
 
     int element_actif() const;
 

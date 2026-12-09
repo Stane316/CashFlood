@@ -87,6 +87,14 @@ QString Theme::reflet()   { return g_palette.reflet; }
 QString Theme::tuileHaut()   { return g_palette.tuile_haut; }
 QString Theme::tuileBas()   { return g_palette.tuile_bas; }
 
+// Les teintes de l'interrupteur clair / sombre (correctif 11). Un seul jeu, fixe, calcule
+// une fois : il ne depend ni du mode ni d'un reglage de l'utilisateur.
+const Theme::TeintesInterrupteur &Theme::interrupteur()
+{
+    static const TeintesInterrupteur teintes = TeintesInterrupteur::fixes();
+    return teintes;
+}
+
 namespace
 {
 // Table unique des substitutions : c'est le seul endroit ou un jeton devient une

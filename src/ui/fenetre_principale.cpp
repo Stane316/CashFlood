@@ -48,6 +48,7 @@
 #include "ui/pages/page_tableau_de_bord.h"
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
+#include "ui/widgets/interrupteur_theme.h"
 
 FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent)
     : QMainWindow(parent)
@@ -341,11 +342,29 @@ void FenetrePrincipale::construire_interface()
     m_sous_titre_page = new QLabel(tr("Suivez le solde de chacun de vos comptes."));
     m_sous_titre_page->setObjectName(QStringLiteral("sousTitrePage"));
 
-    auto *entete = new QVBoxLayout;
+    // Correctif 11 (10/12) : la bascule de theme quitte le menu pour l'en-tete. Stane :
+    // « on ne peut pas demander a un utilisateur d'aller cliquer sur le menu Affichage ».
+    // L'interrupteur est donc en haut a DROITE, a hauteur du titre, visible des l'ouverture
+    // dans les deux modes : pastille a gauche et piste bleu nuit en sombre, pastille a
+    // droite, piste cyan et soleil en clair. Le menu Affichage garde son entree (et
+    // Ctrl+Maj+T) : deux acces, un seul comportement.
+    auto *titres = new QVBoxLayout;
+    titres->setContentsMargins(0, 0, 0, 0);
+    titres->setSpacing(Jetons::Espace::xs);
+    titres->addWidget(m_titre_page);
+    titres->addWidget(m_sous_titre_page);
+
+    m_interrupteur_theme = new InterrupteurTheme;
+    m_interrupteur_theme->setObjectName(QStringLiteral("interrupteurTheme"));
+    m_interrupteur_theme->set_sombre(Theme::mode_courant() == Theme::Mode::Sombre);
+    connect(m_interrupteur_theme, &InterrupteurTheme::mode_demande, this,
+            &FenetrePrincipale::basculer_theme_depuis_interrupteur);
+
+    auto *entete = new QHBoxLayout;
     entete->setContentsMargins(0, 0, 0, 0);
-    entete->setSpacing(Jetons::Espace::xs);
-    entete->addWidget(m_titre_page);
-    entete->addWidget(m_sous_titre_page);
+    entete->setSpacing(Jetons::Espace::l);
+    entete->addLayout(titres, 1);   // le titre prend la place, l'interrupteur se tient a droite
+    entete->addWidget(m_interrupteur_theme, 0, Qt::AlignRight | Qt::AlignVCenter);
     colonne_disposition->addLayout(entete);
 
     m_pages = new QStackedWidget;
@@ -674,12 +693,25 @@ void FenetrePrincipale::basculer_theme(bool sombre)
     }
 }
 
+void FenetrePrincipale::basculer_theme_depuis_interrupteur(bool sombre)
+{
+    // Meme chemin que le menu : basculer_theme() applique ET enregistre. L'interrupteur a
+    // deja anime son cote ; il ne reste rien a lui dire ici.
+    basculer_theme(sombre);
+}
+
 void FenetrePrincipale::rafraichir_action_theme()
 {
     if (m_actions.theme_sombre == nullptr) {
         return;
     }
     const bool sombre = (Theme::mode_courant() == Theme::Mode::Sombre);
+    // Correctif 11 : l'interrupteur de l'en-tete dit le meme etat. set_sombre() ne fait rien
+    // s'il le dit deja — sans quoi le theme applique par l'interrupteur lui-meme reviendrait
+    // ici couper son animation au premier millieme de seconde.
+    if (m_interrupteur_theme != nullptr) {
+        m_interrupteur_theme->set_sombre(sombre);
+    }
     // setChecked emet `toggled`, jamais `triggered` : pas de boucle avec le slot ci-dessus.
     m_actions.theme_sombre->setChecked(sombre);
     // L'icone dit l'etat COURANT : soleil quand on est en clair, lune quand on est en sombre.

@@ -143,7 +143,11 @@ void BarreNavigation::reconstruire()
                                ? QStringLiteral("!")
                                : entree.pastille;
         element.pastille_point = entree.pastille_point;
-        element.actif = (entree.page == m_page_courante);
+        // CORRECTIF 11 (10/12) : on ne pose plus l'etat actif ici. La barre etait
+        // reconstruite sur un changement de theme avec l'etat de l'instant, et cet etat
+        // restait ensuite fige dans l'element — le dock affichait alors deux sections
+        // lumineuses des qu'on changeait de page. L'etat actif n'a qu'un proprietaire :
+        // set_element_actif(), appele juste apres, et a chaque changement de page.
         elements.append(element);
     }
     m_dock->set_elements(elements);
@@ -165,7 +169,8 @@ void BarreNavigation::set_page_courante(int page)
 {
     m_page_courante = page;
     // Le dock ne coche qu'un élément à la fois et redessine le point de l'élément actif :
-    // c'est tout ce que « la barre suit la pile » demande.
+    // c'est tout ce que « la barre suit la pile » demande. Depuis le correctif 11, c'est le
+    // SEUL chemin qui pose l'état actif — reconstruire() ne le fait plus.
     m_dock->set_element_actif(element_de_page(page));
 }
 
