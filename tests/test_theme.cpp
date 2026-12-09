@@ -401,7 +401,7 @@ private slots:
         // Ceux qui dessinent au QPainter (dock, icônes, graphiques) ne sont pas repeints par
         // la feuille : ils écoutent ce signal. Deux émissions pour un appel repeindraient
         // deux fois ; aucune ne laisserait des îlots à l'ancienne teinte.
-        QSignalSpy espion(Theme::notificateur(), SIGNAL(theme_change()));
+        QSignalSpy espion(Theme::notificateur(), &NotificateurTheme::theme_change);
         QVERIFY(espion.isValid());
 
         Theme::appliquer(Theme::Mode::Sombre);

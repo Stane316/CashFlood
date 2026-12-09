@@ -113,8 +113,8 @@ Rabatteur *rabatteur()
     static Rabatteur unique;
     static bool branche = false;
     if (!branche) {
-        QObject::connect(Theme::notificateur(), SIGNAL(theme_change()),
-                         &unique, SLOT(rafraichir()));
+        QObject::connect(Theme::notificateur(), &NotificateurTheme::theme_change,
+                         &unique, &Rabatteur::rafraichir);
         branche = true;
     }
     return &unique;

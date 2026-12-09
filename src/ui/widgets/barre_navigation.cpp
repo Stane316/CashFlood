@@ -39,8 +39,8 @@ BarreNavigation::BarreNavigation(QWidget *parent)
     setFixedHeight(m_dock->hauteur_totale());
 
     // BO-4 : le signal du socle, avec un objet de contexte (la barre elle-même).
-    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
-            SLOT(rafraichir_theme()));
+    connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
+            &BarreNavigation::rafraichir_theme);
 
     // Le compteur de la barre suit la page : une seule source de vérité.
     connect(m_dock, &DockNavigation::element_active, this, [this](int index) {

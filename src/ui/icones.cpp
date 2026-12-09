@@ -309,8 +309,8 @@ Oublieur *veilleur()
     static Oublieur veilleur_unique;
     static bool branche = false;
     if (!branche) {
-        QObject::connect(Theme::notificateur(), SIGNAL(theme_change()),
-                         &veilleur_unique, SLOT(oublier()));
+        QObject::connect(Theme::notificateur(), &NotificateurTheme::theme_change,
+                         &veilleur_unique, &Oublieur::oublier);
         branche = true;
     }
     return &veilleur_unique;

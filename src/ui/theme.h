@@ -10,12 +10,36 @@
 #define THEME_H
 
 #include <QFont>
+#include <QObject>
 #include <QPalette>
 #include <QString>
 
 #include "ui/palette.h"
 
 class QWidget;
+
+// --- Le porteur du signal de changement de theme (sprint 06) ----------------
+// Il est declare ICI, et non plus dans theme.cpp, pour une seule raison : la
+// connexion typee. `&NotificateurTheme::theme_change` est verifie a la
+// compilation, la ou `SIGNAL(theme_change())` n'etait verifie qu'a l'execution ;
+// il faut donc que le type du signal soit visible dans les fichiers qui
+// ecoutent. L'instance, elle, reste interne a theme.cpp : personne ne peut en
+// creer une seconde, ni reinitialiser le theme en douce.
+class NotificateurTheme : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit NotificateurTheme(QObject *parent = nullptr) : QObject(parent) {}
+
+    // Methode publique : `emit` n'est autorise que dans la classe qui declare le signal.
+    void annoncer() { emit theme_change(); }
+
+signals:
+    // Emis une fois par appel a Theme::appliquer(). Aucun widget n'est oblige de l'ecouter :
+    // la feuille de style, elle, repolit tout le monde sans lui.
+    void theme_change();
+};
 
 namespace Theme
 {
@@ -48,10 +72,15 @@ QPalette palette_qt(const Palette &palette);
 // lisent les QFont() implicites : titres de graphiques, modeles, QPainter.
 QFont police_produit();
 
-// L'objet qui porte le signal `theme_change()` (voir theme.cpp). Tout element dessine au
-// code (icones, graphiques, dock) s'y connecte pour se redessiner :
-//     connect(Theme::notificateur(), SIGNAL(theme_change()), this, SLOT(se_redessiner()));
-QObject *notificateur();
+// L'objet qui porte le signal `theme_change()` (voir NotificateurTheme ci-dessus). Tout
+// element dessine au code (icones, graphiques, dock) s'y connecte pour se redessiner :
+//     connect(Theme::notificateur(), &NotificateurTheme::theme_change,
+//             this, &MaClasse::se_redessiner);
+// La connexion typée remplace SIGNAL()/SLOT() partout depuis le sprint 06 : une faute de
+// nom ne compile plus, au lieu de ne rien connecter en silence. Le retour est le type
+// exact du porteur (et non QObject*) : c'est ce que demande connect() en syntaxe pointeur
+// de fonction, et cela interdit de connecter autre chose que lui.
+NotificateurTheme *notificateur();
 
 // Palette. Les noms disent l'usage, pas la couleur : le jour ou l'accent passe du violet au
 // vert, aucun appelant ne change.

@@ -183,7 +183,7 @@ private slots:
         QTableView *vue = vue_prete();
         Composants::permettre_deselection(vue);
 
-        QSignalSpy avaleur(vue, SIGNAL(destroyed()));
+        QSignalSpy avaleur(vue, &QObject::destroyed);
         QTest::keyClick(vue, Qt::Key_Escape);
         // Aucune sélection : le filtre n'a rien consommé, la vue reçoit la touche.
         QCOMPARE(lignes_selectionnees(vue), 0);
