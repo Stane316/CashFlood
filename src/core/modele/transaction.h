@@ -9,6 +9,7 @@
 #define TRANSACTION_H
 
 #include <QDate>
+#include <QList>
 #include <QString>
 #include "type_transaction.h"
 
@@ -24,6 +25,11 @@ struct Transaction
     qint64 montant = 0;      // strictement positif une fois enregistre : le signe vient du type
     QDate date_operation;    // invalide par defaut : le service doit la verifier (M4)
     QString description;
+    // Sprint 08 (BO-3) : les etiquettes portees, par identifiant, dans l'ordre d'affichage.
+    // Une operation en porte PLUSIEURS (many-to-many) -- c'est tout l'interet du second axe.
+    // Liste vide = aucune etiquette : ce n'est pas une erreur (cas limite de la fiche, §7),
+    // et le tableau affiche alors une case vide, jamais une pastille grise.
+    QList<int> etiquettes_ids;
 };
 
 #endif // TRANSACTION_H

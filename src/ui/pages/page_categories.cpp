@@ -14,8 +14,10 @@
 #include <QTableView>
 
 #include "core/services/service_categorie.h"
+#include "core/services/service_etiquette.h"
 #include "ui/composants.h"
 #include "ui/dialogues/dialogue_categorie.h"
+#include "ui/dialogues/dialogue_etiquettes.h"
 #include "ui/dialogues/dialogue_suppression_categorie.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
@@ -110,6 +112,44 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
 PageCategories::~PageCategories()
 {
     delete m_ui;
+}
+
+void PageCategories::installer_etiquettes(ServiceEtiquette *service)
+{
+    if (service == nullptr || m_bouton_etiquettes != nullptr) {
+        return;   // idempotente, comme installer_bouton_filtres de la barre de filtres
+    }
+    m_etiquettes = service;
+
+    // Le bouton entre dans la rangee d'actions existante, a GAUCHE de l'espace qui precede
+    // « Monter / Descendre » : il se lit avec les gestes de la page, sans en ajouter un.
+    // Il ne prend aucun pixel de hauteur, et le .ui n'est pas modifie.
+    m_bouton_etiquettes = new QPushButton(tr("Étiquettes…"), this);
+    m_bouton_etiquettes->setObjectName(QStringLiteral("bouton_etiquettes"));
+    Composants::habiller_bouton(m_bouton_etiquettes, Composants::Variante::Secondaire,
+                                Icones::Nom::Modifier);
+    m_bouton_etiquettes->setToolTip(
+        tr("Gérer les étiquettes : un second classement des opérations, indépendant des "
+           "catégories."));
+    m_bouton_etiquettes->setAccessibleName(tr("Gérer les étiquettes"));
+    const int position = m_ui->disposition_actions->indexOf(m_ui->espace_avant_ordre);
+    m_ui->disposition_actions->insertWidget(position >= 0 ? position
+                                                          : m_ui->disposition_actions->count(),
+                                            m_bouton_etiquettes);
+    connect(m_bouton_etiquettes, &QPushButton::clicked, this, &PageCategories::gerer_etiquettes);
+    connect(service, &ServiceEtiquette::etiquettes_modifiees, this, &PageCategories::rafraichir);
+}
+
+void PageCategories::gerer_etiquettes()
+{
+    if (m_etiquettes == nullptr) {
+        return;
+    }
+    DialogueEtiquettes dialogue(m_etiquettes, this);
+    dialogue.exec();
+    // Les etiquettes ne changent rien aux categories : rafraichir() n'est utile que pour le
+    // resume. On l'appelle quand meme -- il ne coute rien et il remet la selection d'aplomb.
+    rafraichir();
 }
 
 void PageCategories::rafraichir()

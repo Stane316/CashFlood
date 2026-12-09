@@ -12,6 +12,7 @@
 #include <QWidget>
 
 class ServiceCategorie;
+class ServiceEtiquette;
 class ModeleCategories;
 class MessageAction;
 class QLabel;
@@ -32,6 +33,13 @@ public:
     // ailleurs apparait ici sans redemarrage.
     void rafraichir();
 
+    // Sprint 08 (BO-3) : la gestion des etiquettes s'ouvre depuis cette page (un seul endroit
+    // dans le produit, fiche S08 §5). Installee par la fenetre, comme installer_notifications
+    // de la page Transactions : une page montee seule (tests) n'a pas de bouton et ne casse
+    // rien. Le bouton prend place dans la rangee d'actions EXISTANTE -- aucune hauteur prise,
+    // .ui intact.
+    void installer_etiquettes(ServiceEtiquette *service);
+
 public slots:
     // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
@@ -48,6 +56,7 @@ private slots:
     void monter();
     void descendre();
     void mise_a_jour_boutons();
+    void gerer_etiquettes();
 
 private:
     // La categorie de la ligne selectionnee ; identifiant 0 si aucune ligne.
@@ -57,6 +66,9 @@ private:
 
     Ui::PageCategories *m_ui;
     ServiceCategorie *m_service;
+    // Sprint 08 : nul tant que installer_etiquettes() n'a pas ete appelee.
+    ServiceEtiquette *m_etiquettes = nullptr;
+    QPushButton *m_bouton_etiquettes = nullptr;
     ModeleCategories *m_modele;
     MessageAction *m_message = nullptr;
 };

@@ -64,4 +64,11 @@ SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src
 HEADERS += $$PWD/../src/ui/delegues/delegue_pastille.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_pastille.cpp
 
+# Sprint 08 (BO-3) : la barre de filtres a recu un critere « Etiquette », qui ecrit ses noms
+# avec le meme libelle que le tableau (« #maison »). Ce libelle vient de DelegueEtiquettes :
+# sans ces deux lignes, ce projet ne se lie plus (undefined reference to
+# DelegueEtiquettes::libelle). Aucun cas de test n'a change -- seule la dependance est ajoutee.
+HEADERS += $$PWD/../src/ui/delegues/delegue_etiquettes.h
+SOURCES += $$PWD/../src/ui/delegues/delegue_etiquettes.cpp
+
 SOURCES += $$PWD/test_barre_filtres.cpp

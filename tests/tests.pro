@@ -105,3 +105,10 @@ SOURCES -= $$PWD/test_dialogue_solde.cpp
 # demande widgets. Meme regle que les sept precedentes, meme consequence si on l'oublie :
 # avec le wildcard de la ligne 48, tests.pro ne compile plus apres un « Run qmake ».
 SOURCES -= $$PWD/test_toast.cpp
+
+# Neuvieme occurrence, sprint 08 du 13/12/2026 : test_etiquettes_ui.cpp cree des widgets
+# (DialogueTransaction, DialogueEtiquettes, PageTransactions) et peint un QPixmap de puce.
+# Il vit dans tests_etiquettes.pro, qui demande widgets ET sql. Meme regle que les huit
+# precedentes, meme consequence si on l'oublie : avec le wildcard plus haut, tests.pro ne
+# compile plus apres un « Run qmake » (« QApplication: No such file or directory »).
+SOURCES -= $$PWD/test_etiquettes_ui.cpp

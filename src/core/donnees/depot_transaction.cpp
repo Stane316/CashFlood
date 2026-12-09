@@ -126,6 +126,16 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre) co
     if (filtre.montant_max > 0) {
         ajouter_condition(conditions, valeurs, QStringLiteral("montant <= ?"), filtre.montant_max);
     }
+    // Sprint 08 (BO-3) : filtre par etiquette. EXISTS et non JOIN : une operation qui porte
+    // trois etiquettes ne doit pas apparaitre trois fois, et le filtre ne change rien d'autre
+    // a la ligne rendue.
+    if (filtre.etiquette_id > 0) {
+        ajouter_condition(conditions, valeurs,
+                          QStringLiteral("EXISTS (SELECT 1 FROM transaction_etiquettes te "
+                                         "WHERE te.transaction_id = transactions.id "
+                                         "AND te.etiquette_id = ?)"),
+                          filtre.etiquette_id);
+    }
 
     // Le texte est volontairement ignoré : il relève de M6, pas du socle M4.
     QString sql = COLONNES_TRANSACTION;
@@ -154,6 +164,9 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre) co
         transactions.append(lire_transaction(requete));
     }
 
+    // Sprint 08 : une seule requete pour toutes les liaisons de la liste lue.
+    charger_etiquettes(transactions);
+
     return transactions;
 }
 
@@ -181,6 +194,10 @@ Transaction DepotTransaction::trouver(int id) const
 
     if (requete.next()) {
         transaction = lire_transaction(requete);
+        QList<Transaction> une;
+        une.append(transaction);
+        charger_etiquettes(une);
+        transaction = une.first();
     }
 
     return transaction;
@@ -225,7 +242,16 @@ int DepotTransaction::inserer(const Transaction &transaction)
     }
 
     const QVariant identifiant = requete.lastInsertId();
-    return identifiant.isValid() ? identifiant.toInt() : 0;
+    const int id = identifiant.isValid() ? identifiant.toInt() : 0;
+
+    // Sprint 08 : l'identifiant n'existe qu'apres l'insertion, donc les etiquettes viennent
+    // apres. Aucune transaction SQL n'est ouverte ici (R-TX) : c'est le service qui groupe.
+    if (id > 0 && !transaction.etiquettes_ids.isEmpty()) {
+        if (!ecrire_etiquettes(id, transaction.etiquettes_ids)) {
+            return 0;   // mieux vaut ne pas rendre un identifiant a moitie etiquete
+        }
+    }
+    return id;
 }
 
 int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
@@ -263,6 +289,14 @@ int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
     if (!requete.exec())
     {
         qWarning() << "Restauration d'une transaction impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    // Sprint 08 : « Annuler » doit rendre l'operation TELLE QU'ELLE ETAIT, etiquettes
+    // comprises -- sinon la restauration du sprint 07 deviendrait une perte silencieuse.
+    if (!transaction.etiquettes_ids.isEmpty() && !ecrire_etiquettes(transaction.id,
+                                                                   transaction.etiquettes_ids))
+    {
         return 0;
     }
 
@@ -308,7 +342,80 @@ bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
     }
 
     // Aucune ligne touchée = identifiant inconnu (piège 4 de la fiche M4).
-    return requete.numRowsAffected() > 0;
+    if (requete.numRowsAffected() <= 0) {
+        return false;
+    }
+
+    // Sprint 08 : la structure fait foi, y compris quand elle ne porte aucune etiquette
+    // (c'est ainsi qu'on en retire une). Une operation modifiee sans liste vide garde donc
+    // ses etiquettes ; le dialogue envoie toujours la selection complete.
+    return ecrire_etiquettes(transaction.id, transaction.etiquettes_ids);
+}
+
+void DepotTransaction::charger_etiquettes(QList<Transaction> &transactions) const
+{
+    if (transactions.isEmpty() || m_base == nullptr) {
+        return;
+    }
+
+    // Une seule requete, puis une distribution en memoire : c'est la difference entre
+    // 1 requete et 500 sur un tableau plein.
+    QHash<int, QList<int> > liaisons;
+    QSqlQuery requete(m_base->base());
+    if (!requete.exec(QStringLiteral(
+            "SELECT te.transaction_id, te.etiquette_id FROM transaction_etiquettes te "
+            "JOIN etiquettes e ON e.id = te.etiquette_id "
+            "ORDER BY e.ordre ASC, e.id ASC"))) {
+        qWarning() << "Lecture des etiquettes des transactions impossible :"
+                   << requete.lastError().text();
+        return;
+    }
+    while (requete.next()) {
+        liaisons[requete.value(0).toInt()].append(requete.value(1).toInt());
+    }
+
+    for (Transaction &transaction : transactions) {
+        transaction.etiquettes_ids = liaisons.value(transaction.id, QList<int>());
+    }
+}
+
+bool DepotTransaction::ecrire_etiquettes(int transaction_id, const QList<int> &etiquettes)
+{
+    if (m_base == nullptr || transaction_id <= 0) {
+        return false;
+    }
+
+    {
+        QSqlQuery retrait(m_base->base());
+        if (!retrait.prepare(
+                QStringLiteral("DELETE FROM transaction_etiquettes WHERE transaction_id = ?"))) {
+            return false;
+        }
+        retrait.addBindValue(transaction_id);
+        if (!retrait.exec()) {
+            qWarning() << "Retrait des etiquettes impossible :" << retrait.lastError().text();
+            return false;
+        }
+    }
+
+    for (int id : etiquettes) {
+        if (id <= 0) {
+            continue;
+        }
+        QSqlQuery ajout(m_base->base());
+        if (!ajout.prepare(QStringLiteral(
+                "INSERT OR IGNORE INTO transaction_etiquettes (transaction_id, etiquette_id) "
+                "VALUES (?, ?)"))) {
+            return false;
+        }
+        ajout.addBindValue(transaction_id);
+        ajout.addBindValue(id);
+        if (!ajout.exec()) {
+            // Etiquette supprimee entre-temps : on ignore cette liaison-la, pas les autres.
+            qWarning() << "Liaison d'etiquette ignoree :" << ajout.lastError().text();
+        }
+    }
+    return true;
 }
 
 bool DepotTransaction::supprimer(int id)

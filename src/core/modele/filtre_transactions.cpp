@@ -13,6 +13,7 @@ bool FiltreTransactions::est_vide() const
     return texte.trimmed().isEmpty()
         && compte_id == 0
         && categorie_id == 0
+        && etiquette_id == 0
         && type == TypeFiltre::tous
         && !date_min.isValid()
         && !date_max.isValid()

@@ -15,8 +15,10 @@
 #include "core/formatage_montant.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
+#include "core/services/service_etiquette.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
+#include "ui/delegues/delegue_etiquettes.h"
 #include "ui/dialogues/dialogue_transaction.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
@@ -26,14 +28,22 @@
 #include "ui/theme.h"
 #include "ui/widgets/barre_filtres.h"
 
+namespace {
+// Sprint 08 : largeur de la colonne des etiquettes. Mesuree sur deux puces courtes
+// (« #maison », « #projet ») a la police du produit, plus la marge de la cellule.
+const int LARGEUR_COLONNE_ETIQUETTES = 200;
+}  // namespace
+
 PageTransactions::PageTransactions(ServiceTransaction *service,
                                    ServiceCompte *serviceComptes,
                                    ServiceCategorie *serviceCategories,
-                                   QWidget *parent)
+                                   QWidget *parent,
+                                   ServiceEtiquette *serviceEtiquettes)
     : QWidget(parent)
     , m_service(service)
     , m_service_comptes(serviceComptes)
     , m_service_categories(serviceCategories)
+    , m_service_etiquettes(serviceEtiquettes)
 {
     auto *disposition = new QVBoxLayout(this);
     disposition->setContentsMargins(0, 0, 0, 0);
@@ -63,7 +73,9 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     disposition->addWidget(carte_resume);
 
     // --- La barre de filtres (maquette M6, branchee ici) -------------------
-    m_barre_filtres = new BarreFiltres(m_service_comptes, m_service_categories, this);
+    // Sprint 08 : le critere « Etiquette » de la barre a besoin du service des etiquettes.
+    m_barre_filtres = new BarreFiltres(m_service_comptes, m_service_categories, this,
+                                       m_service_etiquettes);
     // Sprint 03 : les trois lignes de criteres se replient derriere « Filtres · N ». La page
     // l'installe une fois ; la barre reste la meme tant que la page vit, donc l'etat ouvert
     // ou ferme survit a un changement de page (la pile garde ses pages en memoire).
@@ -114,6 +126,16 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
                                                     QHeaderView::Stretch);
     m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneCategorie,
                                                     QHeaderView::ResizeToContents);
+    // Sprint 08 (BO-3) : la colonne des etiquettes est peinte par un delegue (puces
+    // rectangulaires nommees), et elle n'est jamais rognee : le delegue mesure et replie en
+    // « +2 » quand la place manque, l'infobulle donnant les noms complets. Largeur fixe de
+    // 200 px : assez pour deux puces courtes, assez peu pour laisser la description respirer
+    // a 960 x 600.
+    m_vue->setItemDelegateForColumn(ModeleTransactions::ColonneEtiquettes,
+                                    new DelegueEtiquettes(m_vue));
+    m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneEtiquettes,
+                                                    QHeaderView::Fixed);
+    m_vue->setColumnWidth(ModeleTransactions::ColonneEtiquettes, LARGEUR_COLONNE_ETIQUETTES);
     m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneCompte,
                                                     QHeaderView::ResizeToContents);
     m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneMontant,
@@ -197,6 +219,11 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
         connect(m_service_categories, &ServiceCategorie::categories_modifiees,
                 this, &PageTransactions::rafraichir);
     }
+    // Sprint 08 : renommer une etiquette change le tableau sans redemarrage.
+    if (m_service_etiquettes != nullptr) {
+        connect(m_service_etiquettes, &ServiceEtiquette::etiquettes_modifiees,
+                this, &PageTransactions::rafraichir);
+    }
 
     mise_a_jour_boutons();
     rafraichir();
@@ -250,6 +277,13 @@ void PageTransactions::remplir_modeles()
     m_modele->definir_noms_comptes(comptes);
     m_modele->definir_noms_categories(categories);
     m_modele->definir_couleurs_categories(couleurs_categories);
+
+    // Sprint 08 : la table des etiquettes, pour que le modele ecrive « #maison » la ou la
+    // transaction ne porte qu'un identifiant. Sans service (tests d'avant), la table reste
+    // vide et la colonne n'affiche rien -- ce qui est la verite.
+    m_modele->definir_etiquettes(m_service_etiquettes != nullptr
+                                     ? m_service_etiquettes->lister()
+                                     : QList<Etiquette>());
 }
 
 QList<Transaction> PageTransactions::transactions_affichees() const
@@ -443,6 +477,9 @@ void PageTransactions::ajouter()
 
     DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories,
                                  Transaction(), this);
+    // Sprint 08 : le champ des etiquettes n'existe que si la page a le service. Sans lui, le
+    // dialogue est exactement celui d'avant (c'est ce qui garde test_dialogue_solde intact).
+    dialogue.installer_etiquettes(m_service_etiquettes);
     if (dialogue.exec() == QDialog::Accepted) {
         // Le service emet transactions_modifiees : la page s'est deja rechargee. Un
         // rechargement de plus ne coute rien et garantit l'etat si le signal changeait.
@@ -484,6 +521,7 @@ void PageTransactions::modifier_selection()
 
     DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories, existante,
                                  this);
+    dialogue.installer_etiquettes(m_service_etiquettes);
     if (dialogue.exec() == QDialog::Accepted) {
         rafraichir();
         annoncer_toast(tr("Opération modifiée"), Toast::Type::succes);

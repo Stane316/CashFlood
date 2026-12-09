@@ -26,6 +26,7 @@
 class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
+class ServiceEtiquette;
 class ModeleTransactions;
 class ProxyTransactions;
 class BarreFiltres;
@@ -42,10 +43,15 @@ class PageTransactions : public QWidget
 public:
     // S2c : trois services, aucun depot. Les listes deroulantes des filtres et les deux
     // dialogues se remplissent par serviceComptes->lister() et serviceCategories->lister().
+    // Sprint 08 (BO-3) : le service des etiquettes arrive en DERNIER, apres le parent, pour
+    // que les appelants existants (fenetre, tests de mise en page) compilent sans changer une
+    // ligne. Nul = la page est celle d'avant : pas de colonne remplie, pas de champ dans le
+    // dialogue. C'est la meme convention que installer_notifications() au sprint 07.
     PageTransactions(ServiceTransaction *service,
                      ServiceCompte *serviceComptes,
                      ServiceCategorie *serviceCategories,
-                     QWidget *parent = nullptr);
+                     QWidget *parent = nullptr,
+                     ServiceEtiquette *serviceEtiquettes = nullptr);
     ~PageTransactions() override;
 
     // Relit tout et redessine : au depart, apres chaque operation, et quand un service
@@ -102,6 +108,8 @@ private:
     ServiceTransaction *m_service = nullptr;
     ServiceCompte *m_service_comptes = nullptr;
     ServiceCategorie *m_service_categories = nullptr;
+    // Sprint 08 : nul quand la page est montee sans etiquettes (tests existants).
+    ServiceEtiquette *m_service_etiquettes = nullptr;
 
     // Le filtre est CONSERVE par la page (fiche M4, etape U6) : chaque rechargement
     // appelle rechercher(m_filtre_courant), donc les filtres survivent aux ajouts.

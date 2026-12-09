@@ -33,6 +33,13 @@ HEADERS += $$PWD/modele/progression_budget.h
 # --- BO-3 : palette des couleurs de categories (noyau, sans interface) ----
 HEADERS += $$PWD/modele/palette_categories.h
 SOURCES += $$PWD/modele/palette_categories.cpp
+
+# --- BO-3 : etiquettes libres (sprint 08, schema v4) ------------------------
+HEADERS += $$PWD/modele/etiquette.h
+HEADERS += $$PWD/donnees/depot_etiquette.h
+SOURCES += $$PWD/donnees/depot_etiquette.cpp
+HEADERS += $$PWD/services/service_etiquette.h
+SOURCES += $$PWD/services/service_etiquette.cpp
 SOURCES += $$PWD/modele/resultat.cpp
 SOURCES += $$PWD/modele/filtre_transactions.cpp
 SOURCES += $$PWD/modele/periode_budgetaire.cpp

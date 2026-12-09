@@ -38,6 +38,8 @@ public:
     Transaction trouver(int id) const;
 
     // Ajoute une transaction et renvoie son identifiant, ou 0 en cas d'échec.
+    // Sprint 08 (BO-3) : les etiquettes portees par la structure sont ecrites dans la foulee,
+    // une fois l'identifiant connu. Une liste vide n'ecrit rien (aucune etiquette).
     // Les valeurs ne sont pas validées ici : la base reste le dernier filet,
     // mais c'est ServiceTransaction qui produit les messages lisibles (RT-08).
     int inserer(const Transaction &transaction);
@@ -56,6 +58,10 @@ public:
     // Supprime la transaction. Renvoie false si l'identifiant est inconnu.
     bool supprimer(int id);
 
+    // Sprint 08 (BO-3) : les etiquettes portees par la structure font FOI. Une liste vide
+    // retire donc toutes les etiquettes de l'operation -- c'est ce que veut le dialogue,
+    // qui envoie toujours l'etat complet de sa selection.
+    //
     // Nombre de transactions du compte / de la catégorie (0 si aucun).
     int compter_par_compte(int compte_id) const;
     int compter_par_categorie(int categorie_id) const;
@@ -87,6 +93,12 @@ public:
     QList<QPair<int, qint64> > totaux_par_categorie(const QDate &debut, const QDate &fin) const;
 
 private:
+    // Sprint 08 : remplit etiquettes_ids pour toutes les transactions lues, en UNE requete.
+    // Une requete par ligne ferait 500 requetes pour un tableau de 500 operations.
+    void charger_etiquettes(QList<Transaction> &transactions) const;
+    // Ecrit les liaisons d'une operation : retire tout, puis repose ce que la structure porte.
+    bool ecrire_etiquettes(int transaction_id, const QList<int> &etiquettes);
+
     GestionnaireBase *m_base; // prêté, jamais possédé, jamais nullptr (voir .cpp)
 
     Q_DISABLE_COPY(DepotTransaction)

@@ -64,6 +64,12 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
                                                      : transaction.description;
         case ColonneCategorie:
             return nom_categorie(transaction.categorie_id);
+        case ColonneEtiquettes: {
+            // Le texte nu, sans le diese : c'est la forme que lit un lecteur d'ecran et que
+            // compare un test. Le dessin (puces, #, « +2 ») est le travail du delegue.
+            const QStringList noms = noms_etiquettes(transaction);
+            return noms.isEmpty() ? QString() : noms.join(QStringLiteral(", "));
+        }
         case ColonneCompte:
             return nom_compte(transaction.compte_id);
         case ColonneMontant:
@@ -84,11 +90,19 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
             return transaction.description;
         case ColonneCategorie:
             return nom_categorie(transaction.categorie_id);
+        case ColonneEtiquettes:
+            return noms_etiquettes(transaction).join(QStringLiteral(", "));
         case ColonneCompte:
             return nom_compte(transaction.compte_id);
         default:
             return QVariant();
         }
+
+    case RoleEtiquettesNoms:
+        return noms_etiquettes(transaction);
+
+    case RoleEtiquettesCouleurs:
+        return couleurs_etiquettes(transaction);
 
     case Qt::DecorationRole:
         // BO-3 (CO-9, CO-10) : la colonne Categorie porte la pastille. Aucune colonne
@@ -121,6 +135,13 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
 
     case Qt::ToolTipRole:
         // La ligne entiere se lit ici, y compris ce que la colonne ne montre pas.
+        // Sprint 08 : l'infobulle de la colonne Etiquettes donne les noms COMPLETS, y compris
+        // ceux que le « +2 » cache. C'est la contrepartie du repli : rien n'est perdu.
+        if (index.column() == ColonneEtiquettes) {
+            const QStringList noms = noms_etiquettes(transaction);
+            return noms.isEmpty() ? tr("Aucune étiquette")
+                                  : noms.join(QStringLiteral(" · "));
+        }
         return tr("%1 — %2 — %3 — %4")
             .arg(transaction.date_operation.toString(QStringLiteral("dd/MM/yyyy")),
                  transaction.description.isEmpty() ? tr("(sans description)")
@@ -146,6 +167,8 @@ QVariant ModeleTransactions::headerData(int section, Qt::Orientation orientation
         return tr("Description");
     case ColonneCategorie:
         return tr("Catégorie");
+    case ColonneEtiquettes:
+        return tr("Étiquettes");
     case ColonneCompte:
         return tr("Compte");
     case ColonneMontant:
@@ -181,6 +204,56 @@ void ModeleTransactions::definir_couleurs_categories(const QHash<int, QString> &
     beginResetModel();
     m_couleurs_categories = couleurs;
     endResetModel();
+}
+
+void ModeleTransactions::definir_etiquettes_des_transactions(
+    const QHash<int, QList<int> > &etiquettes)
+{
+    beginResetModel();
+    m_etiquettes_des_transactions = etiquettes;
+    endResetModel();
+}
+
+void ModeleTransactions::definir_etiquettes(const QList<Etiquette> &etiquettes)
+{
+    beginResetModel();
+    m_etiquettes.clear();
+    for (const Etiquette &etiquette : etiquettes) {
+        m_etiquettes.insert(etiquette.id, etiquette);
+    }
+    endResetModel();
+}
+
+QStringList ModeleTransactions::noms_etiquettes(const Transaction &transaction) const
+{
+    QStringList noms;
+    // Les identifiants viennent de la transaction (relue par le depot) : c'est la seule
+    // source juste apres un enregistrement, la table de la page pouvant avoir une seconde
+    // de retard.
+    for (int id : transaction.etiquettes_ids) {
+        const Etiquette etiquette = m_etiquettes.value(id);
+        if (etiquette.id != 0) {
+            noms.append(etiquette.nom);
+        }
+        else {
+            // Etiquette supprimee entre la lecture et l'affichage : on ne peint pas une puce
+            // sans nom, et on ne fait pas disparaitre l'information en silence.
+            noms.append(tr("(étiquette supprimée)"));
+        }
+    }
+    return noms;
+}
+
+QStringList ModeleTransactions::couleurs_etiquettes(const Transaction &transaction) const
+{
+    QStringList couleurs;
+    for (int id : transaction.etiquettes_ids) {
+        const Etiquette etiquette = m_etiquettes.value(id);
+        // Meme longueur que noms_etiquettes(), TOUJOURS : c'est ce qui garantit que la puce 2
+        // prend la couleur de la puce 2.
+        couleurs.append(etiquette.id != 0 ? etiquette.couleur : QString());
+    }
+    return couleurs;
 }
 
 Transaction ModeleTransactions::transaction_a(int ligne) const

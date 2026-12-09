@@ -7,7 +7,9 @@
 #include "ui_dialogue_transaction.h"
 
 #include <QComboBox>
+#include <QHBoxLayout>
 #include <QIcon>
+#include <QListWidget>
 #include <QDateEdit>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -21,10 +23,13 @@
 #include "core/modele/compte.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
+#include "core/services/service_etiquette.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/jetons.h"
+#include "ui/delegues/delegue_etiquettes.h"
 #include "ui/delegues/delegue_pastille.h"
+#include "ui/dialogues/dialogue_etiquette.h"
 #include "ui/theme.h"
 
 namespace
@@ -241,6 +246,167 @@ QLabel *DialogueTransaction::etiquette_pour_message(const QString &message) cons
     return nullptr;
 }
 
+// ---------------------------------------------------------------------------
+// Sprint 08 (BO-3) : le champ « Etiquettes » du dialogue.
+// ---------------------------------------------------------------------------
+void DialogueTransaction::installer_etiquettes(ServiceEtiquette *service)
+{
+    if (service == nullptr || m_liste_etiquettes != nullptr) {
+        return;   // idempotente : un deuxieme appel ne pose pas un second champ
+    }
+    m_service_etiquettes = service;
+
+    // La ligne est AJOUTEE au QFormLayout existant (addRow), donc a la fin de la colonne des
+    // champs et avant les boutons : le .ui n'est pas modifie, et les six lignes d'origine
+    // gardent leur numero -- c'est ce qui protege le solde du compte (C13, ligne 3).
+    auto *conteneur = new QWidget(this);
+    auto *colonne = new QVBoxLayout(conteneur);
+    colonne->setContentsMargins(0, 0, 0, 0);
+    colonne->setSpacing(2);
+
+    m_liste_etiquettes = new QListWidget(conteneur);
+    m_liste_etiquettes->setObjectName(QStringLiteral("liste_etiquettes_transaction"));
+    // Quatre lignes visibles : au-dela, la fenetre grandit plus que l'ecran du professeur.
+    // La liste defile, elle ne s'allonge pas.
+    m_liste_etiquettes->setFixedHeight(4 * 22 + 4);
+    m_liste_etiquettes->setSelectionMode(QAbstractItemView::NoSelection);
+    m_liste_etiquettes->setFocusPolicy(Qt::StrongFocus);
+    colonne->addWidget(m_liste_etiquettes);
+
+    auto *ligne_bouton = new QHBoxLayout();
+    ligne_bouton->setContentsMargins(0, 0, 0, 0);
+    m_bouton_etiquette = new QPushButton(tr("Nouvelle étiquette…"), conteneur);
+    m_bouton_etiquette->setObjectName(QStringLiteral("bouton_nouvelle_etiquette"));
+    // Le bouton n'est pas le geste principal de la fenetre : variante secondaire, et pas de
+    // touche par defaut (Entree doit enregistrer l'operation, pas creer une etiquette).
+    Composants::habiller_bouton(m_bouton_etiquette, Composants::Variante::Secondaire);
+    m_bouton_etiquette->setAutoDefault(false);
+    m_bouton_etiquette->setToolTip(tr("Créer une étiquette sans quitter la saisie."));
+    ligne_bouton->addWidget(m_bouton_etiquette);
+    ligne_bouton->addStretch(1);
+    colonne->addLayout(ligne_bouton);
+
+    m_aide_etiquettes = new QLabel(conteneur);
+    m_aide_etiquettes->setObjectName(QStringLiteral("aide_etiquettes_transaction"));
+    m_aide_etiquettes->setWordWrap(true);
+    Theme::appliquer_variante(m_aide_etiquettes, QStringLiteral("etiquetteSecondaire"));
+    colonne->addWidget(m_aide_etiquettes);
+
+    m_erreur_etiquette = new QLabel(conteneur);
+    m_erreur_etiquette->setObjectName(QStringLiteral("erreurChamp"));
+    m_erreur_etiquette->setWordWrap(true);
+    m_erreur_etiquette->setVisible(false);
+    colonne->addWidget(m_erreur_etiquette);
+
+    // Regle 4 du Tech Lead : la phrase qui distingue categorie et etiquette, ecrite ici une
+    // fois -- c'est le seul endroit ou l'utilisateur saisit les deux dans le meme ecran.
+    m_aide_etiquettes->setText(tr("Une catégorie range l'opération et porte le budget. Une "
+                                 "étiquette la décrit autrement : pour qui, où, remboursable."));
+
+    // addRow(etiquette, champ) : la ligne 6 du QFormLayout. Les lignes 0 a 5 du .ui ne
+    // bougent pas -- c'est ce qui protege le solde du compte (C13) et les messages sous champ.
+    m_ui->disposition_champs->addRow(tr("Étiquettes"), conteneur);
+
+    connect(m_bouton_etiquette, &QPushButton::clicked, this,
+            &DialogueTransaction::ajouter_etiquette_a_la_volee);
+
+    remplir_etiquettes();
+}
+
+void DialogueTransaction::remplir_etiquettes()
+{
+    if (m_liste_etiquettes == nullptr || m_service_etiquettes == nullptr) {
+        return;
+    }
+
+    // On memorise les cases cochees avant de vider : creer une etiquette a la volee ne doit
+    // pas decocher celles qu'on avait deja choisies.
+    const QList<int> cochees = etiquettes_cochees();
+
+    m_liste_etiquettes->clear();
+    const QList<Etiquette> etiquettes = m_service_etiquettes->lister();
+    for (const Etiquette &etiquette : etiquettes) {
+        auto *ligne = new QListWidgetItem(
+            // La marque seule : le nom est deja ecrit par le texte de la ligne, une puce
+            // complete le ferait apparaitre deux fois (constate sur capture, 13/12/2026).
+            QIcon(DelegueEtiquettes::marque(etiquette.couleur, Theme::fondSurface())),
+            DelegueEtiquettes::libelle(etiquette.nom), m_liste_etiquettes);
+        ligne->setData(Qt::UserRole, etiquette.id);
+        ligne->setFlags(ligne->flags() | Qt::ItemIsUserCheckable);
+        const bool cochee = cochees.contains(etiquette.id)
+                            || m_existant.etiquettes_ids.contains(etiquette.id);
+        ligne->setCheckState(cochee ? Qt::Checked : Qt::Unchecked);
+    }
+
+    // Etat vide honnete (fiche §7) : le champ est DESACTIVE et dit pourquoi, mais le bouton
+    // reste actif -- c'est par lui qu'on sort de cet etat.
+    const bool vide = etiquettes.isEmpty();
+    m_liste_etiquettes->setEnabled(!vide);
+    m_aide_etiquettes->setText(
+        vide ? tr("Aucune étiquette pour l'instant. Créez-en une pour décrire cette "
+                  "opération autrement que par sa catégorie.")
+             : tr("Une catégorie range l'opération et porte le budget. Une étiquette la décrit "
+                  "autrement : pour qui, où, remboursable."));
+}
+
+QList<int> DialogueTransaction::etiquettes_cochees() const
+{
+    QList<int> cochees;
+    if (m_liste_etiquettes == nullptr) {
+        return cochees;
+    }
+    for (int ligne = 0; ligne < m_liste_etiquettes->count(); ++ligne) {
+        const QListWidgetItem *element = m_liste_etiquettes->item(ligne);
+        if (element->checkState() == Qt::Checked) {
+            cochees.append(element->data(Qt::UserRole).toInt());
+        }
+    }
+    return cochees;
+}
+
+void DialogueTransaction::ajouter_etiquette_a_la_volee()
+{
+    if (m_service_etiquettes == nullptr) {
+        return;
+    }
+
+    DialogueEtiquette dialogue(m_service_etiquettes, Etiquette(), this);
+    if (dialogue.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    // La nouvelle etiquette doit etre cochee tout de suite : on vient de la creer POUR cette
+    // operation, la decocher serait un piege. Le service a deja emis son signal, la liste est
+    // a jour ; on coche par son nom, seul identifiant connu de ce cote.
+    remplir_etiquettes();
+    const QString nom = dialogue.nom_enregistre();
+    for (int ligne = 0; ligne < m_liste_etiquettes->count(); ++ligne) {
+        QListWidgetItem *element = m_liste_etiquettes->item(ligne);
+        if (element->text() == DelegueEtiquettes::libelle(nom)) {
+            element->setCheckState(Qt::Checked);
+            m_liste_etiquettes->scrollToItem(element);
+            break;
+        }
+    }
+}
+
+bool DialogueTransaction::enregistrer_etiquettes(int transaction_id)
+{
+    if (m_service_etiquettes == nullptr || m_liste_etiquettes == nullptr) {
+        return true;   // champ non installe : rien a faire, et ce n'est pas une erreur
+    }
+
+    const Resultat resultat = m_service_etiquettes->affecter(transaction_id, etiquettes_cochees());
+    if (resultat.est_succes()) {
+        m_erreur_etiquette->setVisible(false);
+        return true;
+    }
+
+    m_erreur_etiquette->setText(resultat.message());
+    m_erreur_etiquette->setVisible(true);
+    return false;
+}
+
 void DialogueTransaction::accept()
 {
     effacer_erreurs();
@@ -285,6 +451,16 @@ void DialogueTransaction::accept()
     }
 
     m_id_enregistre = m_existant.id == 0 ? int(resultat.id_cree()) : m_existant.id;
+
+    // Sprint 08 : l'identifiant n'existe qu'apres l'enregistrement, donc les etiquettes
+    // s'ecrivent ici. Si l'ecriture echoue, la fenetre RESTE ouverte : l'operation, elle,
+    // est deja enregistree, donc on passe en mode « modification » -- un second clic sur
+    // Enregistrer corrigera l'operation existante au lieu d'en creer une deuxieme.
+    if (!enregistrer_etiquettes(m_id_enregistre)) {
+        m_existant.id = m_id_enregistre;
+        return;
+    }
+
     QDialog::accept();
 }
 

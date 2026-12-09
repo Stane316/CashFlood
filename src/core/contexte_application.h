@@ -28,12 +28,14 @@ class DepotCategorie;
 class DepotTransaction;
 class DepotBudget;
 class DepotParametre;
+class DepotEtiquette;
 class ServiceCompte;
 class ServiceCategorie;
 class ServiceTransaction;
 class ServiceBudget;
 class ServiceDonnees;
 class ServiceParametres;
+class ServiceEtiquette;
 
 // Ce que l'application assemble une seule fois. Elle ne fait rien d'autre : pas de
 // méthode, pas de règle metier, pas de vérification. Le jour où elle en aurait, ce
@@ -64,6 +66,8 @@ struct ContexteApplication
     DepotCategorie *depot_categories = nullptr;
     DepotBudget *depot_budgets = nullptr;
     DepotParametre *depot_parametres = nullptr;
+    // Sprint 08 (BO-3, schema v4) : les etiquettes libres.
+    DepotEtiquette *depot_etiquettes = nullptr;
 
     // Les six services : la seule chose que l'interface a le droit d'utiliser.
     ServiceCompte *comptes = nullptr;
@@ -72,6 +76,8 @@ struct ContexteApplication
     ServiceBudget *budgets = nullptr;
     ServiceDonnees *donnees = nullptr;
     ServiceParametres *parametres = nullptr;
+    // Sprint 08 : le septieme service.
+    ServiceEtiquette *etiquettes = nullptr;
 };
 
 #endif // CONTEXTE_APPLICATION_H
