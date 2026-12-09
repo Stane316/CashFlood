@@ -18,6 +18,7 @@
 #include "ui/icones.h"
 #include "ui/menu.h"
 #include "ui/widgets/barre_navigation.h"
+#include "ui/widgets/choix_theme.h"
 
 class PageBudgets;
 class PageComptes;
@@ -49,6 +50,8 @@ enum : int
     TableauDeBord = 5
 };
 }
+
+class DetecteurThemeSysteme;
 
 class FenetrePrincipale : public QMainWindow
 {
@@ -103,6 +106,14 @@ private slots:
     // jour. Un seul chemin : l'action est la seule porte d'entree du changement de theme.
     void basculer_theme(bool sombre);
 
+    // --- sprint 05 : l'apparence choisie dans les reglages -----------------
+    // La page emet ce que l'utilisateur a clique ; la fenetre applique ET enregistre.
+    void choisir_apparence(Apparence apparence);
+    // Le systeme a change de camp, et la preference est « suivre le systeme » : on applique
+    // le nouveau mode sans toucher a la preference (sinon le suivi mourrait au premier
+    // basculement, ce qui est exactement le defaut que la directive interdit).
+    void suivre_le_systeme(bool sombre);
+
 private:
     void construire_interface();
     void construire_menu();
@@ -150,6 +161,11 @@ private:
     // Correctif 11 : l'interrupteur anime clair / sombre, en haut a droite de l'en-tete.
     // C'est l'acces PRINCIPAL au theme ; l'action du menu Affichage reste, en secondaire.
     InterrupteurTheme *m_interrupteur_theme = nullptr;
+
+    // Sprint 05 (10/12) : la detection du theme du systeme, pour l'option « Suivre le
+    // systeme » de la page Reglages. C'est la FENETRE qui la possede : la page ne fait que
+    // demander une apparence, et c'est ici qu'on decide comment l'honorer.
+    DetecteurThemeSysteme *m_detecteur_theme = nullptr;
     BarreNavigation *m_barre_navigation = nullptr;
     // La marque etait dans la barre laterale, qui disparait : elle remonte dans l'en-tete,
     // discretement, pour que la fenetre dise encore de quel logiciel il s'agit.

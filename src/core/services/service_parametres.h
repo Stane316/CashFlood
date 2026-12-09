@@ -43,6 +43,27 @@ public:
     int mode_affichage() const;
     Resultat definir_mode_affichage(int mode);
 
+    // --- Sprint 05 (10/12/2026) : la PREFERENCE d'apparence -------------------
+    // Deux notions qu'il ne faut pas confondre, et c'est toute la raison de cet enum :
+    //   - le MODE APPLIQUE (mode_affichage ci-dessus, 0 ou 1) : ce que l'ecran montre ;
+    //   - la PREFERENCE (ici, trois valeurs) : ce que l'utilisateur a CHOISI.
+    // « Suivre le systeme » ne se connait pas lui-meme : si l'on n'enregistrait que le mode
+    // applique, la preference serait perdue au redemarrage (on rouvrirait fige en clair ou en
+    // sombre, et le suivi du systeme serait mort des la premiere fermeture). Elle a donc sa
+    // propre cle, `preference_theme`.
+    // Pourquoi une seconde cle plutot qu'une troisieme valeur de mode_affichage : le contrat
+    // de mode_affichage() est « 0 ou 1, toute autre valeur rend 0 », et il est verrouille par
+    // un test existant (definir_mode_affichage(2) doit echouer). Une valeur 2 l'aurait casse.
+    // Aucune migration de schema : la table `parametres` est faite pour recevoir des cles.
+    enum class PreferenceTheme
+    {
+        Systeme,
+        Clair,
+        Sombre
+    };
+    PreferenceTheme preference_theme() const;
+    Resultat definir_preference_theme(PreferenceTheme preference);
+
 signals:
     // Emis apres chaque modification reussie, jamais apres un echec.
     void parametres_modifies();

@@ -396,3 +396,59 @@ ServiceBudget::totaux_par_mois(const QDate &date_reference, int nombre_mois) con
     }
     return resultat;
 }
+
+ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode(const QDate &date_reference) const
+{
+    TotauxPeriode totaux;
+    if (!est_pret() || !date_reference.isValid()) {
+        return totaux;
+    }
+    return totaux_de(periode_courante(date_reference));
+}
+
+ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode_precedente(
+    const QDate &date_reference) const
+{
+    TotauxPeriode totaux;
+    if (!est_pret() || !date_reference.isValid()) {
+        return totaux;
+    }
+    const PeriodeBudgetaire courante = periode_courante(date_reference);
+    if (!courante.est_valide()) {
+        return totaux;
+    }
+    return totaux_de(courante.precedente());
+}
+
+ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(const PeriodeBudgetaire &periode) const
+{
+    TotauxPeriode totaux;
+    if (!est_pret() || !periode.est_valide()) {
+        return totaux;
+    }
+
+    totaux.debut = periode.debut();
+    totaux.fin = periode.fin();
+
+    // Une seule lecture pour tout l'intervalle (le depot n'a pas d'agregat « revenus ») :
+    // c'est la fonction de lecture qui existe deja, aucun SQL nouveau n'est ecrit ici.
+    FiltreTransactions filtre;
+    filtre.date_min = totaux.debut;
+    filtre.date_max = totaux.fin;
+    const QList<Transaction> operations = m_depot_transaction->lister(filtre);
+
+    for (const Transaction &operation : operations) {
+        // Une operation sans date ne peut pas appartenir a une periode : elle est ignoree,
+        // comme dans totaux_par_mois().
+        if (!operation.date_operation.isValid()) {
+            continue;
+        }
+        if (operation.type == TypeTransaction::revenu) {
+            totaux.revenus += operation.montant;
+        } else {
+            totaux.depenses += operation.montant;
+        }
+        ++totaux.nombre_operations;
+    }
+    return totaux;
+}

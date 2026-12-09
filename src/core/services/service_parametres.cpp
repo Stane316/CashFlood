@@ -13,6 +13,13 @@ namespace {
 const QString CLE_JOUR_DEBUT_MOIS = QStringLiteral("jour_debut_mois");
 // BO-4 : le mode d'affichage. Meme regle qu'au-dessus — une seule constante, une seule cle.
 const QString CLE_MODE_AFFICHAGE = QStringLiteral("mode_affichage");
+// S05 : la preference d'apparence, en toutes lettres dans la base. En clair et non en
+// chiffres : la colonne `valeur` est du texte, et « systeme » se relit dans un dump de la
+// base sans avoir a consulter le code.
+const QString CLE_PREFERENCE_THEME = QStringLiteral("preference_theme");
+const QString PREFERENCE_SYSTEME = QStringLiteral("systeme");
+const QString PREFERENCE_CLAIR = QStringLiteral("clair");
+const QString PREFERENCE_SOMBRE = QStringLiteral("sombre");
 }
 
 ServiceParametres::ServiceParametres(DepotParametre *depot, QObject *parent)
@@ -66,6 +73,54 @@ Resultat ServiceParametres::definir_mode_affichage(int mode)
     }
     if (!m_depot->definir(CLE_MODE_AFFICHAGE, QString::number(mode))) {
         return Resultat::erreur(tr("Impossible d'enregistrer le réglage."));
+    }
+
+    emit parametres_modifies();
+    return Resultat::ok();
+}
+
+ServiceParametres::PreferenceTheme ServiceParametres::preference_theme() const
+{
+    const QString texte = m_depot->valeur(CLE_PREFERENCE_THEME);
+    if (texte == PREFERENCE_SYSTEME) {
+        return PreferenceTheme::Systeme;
+    }
+    if (texte == PREFERENCE_SOMBRE) {
+        return PreferenceTheme::Sombre;
+    }
+    if (texte == PREFERENCE_CLAIR) {
+        return PreferenceTheme::Clair;
+    }
+
+    // Cle absente : base ecrite avant le sprint 05. La preference se DEDUIT du mode
+    // enregistre, donc personne ne voit son apparence changer en installant cette version.
+    // Une valeur illisible suit le meme chemin, puisque mode_affichage() rend deja 0 ou 1.
+    return mode_affichage() == MODE_SOMBRE ? PreferenceTheme::Sombre : PreferenceTheme::Clair;
+}
+
+Resultat ServiceParametres::definir_preference_theme(PreferenceTheme preference)
+{
+    QString texte;
+    switch (preference) {
+    case PreferenceTheme::Systeme: texte = PREFERENCE_SYSTEME; break;
+    case PreferenceTheme::Clair:   texte = PREFERENCE_CLAIR;   break;
+    case PreferenceTheme::Sombre:  texte = PREFERENCE_SOMBRE;  break;
+    default:
+        return Resultat::erreur(tr("Préférence d'apparence inconnue."));
+    }
+
+    if (!m_depot->definir(CLE_PREFERENCE_THEME, texte)) {
+        return Resultat::erreur(tr("Impossible d'enregistrer le réglage."));
+    }
+
+    // Une preference EXPLICITE met aussi le mode applique d'accord avec elle : qui ne lit que
+    // mode_affichage() (une version precedente, un dump, les tests du BO-4) voit la meme
+    // chose que l'ecran. En mode « systeme », mode_affichage garde la derniere valeur
+    // appliquee : c'est la fenetre qui l'ecrit quand le systeme change de camp.
+    if (preference == PreferenceTheme::Clair || preference == PreferenceTheme::Sombre) {
+        m_depot->definir(CLE_MODE_AFFICHAGE,
+                         QString::number(preference == PreferenceTheme::Sombre ? MODE_SOMBRE
+                                                                              : MODE_CLAIR));
     }
 
     emit parametres_modifies();

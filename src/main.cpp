@@ -29,6 +29,7 @@
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/fenetre_principale.h"
+#include "ui/widgets/detecteur_theme_systeme.h"
 #include "ui/theme.h"
 
 namespace
@@ -103,9 +104,31 @@ int main(int argc, char *argv[])
     // widget n'existe encore, donc il n'y a rien a redessiner. `appliquer` a deja ete appele
     // plus haut avec `Clair` : il posait la police et la feuille, ce second appel ne fait que
     // changer de jeu de couleurs.
-    Theme::appliquer(service_parametres.mode_affichage() == ServiceParametres::MODE_SOMBRE
-                         ? Theme::Mode::Sombre
-                         : Theme::Mode::Clair);
+    // Sprint 05 (10/12) : le mode applique au demarrage ne vient plus seulement de
+    // mode_affichage() (0 ou 1), mais de la PREFERENCE d'apparence, qui peut valoir
+    // « suivre le systeme ». Dans ce cas, la fenetre relira le systeme toutes les deux
+    // secondes et suivra ses changements (DetecteurThemeSysteme) ; ici, on ne fait que
+    // poser le bon mode pour la premiere image.
+    {
+        bool sombre = false;
+        switch (service_parametres.preference_theme()) {
+        case ServiceParametres::PreferenceTheme::Sombre:
+            sombre = true;
+            break;
+        case ServiceParametres::PreferenceTheme::Systeme: {
+            // Aucune fenetre n'existe encore : le detecteur est un simple objet Qt, il peut
+            // vivre le temps de cette lecture.
+            DetecteurThemeSysteme detecteur;
+            sombre = detecteur.sombre();
+            break;
+        }
+        case ServiceParametres::PreferenceTheme::Clair:
+        default:
+            sombre = false;
+            break;
+        }
+        Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
+    }
     // S9a : le depot des categories est fourni pour que le tableau de bord puisse NOMMER la
     // categorie la plus consommee.
     ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
