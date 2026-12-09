@@ -46,6 +46,13 @@ public:
     // Renvoie false si l'identifiant est inconnu.
     bool mettre_a_jour(const Transaction &transaction);
 
+    // Sprint 07 : reinsere une transaction avec SON identifiant (annulation d'une
+    // suppression). La cle primaire est donc fournie par l'appelant, ce que SQLite accepte
+    // sans difficulte ; la sequence de la table n'est pas reecrite, mais SQLite choisit
+    // toujours max(id) + 1 pour une insertion normale, donc l'identifiant rendu ne sera
+    // jamais reattribue.
+    int inserer_avec_identifiant(const Transaction &transaction);
+
     // Supprime la transaction. Renvoie false si l'identifiant est inconnu.
     bool supprimer(int id);
 

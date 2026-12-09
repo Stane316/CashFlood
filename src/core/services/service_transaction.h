@@ -52,17 +52,49 @@ public:
     // Memes regles (RM-T4) ; changer de compte est permis ; l'identifiant doit exister.
     Resultat modifier(const Transaction &transaction);
 
-    // Erreur si la transaction n'existe plus.
+    // Erreur si la transaction n'existe plus. Suppression DEFINITIVE : c'est le geste des
+    // appelants qui n'ont pas de retour visuel (aucun test existant n'a ete modifie).
     Resultat supprimer(int id);
+
+    // ------------------------------------------------------------------------
+    // Sprint 07 (N-6) : la suppression devient annulable
+    // ------------------------------------------------------------------------
+    // La transaction est bien SUPPRIMEE de la base immediatement : il n'existe donc jamais
+    // de ligne fantome, meme si l'application est tuee pendant les six secondes. Ce qui est
+    // garde, c'est une COPIE de la ligne, en memoire, le temps que le toast propose
+    // « Annuler ». Au-dela, il n'y a plus rien a restaurer : la suppression est definitive.
+    // (La fiche prevoyait de laisser la ligne en base jusqu'a expiration puis de la nettoyer
+    // au demarrage ; garder la copie supprime le nettoyage ET le risque de fantome.)
+    Resultat supprimer_reversiblement(int id);
+
+    bool peut_restaurer() const { return m_a_copie; }
+    Transaction transaction_a_restaurer() const { return m_copie; }
+
+    // Reinseere la transaction supprimee avec le MEME identifiant et les MEMES champs.
+    // Refusee si la transaction est deja revenue (restauration jouee deux fois).
+    Resultat restaurer();
+
+    // Oublie la copie : la suppression redevient definitive (fin du delai du toast).
+    void oublier_la_copie();
 
 signals:
     // Emis apres chaque modification reussie, jamais apres un echec.
     void transactions_modifiees();
 
+    // Sprint 07 : emis par ajouter() SEULEMENT, apres succes. La fenetre s'en sert pour
+    // demander les alertes de budget. Il n'est pas emis par restaurer() : annuler une
+    // suppression n'est pas une nouvelle depense, et ne doit rien re-signaler.
+    void transaction_ajoutee(const Transaction &transaction);
+
 private:
     // Applique les controles dans l'ordre impose par la fiche M4 (2.3) et renvoie
     // le premier echec. Une seule fonction pour l'ajout et la modification.
     Resultat valider(const Transaction &transaction) const;
+
+    // La copie de la derniere transaction supprimee, pour « Annuler ». Une seule : on
+    // n'annule jamais deux suppressions a la fois, le toast precedent a expire.
+    Transaction m_copie;
+    bool m_a_copie = false;
 
     DepotTransaction *m_depotTransaction;
     DepotCompte *m_depotCompte;
