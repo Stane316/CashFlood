@@ -22,7 +22,7 @@ qtHaveModule(charts) {
     QT += charts
     DEFINES += CASHFLOOD_AVEC_GRAPHIQUES
 
-    HEADERS += $$PWD/vue_graphiques.h
+    HEADERS += $$PWD/vue_graphiques.h $$PWD/pourcentage_s22.h
     SOURCES += $$PWD/vue_graphiques.cpp
 }
 

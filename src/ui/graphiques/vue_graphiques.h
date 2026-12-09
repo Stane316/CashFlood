@@ -25,6 +25,7 @@
 const int MOIS_AFFICHES_MAX = 6;
 
 class QLabel;
+class QListWidget;
 class QResizeEvent;
 class ServiceBudget;
 
@@ -63,6 +64,9 @@ private:
     QLabel *m_texte_etat = nullptr;
     QLabel *m_titre_categories = nullptr;
     QLabel *m_titre_mois = nullptr;
+    QLabel *m_detail_categories = nullptr;
+    QListWidget *m_legende_categories = nullptr;
+    int m_categorie_selectionnee = -1;
 
     // Les deux QChartView, gardees en QWidget* (voir la note d'en-tete).
     QWidget *m_vue_categories = nullptr;
