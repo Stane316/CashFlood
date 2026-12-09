@@ -144,8 +144,10 @@ EXIGENCES = [
                  "ordonne les colonnes de la page Transactions.",
         "items": [
             ("EX-C1", "Créer un compte (nom, solde initial)",
-             "Un nom obligatoire, unique, sans espace superflu ; un solde initial entier, positif ou "
-             "nul. Le compte apparaît immédiatement dans la liste et dans les formulaires.",
+             "Un nom obligatoire, unique, sans espace superflu ; un solde initial entier, qui peut "
+             "être positif, nul ou négatif — l'application autorise le découvert (RM-C2, PQ-3) et "
+             "l'affiche en rouge. Le compte apparaît immédiatement dans la liste et dans les "
+             "formulaires.",
              "`service_compte.cpp` (RM-C1), `depot_compte.cpp`, `dialogue_compte.cpp`",
              "25 cas dans `test_service_compte.cpp`, 20 dans `test_depot_compte.cpp`, R-06, capture "
              "`annexe_dialogue_compte.png`"),
@@ -169,7 +171,10 @@ EXIGENCES = [
              "`annexe_suppression_compte.png`"),
             ("EX-C5", "Solde d'un compte",
              "solde = solde initial + revenus − dépenses, recalculé après chaque opération. Un solde "
-             "négatif est autorisé et affiché en rouge (décision PQ-3), sans blocage.",
+             "négatif est autorisé et affiché en rouge (décision PQ-3), sans blocage. Depuis le "
+             "correctif C13, ce solde est aussi rappelé dans le dialogue de transaction, dès qu'on "
+             "choisit le compte : la dépense est signalée en rouge si elle rend le solde négatif, et "
+             "reste enregistrable.",
              "`service_compte.cpp` (solde), `modele_comptes`, thème `theme.cpp`",
              "cas de solde dans `test_service_compte.cpp`, recette R-08, capture `02_comptes_vide.png`"),
         ],
