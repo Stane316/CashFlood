@@ -75,3 +75,6 @@ include($$PWD/../src/ui/graphiques/graphiques.pri)
 SOURCES += $$PWD/test_graphiques.cpp
 
 SOURCES += $$PWD/test_pastilles.cpp
+
+# S22 : calcul et légende interactive.
+SOURCES += $$PWD/test_s22_pie.cpp

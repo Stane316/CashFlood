@@ -134,3 +134,6 @@ SOURCES -= $$PWD/test_toast_lecture.cpp
 SOURCES -= $$PWD/test_s19_undo.cpp
 # S20 : tests QApplication et fenetre dans un executable separe.
 SOURCES -= $$PWD/test_s20_accueil.cpp
+
+# S22 : Qt Widgets dans tests_pastilles.
+SOURCES -= $$PWD/test_s22_pie.cpp

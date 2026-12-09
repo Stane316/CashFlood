@@ -21,7 +21,10 @@
 #include <QLabel>
 #include <QPainter>
 #include <QTimer>
-#include <QSet>
+#include <QListWidget>
+#include <QSignalBlocker>
+#include <QGraphicsSimpleTextItem>
+#include <limits>
 #include <QVBoxLayout>
 
 #include <QtCharts/QAbstractAxis>
@@ -35,6 +38,7 @@
 #include <QtCharts/QValueAxis>
 
 #include "core/formatage_montant.h"
+#include "ui/graphiques/pourcentage_s22.h"
 #include "core/modele/palette_categories.h"
 #include "core/services/service_budget.h"
 #include "ui/composants.h"
@@ -45,9 +49,6 @@ QT_CHARTS_USE_NAMESPACE
 
 namespace
 {
-// Le camembert ne dessine pas quinze parts : au-dela de huit, les etiquettes se
-// chevauchent et la figure ne se lit plus. Les parts suivantes sont regroupees.
-const int PARTS_AFFICHEES = 8;
 
 // Le nombre de mois des barres. Six : un semestre se lit d'un coup d'oeil, et c'est la
 // meme fenetre que la periode budgetaire d'un mois vue de haut.
@@ -72,6 +73,10 @@ const int MOIS_AFFICHES_MIN = 3;
 // figure (px). Mesure du 10/12 : a 386 px, « Alimentation (100 %) » etait coupe a droite.
 const int LARGEUR_LEGENDE_A_DROITE = 500;
 
+QString pourcentage_lisible(int centiemes)
+{
+    return QStringLiteral("%1,%2 %").arg(centiemes / 100).arg(centiemes % 100, 2, 10, QLatin1Char('0'));
+}
 QString nom_du_mois(int mois)
 {
     static const char *const noms[] = {"janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -178,6 +183,27 @@ void VueGraphiques::construire_interface()
     // lisible avec son titre et sa legende -- suffit, et « Expanding » fait le reste.
     m_vue_categories->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);
     colonne_categories->addWidget(m_vue_categories, 1);
+    m_detail_categories = new QLabel(carte_categories);
+    m_detail_categories->setObjectName(QStringLiteral("detail_categories"));
+    m_detail_categories->setWordWrap(true);
+    m_detail_categories->setTextInteractionFlags(Qt::TextSelectableByKeyboard);
+    colonne_categories->addWidget(m_detail_categories);
+    m_legende_categories = new QListWidget(carte_categories);
+    m_legende_categories->setObjectName(QStringLiteral("legende_categories"));
+    m_legende_categories->setAccessibleName(tr("Catégories de dépenses, montant et part arrondie"));
+    m_legende_categories->setMaximumHeight(105);
+    m_legende_categories->setMinimumHeight(58);
+    colonne_categories->addWidget(m_legende_categories);
+    connect(m_legende_categories, &QListWidget::currentRowChanged, this, [this](int row) {
+        QListWidgetItem *item = m_legende_categories->item(row);
+        m_categorie_selectionnee = item ? item->data(Qt::UserRole).toInt() : -1;
+        if (item) m_detail_categories->setText(item->data(Qt::UserRole+1).toString());
+        QChart *graphique = static_cast<QChartView *>(m_vue_categories)->chart();
+        if (!graphique || graphique->series().isEmpty()) return;
+        QPieSeries *serie = qobject_cast<QPieSeries *>(graphique->series().first());
+        if (!serie) return;
+        for (int i=0;i<serie->slices().size();++i) serie->slices().at(i)->setExploded(i==row);
+    });
 
     // --- Carte 2 : les revenus et les depenses par mois ----------------------
     QFrame *carte_mois = Composants::carte(this);
@@ -213,6 +239,8 @@ void VueGraphiques::rafraichir()
         m_texte_etat->setVisible(true);
         m_vue_categories->setVisible(false);
         m_vue_mois->setVisible(false);
+        m_legende_categories->setVisible(false);
+        m_detail_categories->setText(tr("Aucune donnée : la base n’a pas pu être ouverte."));
         return;
     }
 
@@ -227,100 +255,60 @@ void VueGraphiques::rafraichir()
 
 void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
 {
-    const QList<ServiceBudget::DepenseCategorie> parts =
-        m_service->depenses_par_categorie(aujourdhui);
-
-    QChart *graphique = new QChart();
-    graphique->setBackgroundVisible(false);
-    graphique->setMargins(QMargins(0, 0, 0, 0));
-
-    if (parts.isEmpty()) {
-        graphique->setTitle(tr("Aucune dépense sur la période"));
-        graphique->legend()->hide();
-    } else {
-        QPieSeries *serie = new QPieSeries(graphique);
-        const QStringList teintes = PaletteCategories::couleurs();
-        QSet<QString> teintes_posees;
-        qint64 reste = 0;
-        qint64 total = 0;
-        for (const ServiceBudget::DepenseCategorie &part : parts) {
-            total += part.montant;
-        }
-        for (int i = 0; i < parts.size(); ++i) {
-            const ServiceBudget::DepenseCategorie &part = parts.at(i);
-            if (i >= PARTS_AFFICHEES) {
-                // Au-dela de huit parts, la fin du camembert est regroupee : une part
-                // « autres » se lit, quinze etiquettes ne se lisent pas.
-                reste += part.montant;
-                continue;
-            }
-            QPieSlice *tranche = new QPieSlice(part.nom, static_cast<qreal>(part.montant),
-                                               serie);
-            // La couleur de la categorie quand elle en a une (BO-3) : le camembert parle
-            // alors la meme langue que la liste des categories.
-            QColor teinte;
-            if (!part.couleur.isEmpty()) {
-                teinte = QColor(part.couleur);
-            } else if (!teintes.isEmpty()) {
-                teinte = QColor(teintes.at(i % teintes.size()));
-            }
-            // Deux categories peuvent legitimement porter la meme couleur : la palette de
-            // BO-3 compte huit teintes, et le jeu de recette en compte douze (« Restaurant »,
-            // « Courses », « Carburant » et « Loyer » sortent toutes en #ff375f une fois les
-            // huit prises). Sur une page Categories, deux pastilles identiques se distinguent
-            // par leur nom ; sur un camembert, deux parts de la meme teinte ne se distinguent
-            // plus. Les teintes deja posees sont donc eclaircies a la marge — la couleur
-            // choisie reste la reference, elle n'est pas remplacee.
-            // Deux teintes de plus en plus claires, puis deux de plus en plus sombres : au-dela
-            // du quatrieme doublon on rend la couleur telle quelle plutot que de tirer vers le
-            // blanc (mesure du 08/12 : la quatrieme part d'une meme couleur virait au blanc et
-            // disparaissait sur le fond clair de la carte).
-            static const int ECLAIRCIR[2] = { 120, 140 };
-            static const int ASSOMBRIR[2] = { 115, 135 };
-            if (teinte.isValid()) {
-                const QColor origine = teinte;
-                for (int essai = 0; essai < 4 && teintes_posees.contains(teinte.name()); ++essai) {
-                    teinte = (essai < 2) ? origine.lighter(ECLAIRCIR[essai])
-                                         : origine.darker(ASSOMBRIR[essai - 2]);
-                }
-            }
-            if (teinte.isValid()) {
-                teintes_posees.insert(teinte.name());
-                tranche->setBrush(teinte);
-            }
-            // Le nom et le pourcentage vont dans la LEGENDE, pas sur la tranche : mesure du
-            // 08/12, une etiquette posee a l'exterieur sortait tronquee des que le nom
-            // depassait huit caracteres (« Restaur... »). Le montant, lui, est dans le
-            // titre de la carte ; le detail par categorie reste sur la page Categories.
-            const int pourcentage = total > 0
-                                        ? static_cast<int>((part.montant * 100 + total / 2) / total)
-                                        : 0;
-            tranche->setLabel(tr("%1 (%2 %)").arg(part.nom).arg(pourcentage));
-            serie->append(tranche);
-        }
-        if (reste > 0) {
-            QPieSlice *tranche = new QPieSlice(tr("Autres"), static_cast<qreal>(reste), serie);
-            tranche->setBrush(QColor(Theme::bordureInteraction()));
-            tranche->setLabel(tr("Autres"));
-            tranche->setLabelVisible(true);
-            serie->append(tranche);
-        }
-        serie->setLabelsVisible(false);
-        graphique->addSeries(serie);
-        graphique->legend()->setVisible(true);
-        // Sprint 04 : a droite dans une carte large, sous la figure dans une carte etroite.
-        graphique->legend()->setAlignment(m_legende_en_bas ? Qt::AlignBottom : Qt::AlignRight);
-        // La legende en petit : mesure du 08/12, « Restaurant (12 %) » sortait tronque a la
-        // taille de police par defaut dans une carte de 500 px.
-        QFont police_legende = graphique->legend()->font();
-        police_legende.setPointSize(9);   // plus petit que la police de l'application (10)
-        graphique->legend()->setFont(police_legende);
-        m_titre_categories->setText(
-            tr("Dépenses par catégorie — %1 sur la période").arg(formater_montant(total)));
+    QChartView *vue = static_cast<QChartView *>(m_vue_categories);
+    const QList<ServiceBudget::DepenseCategorie> parts = m_service->depenses_par_categorie(aujourdhui);
+    QChart *graphique = new QChart(); graphique->setBackgroundVisible(false);
+    graphique->setMargins(QMargins(0,0,0,0)); graphique->legend()->hide();
+    graphique->setAnimationOptions(QChart::NoAnimation);
+    qint64 total=0; bool debordement=false;
+    for(const auto &part : parts) {
+        if(part.montant < 0 || part.montant > std::numeric_limits<qint64>::max()-total) { debordement=true; break; }
+        total+=part.montant;
     }
-
+    QSignalBlocker bloque(m_legende_categories); m_legende_categories->clear();
+    if (parts.isEmpty() || total==0 || debordement) {
+        graphique->setTitle(debordement ? tr("Montant total trop élevé pour être affiché") : tr("Aucune dépense sur la période"));
+        m_detail_categories->setText(debordement ? tr("Total indisponible : dépassement de capacité.") : tr("Aucune dépense sur la période budgétaire."));
+        m_titre_categories->setText(tr("Dépenses par catégorie — période en cours"));
+        m_legende_categories->setVisible(false);
+    } else {
+        QPieSeries *serie = new QPieSeries(graphique); serie->setHoleSize(0.58); serie->setLabelsVisible(false);
+        const QStringList teintes=PaletteCategories::couleurs(); int selection=-1;
+        QGraphicsSimpleTextItem *centre = new QGraphicsSimpleTextItem(graphique);
+        centre->setBrush(QBrush(QColor(Theme::textePrincipal())));
+        QFont police = m_titre_categories->font(); police.setPointSize(14); centre->setFont(police);
+        centre->setText(QStringLiteral("100 %")); centre->setAcceptedMouseButtons(Qt::NoButton);
+        const auto placer_centre = [graphique,centre]() { centre->setPos(graphique->plotArea().center() - centre->boundingRect().center()); };
+        connect(graphique, &QChart::plotAreaChanged, this, [placer_centre](const QRectF &){ placer_centre(); });
+        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [this,centre,placer_centre](int row) {
+            auto *item=m_legende_categories->item(row); centre->setText(item ? item->data(Qt::UserRole+2).toString() : QStringLiteral("100 %")); placer_centre();
+        });
+        const PeriodeBudgetaire periode=m_service->periode_courante(aujourdhui);
+        const QString dates=tr("du %1 au %2").arg(periode.debut().toString(QStringLiteral("dd/MM/yyyy")),periode.fin().toString(QStringLiteral("dd/MM/yyyy")));
+        for(int i=0;i<parts.size();++i) {
+            const auto &part=parts[i];
+            const QString couleur=QColor(part.couleur).isValid() ? part.couleur : (!teintes.isEmpty() ? teintes[i%teintes.size()] : Theme::accent());
+            const QString detail=tr("%1 — %2 — %3 (arrondi) — %4").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)),dates);
+            QPieSlice *tranche = new QPieSlice(part.nom,static_cast<qreal>(part.montant),serie);
+            tranche->setBrush(QColor(couleur)); tranche->setPen(QPen(QColor(Theme::fondSurface()), 2)); serie->append(tranche);
+            auto *item=new QListWidgetItem(m_legende_categories);
+            QPixmap puce(12,12); puce.fill(QColor(couleur)); item->setIcon(QIcon(puce));
+            item->setText(tr("%1 — %2 — %3").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)))); item->setToolTip(detail); item->setData(Qt::UserRole,part.id); item->setData(Qt::UserRole+1,detail); item->setData(Qt::UserRole+2,pourcentage_lisible(pourcentage_centiemes(part.montant,total)));
+            if(part.id==m_categorie_selectionnee) selection=i;
+            connect(tranche, &QPieSlice::hovered, this, [this,detail,i,serie,centre,placer_centre](bool actif) {
+                if(actif) { centre->setText(m_legende_categories->item(i)->data(Qt::UserRole+2).toString()); placer_centre(); m_detail_categories->setText(detail); serie->slices().at(i)->setExploded(true); }
+                else { const int choix=m_legende_categories->currentRow(); serie->slices().at(i)->setExploded(i==choix); auto *item=m_legende_categories->currentItem(); centre->setText(item ? item->data(Qt::UserRole+2).toString() : QStringLiteral("100 %")); placer_centre(); m_detail_categories->setText(item ? item->data(Qt::UserRole+1).toString() : tr("Sélectionnez une catégorie dans la légende.")); }
+            });
+            connect(tranche, &QPieSlice::clicked, this, [this,i](){ m_legende_categories->setCurrentRow(i); });
+        }
+        graphique->addSeries(serie); m_legende_categories->setVisible(true);
+        if(selection>=0) { m_legende_categories->setCurrentRow(selection); serie->slices().at(selection)->setExploded(true); centre->setText(m_legende_categories->item(selection)->data(Qt::UserRole+2).toString()); placer_centre(); }
+        else m_categorie_selectionnee=-1;
+        m_titre_categories->setText(tr("Dépenses par catégorie — %1").arg(formater_montant(total)));
+        m_detail_categories->setText(selection>=0 ? m_legende_categories->item(selection)->data(Qt::UserRole+1).toString() : tr("%1 · Sélectionnez une catégorie dans la légende.").arg(dates));
+    }
     appliquer_couleurs_du_theme(graphique);
-    static_cast<QChartView *>(m_vue_categories)->setChart(graphique);
+    QChart *ancien=vue->chart(); vue->setChart(graphique); delete ancien;
 }
 
 int VueGraphiques::mois_a_afficher() const
@@ -350,6 +338,7 @@ void VueGraphiques::resizeEvent(QResizeEvent *evenement)
 
 void VueGraphiques::ajuster_affichage()
 {
+    if (!m_service) return;
     bool redessiner_les_barres = false;
     const int mois = mois_a_afficher();
     if (mois != m_mois_a_affiches) {
@@ -452,7 +441,10 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     }
 
     appliquer_couleurs_du_theme(graphique);
-    static_cast<QChartView *>(m_vue_mois)->setChart(graphique);
+    QChartView *vue = static_cast<QChartView *>(m_vue_mois);
+    QChart *ancien = vue->chart();
+    vue->setChart(graphique);
+    delete ancien;
 }
 
 #endif // CASHFLOOD_AVEC_GRAPHIQUES
