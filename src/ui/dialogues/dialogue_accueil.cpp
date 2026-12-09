@@ -1,11 +1,18 @@
-// ----------------------------------------------------------------------------
-// dialogue_accueil.cpp
-// Rôle : implémentation et vérification du sprint S09.
-// Module : S09   Auteur : équipe Ca$hfl00d
-// ----------------------------------------------------------------------------
+// S20 : adaptation native de l'interaction AnimatedList, sans dependance React.
 #include "dialogue_accueil.h"
 #include "ui_dialogue_accueil.h"
+#include <QBoxLayout>
+#include <QCheckBox>
+#include <QGraphicsOpacityEffect>
+#include <QLabel>
+#include <QListWidget>
+#include <QPropertyAnimation>
 #include <QPushButton>
+#include <QResizeEvent>
+#include <QSignalBlocker>
+#include <QStackedWidget>
+#include "ui/theme.h"
+
 DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
     : QDialog(parent), m_ui(new Ui::DialogueAccueil)
 {
@@ -16,11 +23,137 @@ DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
         m_ui->liste_deroulante_theme->setCurrentIndex(preference == ServiceParametres::PreferenceTheme::Sombre ? 1 :
                                     preference == ServiceParametres::PreferenceTheme::Systeme ? 2 : 0);
     }
+    construire_parcours();
     connect(m_ui->bouton_creer, &QPushButton::clicked, this, [this]() { done(Creer); });
     connect(m_ui->bouton_exemple, &QPushButton::clicked, this, [this]() { done(Exemple); });
     connect(m_ui->bouton_passer, &QPushButton::clicked, this, &QDialog::reject);
+    // Le combo historique reste synchronise pour les appelants et tests S09 existants.
+    connect(m_ui->liste_deroulante_profil, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this](int i) { if (i >= 0) m_choix->setCurrentRow(i + 1); });
+    connect(Theme::notificateur(), &NotificateurTheme::theme_change, this, &DialogueAccueil::appliquer_theme);
+    appliquer_theme();
 }
 DialogueAccueil::~DialogueAccueil() { delete m_ui; }
+
+void DialogueAccueil::construire_parcours()
+{
+    setObjectName(QStringLiteral("dialogueAccueilS20"));
+    resize(820, 510);
+    m_ui->etiquette_introduction->setText(tr("Choisissez comment commencer. Aucun exemple n'est chargé avant votre confirmation."));
+    m_ui->verticalLayout->removeItem(m_ui->formLayout);
+    m_ui->etiquette_profil->hide(); m_ui->liste_deroulante_profil->hide();
+    // Ces boutons et objets S09 restent disponibles ; la nouvelle interface les commande.
+    m_ui->bouton_creer->hide(); m_ui->bouton_exemple->hide();
+
+    m_etapes = new QStackedWidget(this); m_etapes->setObjectName(QStringLiteral("etapesAccueil"));
+    QWidget *choix = new QWidget(m_etapes);
+    m_liste_et_detail = new QBoxLayout(QBoxLayout::LeftToRight, choix);
+    m_liste_et_detail->setContentsMargins(0,0,0,0);
+    m_choix = new QListWidget(choix); m_choix->setObjectName(QStringLiteral("listeChoixAccueil"));
+    m_choix->setAccessibleName(tr("Choisissez un parcours de démarrage"));
+    m_choix->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_choix->setMouseTracking(true);
+    m_choix->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_choix->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_choix->setWordWrap(true);
+    m_choix->setTextElideMode(Qt::ElideNone);
+    m_choix->setMinimumHeight(190);
+    const QStringList lignes = QStringList()
+        << tr("Mes données personnelles\nCommencer avec mon premier compte")
+        << tr("Exemple équilibré\nUn budget mensuel proche de l'équilibre")
+        << tr("Exemple dépensier\nObserver des dépenses plus élevées")
+        << tr("Exemple épargnant\nDécouvrir une marge d'épargne");
+    for (const QString &ligne : lignes) {
+        auto *item = new QListWidgetItem(QString(), m_choix);
+        item->setData(Qt::AccessibleTextRole, ligne);
+        item->setSizeHint(QSize(200, 54));
+        auto *tuile = new QWidget(m_choix);
+        tuile->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *texte = new QVBoxLayout(tuile); texte->setContentsMargins(10, 3, 6, 3); texte->setSpacing(0);
+        const QStringList parties = ligne.split(QLatin1Char('\n'));
+        auto *titre = new QLabel(parties.value(0), tuile);
+        QFont gras = titre->font(); gras.setBold(true); titre->setFont(gras);
+        auto *description = new QLabel(parties.value(1), tuile);
+        texte->addWidget(titre); texte->addWidget(description);
+        m_choix->setItemWidget(item, tuile);
+    }
+    m_detail = new QLabel(tr("Sélectionnez un parcours pour en lire le détail."), choix);
+    m_detail->setObjectName(QStringLiteral("detailChoixAccueil"));
+    m_detail->setAccessibleName(tr("Détail du parcours sélectionné"));
+    m_detail->setWordWrap(true); m_detail->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_detail->setMinimumWidth(200); m_detail->setMargin(12);
+    m_liste_et_detail->addWidget(m_choix, 3); m_liste_et_detail->addWidget(m_detail, 2);
+    m_opacite = new QGraphicsOpacityEffect(m_detail); m_opacite->setOpacity(1.0); m_detail->setGraphicsEffect(m_opacite);
+    m_animation = new QPropertyAnimation(m_opacite, "opacity", this); m_animation->setDuration(160);
+    QWidget *reglages = new QWidget(m_etapes); auto *contenu = new QVBoxLayout(reglages);
+    contenu->setContentsMargins(0,0,0,0);
+    m_resume = new QLabel(reglages); m_resume->setWordWrap(true); m_resume->setObjectName(QStringLiteral("resumeAccueil"));
+    contenu->addWidget(m_resume); contenu->addLayout(m_ui->formLayout); contenu->addStretch(1);
+    m_etapes->addWidget(choix); m_etapes->addWidget(reglages);
+    m_ui->verticalLayout->insertWidget(2, m_etapes, 1);
+    m_animation_active = new QCheckBox(tr("Animer les transitions"), this);
+    m_animation_active->setObjectName(QStringLiteral("animationAccueil"));
+    m_animation_active->setToolTip(tr("Désactivée par défaut pour limiter les mouvements."));
+    m_ui->verticalLayout->insertWidget(3, m_animation_active);
+    auto *navigation = new QHBoxLayout;
+    m_retour = new QPushButton(tr("Retour"), this); m_retour->setObjectName(QStringLiteral("retourAccueil"));
+    m_suivant = new QPushButton(tr("Continuer"), this); m_suivant->setObjectName(QStringLiteral("continuerAccueil"));
+    m_retour->hide(); m_suivant->setEnabled(false);
+    navigation->addWidget(m_retour); navigation->addStretch(1); navigation->addWidget(m_suivant);
+    m_ui->verticalLayout->insertLayout(4, navigation);
+    connect(m_choix, &QListWidget::currentRowChanged, this, &DialogueAccueil::choisir);
+    connect(m_choix, &QListWidget::itemEntered, this, [this](QListWidgetItem *item) {
+        if (item) m_choix->setCurrentItem(item);
+    });
+    connect(m_suivant, &QPushButton::clicked, this, [this]() {
+        if (m_etapes->currentIndex() == 0) { aller_reglages(); return; }
+        if (m_choix->currentRow() == 0) done(Creer);
+        else if (m_choix->currentRow() > 0) done(Exemple);
+    });
+    connect(m_retour, &QPushButton::clicked, this, &DialogueAccueil::revenir_choix);
+    connect(m_animation_active, &QCheckBox::toggled, this, [this](bool active) {
+        if (!active) { m_animation->stop(); m_opacite->setOpacity(1.0); }
+    });
+}
+
+void DialogueAccueil::choisir(int index)
+{
+    if (index < 0 || index > 3) { m_suivant->setEnabled(false); return; }
+    const QStringList details = QStringList()
+        << tr("Mes données personnelles\n\nCréez votre premier compte. Aucun jeu d'exemple ne sera ajouté.")
+        << tr("Exemple équilibré\n\nRevenus : 250 000 FCFA/mois. Dépenses : 235 000 FCFA/mois. Trois périodes pour découvrir l'application.")
+        << tr("Exemple dépensier\n\nRevenus : 180 000 FCFA/mois. Dépenses : 265 000 FCFA/mois. Identifiez un budget sous pression.")
+        << tr("Exemple épargnant\n\nRevenus : 400 000 FCFA/mois. Dépenses : 210 000 FCFA/mois. Observez une marge positive.");
+    if (index > 0) { QSignalBlocker bloque(m_ui->liste_deroulante_profil); m_ui->liste_deroulante_profil->setCurrentIndex(index - 1); }
+    m_detail->setText(details[index]); m_resume->setText(details[index]);
+    m_suivant->setEnabled(true);
+    m_animation->stop(); m_opacite->setOpacity(1.0);
+    if (m_animation_active->isChecked()) {
+        m_animation->setStartValue(0.72); m_animation->setEndValue(1.0); m_animation->start();
+    }
+}
+void DialogueAccueil::aller_reglages()
+{
+    if (m_choix->currentRow() < 0) return;
+    m_etapes->setCurrentIndex(1); m_retour->show(); m_suivant->setText(tr("Confirmer"));
+    m_ui->compteur_jour->setFocus();
+}
+void DialogueAccueil::revenir_choix()
+{
+    m_etapes->setCurrentIndex(0); m_retour->hide(); m_suivant->setText(tr("Continuer")); m_choix->setFocus();
+}
+void DialogueAccueil::resizeEvent(QResizeEvent *event)
+{
+    QDialog::resizeEvent(event);
+    if (m_liste_et_detail) m_liste_et_detail->setDirection(event->size().width() < 700 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+}
+void DialogueAccueil::appliquer_theme()
+{
+    m_choix->setStyleSheet(QStringLiteral("QListWidget { background:%1; color:%2; border:1px solid %3; border-radius:8px; } QListWidget::item { padding:5px; margin:2px; border-radius:5px; } QListWidget::item:selected { background:%4; color:%2; border:2px solid %5; } QListWidget:focus { border:2px solid %5; }")
+        .arg(Theme::fondSurface(), Theme::textePrincipal(), Theme::bordureInteraction(), Theme::selection(), Theme::accent()));
+    m_detail->setStyleSheet(QStringLiteral("background:%1; color:%2; border:1px solid %3; border-radius:8px;")
+        .arg(Theme::fondSurface(), Theme::textePrincipal(), Theme::bordureInteraction()));
+}
 int DialogueAccueil::jour() const { return m_ui->compteur_jour->value(); }
 ServiceParametres::PreferenceTheme DialogueAccueil::preference() const
 {
