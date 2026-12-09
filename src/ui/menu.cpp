@@ -63,6 +63,7 @@ Actions construire(QMainWindow *fenetre)
     actions.quitter = new QAction(QObject::tr("&Quitter"), fenetre);
     actions.quitter->setShortcut(QKeySequence::Quit);
 
+    actions.charger_exemple = new QAction(QObject::tr("Charger un exemple…"), fenetre);
     actions.a_propos = new QAction(QObject::tr("À &propos de Ca$hfl00d"), fenetre);
 
     // BO-4 (10/12) : la bascule clair / sombre. L'action est COCHABLE : la coche dit l'etat,
@@ -102,6 +103,7 @@ Actions construire(QMainWindow *fenetre)
     edition->addAction(actions.effacer_filtres);
 
     QMenu *aide = fenetre->menuBar()->addMenu(QObject::tr("&Aide"));
+    aide->addAction(actions.charger_exemple);
     aide->addAction(actions.a_propos);
 
     return actions;

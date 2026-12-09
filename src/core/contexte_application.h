@@ -36,6 +36,7 @@ class ServiceBudget;
 class ServiceDonnees;
 class ServiceParametres;
 class ServiceEtiquette;
+class ServiceDemo;
 
 // Ce que l'application assemble une seule fois. Elle ne fait rien d'autre : pas de
 // méthode, pas de règle metier, pas de vérification. Le jour où elle en aurait, ce
@@ -78,6 +79,7 @@ struct ContexteApplication
     ServiceParametres *parametres = nullptr;
     // Sprint 08 : le septieme service.
     ServiceEtiquette *etiquettes = nullptr;
+    ServiceDemo *demo = nullptr;
 };
 
 #endif // CONTEXTE_APPLICATION_H

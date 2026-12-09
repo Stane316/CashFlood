@@ -108,3 +108,9 @@ SOURCES += $$PWD/services/service_donnees.cpp
 # --- M8-ASM : contexte d'application (structure de pointeurs, RT-13) ------
 # Une structure seule : aucun .cpp, elle ne cree rien et ne possede rien.
 HEADERS += $$PWD/contexte_application.h
+
+# S09 : plan reproductible (travail en cours)
+HEADERS += $$PWD/services/plan_demo.h
+SOURCES += $$PWD/services/plan_demo.cpp
+HEADERS += $$PWD/services/service_demo.h
+SOURCES += $$PWD/services/service_demo.cpp

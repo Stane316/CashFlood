@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include "core/contexte_application.h"
 #include "core/donnees/depot_budget.h"
@@ -27,6 +28,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
@@ -141,6 +143,10 @@ int main(int argc, char *argv[])
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
 
+    ServiceDemo service_demo(&base, &service_comptes, &service_categories,
+                             &service_transactions, &service_budgets, &service_etiquettes,
+                             &service_parametres);
+
     // 4. Le contexte : des adresses et l'etat de la base, rien de plus. Il ne possede
     //    rien : le detruire ne detruit aucun des objets ci-dessus.
     ContexteApplication contexte;
@@ -162,9 +168,11 @@ int main(int argc, char *argv[])
     contexte.donnees = &service_donnees;
     contexte.parametres = &service_parametres;
     contexte.etiquettes = &service_etiquettes;
+    contexte.demo = &service_demo;
 
     FenetrePrincipale fenetre(contexte);
     fenetre.show();
+    QTimer::singleShot(0, &fenetre, &FenetrePrincipale::demarrer_accueil);
 
     return application.exec();
 }

@@ -168,7 +168,7 @@ void ChampMontant::surveiller_texte()
     }
 }
 
-void ChampMontant::verifier_saisie_collée()
+void ChampMontant::verifier_saisie_collee()
 {
     // Ctrl+V : le validateur refuserait le collage, sans un mot. On regarde donc le
     // presse-papiers AVANT, pour pouvoir dire pourquoi rien ne se passe.
@@ -203,7 +203,7 @@ bool ChampMontant::eventFilter(QObject *objet, QEvent *evenement)
         // caractere dans le champ.
         if (touche->modifiers().testFlag(Qt::ControlModifier)) {
             if (touche->key() == Qt::Key_V) {
-                verifier_saisie_collée();
+                verifier_saisie_collee();
             }
             return QObject::eventFilter(objet, evenement);
         }

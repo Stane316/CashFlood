@@ -16,6 +16,9 @@ const QString CLE_MODE_AFFICHAGE = QStringLiteral("mode_affichage");
 // S05 : la preference d'apparence, en toutes lettres dans la base. En clair et non en
 // chiffres : la colonne `valeur` est du texte, et « systeme » se relit dans un dump de la
 // base sans avoir a consulter le code.
+const QString CLE_COMPTES_DEMO = QStringLiteral("comptes_demo");
+const QString CLE_PROFIL_DEMO = QStringLiteral("profil_demo");
+const QString CLE_PREMIER_LANCEMENT_FAIT = QStringLiteral("premier_lancement_fait");
 const QString CLE_PREFERENCE_THEME = QStringLiteral("preference_theme");
 const QString PREFERENCE_SYSTEME = QStringLiteral("systeme");
 const QString PREFERENCE_CLAIR = QStringLiteral("clair");
@@ -123,6 +126,49 @@ Resultat ServiceParametres::definir_preference_theme(PreferenceTheme preference)
                                                                               : MODE_CLAIR));
     }
 
+    emit parametres_modifies();
+    return Resultat::ok();
+}
+
+// S09 : une cle absente ou non reconnue ne signifie pas que l'accueil a ete termine.
+bool ServiceParametres::premier_lancement_fait() const
+{
+    return m_depot && m_depot->valeur(CLE_PREMIER_LANCEMENT_FAIT) == QStringLiteral("1");
+}
+
+Resultat ServiceParametres::definir_premier_lancement_fait(bool fait)
+{
+    if (!m_depot || !m_depot->definir(CLE_PREMIER_LANCEMENT_FAIT, fait ? QStringLiteral("1") : QStringLiteral("0"))) {
+        return Resultat::erreur(tr("Impossible d'enregistrer le réglage."));
+    }
+    emit parametres_modifies();
+    return Resultat::ok();
+}
+
+QString ServiceParametres::profil_demo() const
+{
+    return m_depot ? m_depot->valeur(CLE_PROFIL_DEMO) : QString();
+}
+
+Resultat ServiceParametres::definir_profil_demo(const QString &profil)
+{
+    if (!m_depot || !m_depot->definir(CLE_PROFIL_DEMO, profil)) {
+        return Resultat::erreur(tr("Impossible d'enregistrer le profil de démonstration."));
+    }
+    emit parametres_modifies();
+    return Resultat::ok();
+}
+
+QString ServiceParametres::comptes_demo() const
+{
+    return m_depot ? m_depot->valeur(CLE_COMPTES_DEMO) : QString();
+}
+
+Resultat ServiceParametres::definir_comptes_demo(const QString &identifiants)
+{
+    if (!m_depot || !m_depot->definir(CLE_COMPTES_DEMO, identifiants)) {
+        return Resultat::erreur(tr("Impossible d'enregistrer les comptes de démonstration."));
+    }
     emit parametres_modifies();
     return Resultat::ok();
 }

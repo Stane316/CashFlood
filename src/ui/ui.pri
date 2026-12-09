@@ -144,3 +144,8 @@ HEADERS += $$PWD/dialogues/dialogue_etiquette.h
 SOURCES += $$PWD/dialogues/dialogue_etiquette.cpp
 HEADERS += $$PWD/dialogues/dialogue_etiquettes.h
 SOURCES += $$PWD/dialogues/dialogue_etiquettes.cpp
+
+# S09 : assistant de premier lancement
+HEADERS += $$PWD/dialogues/dialogue_accueil.h
+SOURCES += $$PWD/dialogues/dialogue_accueil.cpp
+FORMS += $$PWD/dialogues/dialogue_accueil.ui

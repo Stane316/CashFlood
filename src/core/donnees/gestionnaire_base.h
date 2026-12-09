@@ -33,10 +33,18 @@ public:
     // Donne l'objet de base aux depots. Les appelants ne doivent pas en garder de copie.
     QSqlDatabase base() const;
 
-    // Transaction SQL : "tout ou rien". Elles ne s'imbriquent pas : une seule a la fois.
+    // Transaction SQL : "tout ou rien". Pas d’imbrication ordinaire ; le lot explicite
+    // ci-dessous permet aux services participants un seul point de sauvegarde interne.
     bool commencer();
     bool valider();
     bool annuler();
+
+    // S09 : lot explicite, reserve aux operations composites. Les transactions ordinaires
+    // restent non imbriquees ; dans ce lot, les services utilisent un point de sauvegarde.
+    bool commencer_lot();
+    bool valider_lot();
+    bool annuler_lot();
+
 
     // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture
     // impossible. Version actuelle : 4 (v2 controle le format de la date des transactions ;
@@ -69,6 +77,8 @@ private:
 
     QString m_nom_connexion;
     QSqlDatabase m_base;
+    bool m_lot_actif = false;
+    bool m_transaction_interne = false;
 
     Q_DISABLE_COPY(GestionnaireBase)
 };

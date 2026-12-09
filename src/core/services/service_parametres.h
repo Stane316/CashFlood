@@ -64,6 +64,14 @@ public:
     PreferenceTheme preference_theme() const;
     Resultat definir_preference_theme(PreferenceTheme preference);
 
+    // S09 : preference persistante, conservee lors de la reinitialisation.
+    QString comptes_demo() const;
+    Resultat definir_comptes_demo(const QString &identifiants);
+    QString profil_demo() const;
+    Resultat definir_profil_demo(const QString &profil);
+    bool premier_lancement_fait() const;
+    Resultat definir_premier_lancement_fait(bool fait);
+
 signals:
     // Emis apres chaque modification reussie, jamais apres un echec.
     void parametres_modifies();
