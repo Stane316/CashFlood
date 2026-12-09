@@ -171,7 +171,7 @@
    <item>
     <widget class="QLabel" name="etiquette_note">
      <property name="text">
-      <string>Ces deux actions figureront aussi dans le menu Fichier (fiche M8), avec leurs raccourcis.</string>
+      <string>L'export CSV emporte les opérations telles qu'elles sont filtrées sur la page Transactions. La sauvegarde, elle, copie toute la base.</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>

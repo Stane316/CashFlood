@@ -27,65 +27,59 @@
 // --- L'etat du theme (sprint 01) --------------------------------------------
 namespace
 {
-// Deux variables, et elles suffisent : le jeu de couleurs courant et le mode qui l'a
-// produit. Tout le reste du fichier les lit. `appliquer()` est le SEUL endroit qui les
-// ecrit, ce qui garantit qu'aucun widget ne peut se retrouver avec une autre palette que
-// celle de la feuille de style.
-Theme::Palette g_palette = Theme::Palette::claire();
-Theme::Mode g_mode = Theme::Mode::Clair;
-
-// Le porteur du signal. Pourquoi ici, dans le .cpp, et pas dans theme.h : un theme est
-// un namespace, pas un objet ; il faut pourtant un QObject pour emettre. Le definir ici
-// evite d'ajouter un en-tete a moc dans les quatre projets qui compilent theme.cpp
-// (application, tests_ui, tests_dock, tests_pastilles) et dans les trois outils. qmake
-// passe moc sur les SOURCES : `#include "theme.moc"` en fin de fichier suffit.
-class NotificateurTheme : public QObject
+// L'etat du theme : le jeu de couleurs courant et le mode qui l'a produit. Tout le reste
+// du fichier le lit, et `appliquer()` est le SEUL endroit qui l'ecrit, ce qui garantit
+// qu'aucun widget ne peut se retrouver avec une autre palette que celle de la feuille.
+// C'est un objet unique a liaison interne, atteint par `etat()`, et non deux variables
+// globales (Q-09, RT-13) : rien hors de ce fichier ne peut le lire ni l'ecrire.
+struct EtatTheme
 {
-    Q_OBJECT
-
-public:
-    explicit NotificateurTheme(QObject *parent = nullptr) : QObject(parent) {}
-
-    // Methode publique : `emit` n'est autorise que dans la classe qui declare le signal.
-    void annoncer() { emit theme_change(); }
-
-signals:
-    // Emis une fois par appel a Theme::appliquer(). Aucun widget n'est oblige de l'ecouter :
-    // la feuille de style, elle, repolit tout le monde sans lui.
-    void theme_change();
+    Theme::Palette palette = Theme::Palette::claire();
+    Theme::Mode mode = Theme::Mode::Clair;
 };
+
+EtatTheme &etat()
+{
+    static EtatTheme courant;
+    return courant;
+}
+
+// Le porteur du signal : sa classe est declaree dans theme.h (sprint 06) parce que les
+// appelants ont besoin de son type pour se connecter en syntaxe pointeur de fonction.
+// Seule l'instance reste ici : elle nait avec le premier `notificateur()` et meurt avec
+// le programme, ce qui garantit qu'une connexion ne peut jamais viser un objet detruit.
 } // namespace
 
-const Theme::Palette &Theme::palette_courante() { return g_palette; }
+const Theme::Palette &Theme::palette_courante() { return etat().palette; }
 
-Theme::Mode Theme::mode_courant() { return g_mode; }
+Theme::Mode Theme::mode_courant() { return etat().mode; }
 
-QString Theme::fondApplication()   { return g_palette.fond_application; }
-QString Theme::fondSurface()   { return g_palette.fond_surface; }
-QString Theme::fondLaterale()   { return g_palette.fond_laterale; }
-QString Theme::textePrincipal()   { return g_palette.texte_principal; }
-QString Theme::texteSecondaire()   { return g_palette.texte_secondaire; }
-QString Theme::texteSurLaterale()   { return g_palette.texte_sur_laterale; }
-QString Theme::texteSurFondPlein()   { return g_palette.texte_sur_fond_plein; }
-QString Theme::accent()   { return g_palette.accent; }
-QString Theme::accentTexte()   { return g_palette.accent_texte; }
-QString Theme::accentClair()   { return g_palette.accent_clair; }
-QString Theme::selection()     { return g_palette.selection; }
-QString Theme::positif()   { return g_palette.positif; }
-QString Theme::negatif()   { return g_palette.negatif; }
-QString Theme::negatifPlein()   { return g_palette.negatif_plein; }
-QString Theme::bordure()   { return g_palette.bordure; }
-QString Theme::bordureInteraction() { return g_palette.bordure_interaction; }
-QString Theme::accentSurvol()   { return g_palette.accent_survol; }
-QString Theme::fondLateraleSurvol()   { return g_palette.fond_laterale_survol; }
-QString Theme::texteSurLateraleFaible()   { return g_palette.texte_sur_laterale_faible; }
-QString Theme::texteSurLateraleEteint()   { return g_palette.texte_sur_laterale_eteint; }
-QString Theme::avertissement()   { return g_palette.avertissement; }
-QString Theme::alerte()   { return g_palette.alerte; }
-QString Theme::ombre()   { return g_palette.ombre; }
-QString Theme::reflet()   { return g_palette.reflet; }
-QString Theme::tuileHaut()   { return g_palette.tuile_haut; }
-QString Theme::tuileBas()   { return g_palette.tuile_bas; }
+QString Theme::fondApplication()   { return etat().palette.fond_application; }
+QString Theme::fondSurface()   { return etat().palette.fond_surface; }
+QString Theme::fondLaterale()   { return etat().palette.fond_laterale; }
+QString Theme::textePrincipal()   { return etat().palette.texte_principal; }
+QString Theme::texteSecondaire()   { return etat().palette.texte_secondaire; }
+QString Theme::texteSurLaterale()   { return etat().palette.texte_sur_laterale; }
+QString Theme::texteSurFondPlein()   { return etat().palette.texte_sur_fond_plein; }
+QString Theme::accent()   { return etat().palette.accent; }
+QString Theme::accentTexte()   { return etat().palette.accent_texte; }
+QString Theme::accentClair()   { return etat().palette.accent_clair; }
+QString Theme::selection()     { return etat().palette.selection; }
+QString Theme::positif()   { return etat().palette.positif; }
+QString Theme::negatif()   { return etat().palette.negatif; }
+QString Theme::negatifPlein()   { return etat().palette.negatif_plein; }
+QString Theme::bordure()   { return etat().palette.bordure; }
+QString Theme::bordureInteraction() { return etat().palette.bordure_interaction; }
+QString Theme::accentSurvol()   { return etat().palette.accent_survol; }
+QString Theme::fondLateraleSurvol()   { return etat().palette.fond_laterale_survol; }
+QString Theme::texteSurLateraleFaible()   { return etat().palette.texte_sur_laterale_faible; }
+QString Theme::texteSurLateraleEteint()   { return etat().palette.texte_sur_laterale_eteint; }
+QString Theme::avertissement()   { return etat().palette.avertissement; }
+QString Theme::alerte()   { return etat().palette.alerte; }
+QString Theme::ombre()   { return etat().palette.ombre; }
+QString Theme::reflet()   { return etat().palette.reflet; }
+QString Theme::tuileHaut()   { return etat().palette.tuile_haut; }
+QString Theme::tuileBas()   { return etat().palette.tuile_bas; }
 
 // Les teintes de l'interrupteur clair / sombre (correctif 11). Un seul jeu, fixe, calcule
 // une fois : il ne depend ni du mode ni d'un reglage de l'utilisateur.
@@ -525,8 +519,8 @@ void Theme::appliquer_variante(QWidget *widget, const QString &variante)
 
 void Theme::appliquer(Mode mode)
 {
-    g_mode = mode;
-    g_palette = (mode == Mode::Sombre) ? Palette::sombre() : Palette::claire();
+    etat().mode = mode;
+    etat().palette = (mode == Mode::Sombre) ? Palette::sombre() : Palette::claire();
 
     auto *application = qobject_cast<QApplication *>(QCoreApplication::instance());
     if (application == nullptr) {
@@ -539,7 +533,7 @@ void Theme::appliquer(Mode mode)
     // les QFont() crees par le code (graphiques, modeles, QPainter) gardent la police
     // systeme et le produit affiche deux polices differentes.
     application->setFont(police_produit());
-    application->setPalette(palette_qt(g_palette));
+    application->setPalette(palette_qt(etat().palette));
     application->setStyleSheet(feuille_de_style());
 
     // Ceux qui dessinent au QPainter (icones, graphiques, dock) ne sont pas repeints par
@@ -614,10 +608,11 @@ QPalette Theme::palette_qt(const Palette &palette)
     return qt;
 }
 
-QObject *Theme::notificateur()
+NotificateurTheme *Theme::notificateur()
 {
     static NotificateurTheme porteur;
     return &porteur;
 }
 
-#include "theme.moc"
+// Plus de #include "theme.moc" : la classe a Q_OBJECT vit dans theme.h, que qmake
+// passe deja a moc dans chacun des projets qui compilent ce fichier.

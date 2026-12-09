@@ -121,7 +121,8 @@ VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
     // ils sont construits (Theme::positif(), Theme::negatif(), Theme::bordureInteraction()).
     // Le signal du socle les reconstruit donc, sinon un passage en sombre laissait des séries
     // et des grilles aux couleurs de l'ancien mode. Objet de contexte : la vue.
-    connect(Theme::notificateur(), SIGNAL(theme_change()), this, SLOT(rafraichir()));
+    connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
+            &VueGraphiques::rafraichir);
 }
 
 void VueGraphiques::construire_interface()

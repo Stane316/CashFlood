@@ -138,8 +138,8 @@ DockNavigation::DockNavigation(QWidget *parent)
     connect(m_minuteur, &QTimer::timeout, this, &DockNavigation::avancer);
 
     // BO-4 : le signal du socle, avec un objet de contexte (le dock lui-meme).
-    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
-            SLOT(rafraichir_theme()));
+    connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
+            &DockNavigation::rafraichir_theme);
 
     // L'etiquette reste affichee un instant apres un clic : on doit pouvoir lire ou l'on
     // vient d'arriver, meme si le pointeur est deja reparti.

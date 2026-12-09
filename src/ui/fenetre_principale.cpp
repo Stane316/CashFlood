@@ -587,8 +587,8 @@ void FenetrePrincipale::construire_menu()
     // d'un vrai geste : le menu, le raccourci, ou action->trigger().
     connect(m_actions.theme_sombre, &QAction::triggered, this, &FenetrePrincipale::basculer_theme);
     // Le signal du socle, avec un objet de contexte : si la fenetre meurt, la connexion tombe.
-    connect(Theme::notificateur(), SIGNAL(theme_change()), this,
-            SLOT(rafraichir_action_theme()));
+    connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
+            &FenetrePrincipale::rafraichir_action_theme);
     rafraichir_action_theme();
 
     // Sans base ouverte, les actions qui ecrivent n'ont pas de sens : on les desactive au lieu
