@@ -11,9 +11,12 @@
 #include <QIcon>
 #include <QDate>
 #include <QDateEdit>
+#include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
 #include "core/services/service_categorie.h"
@@ -27,6 +30,7 @@ namespace {
 // assez courte pour paraitre immediate, assez longue pour ne pas relancer a chaque touche.
 // Nommee (RT-15) : jamais 300 en clair dans le code.
 const int DELAI_TEXTE_MS = 300;
+
 }  // namespace
 
 BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
@@ -138,6 +142,10 @@ void BarreFiltres::rafraichir_listes()
         const int ligne_type = m_ui->liste_deroulante_type->findData(type);
         m_ui->liste_deroulante_type->setCurrentIndex(ligne_type >= 0 ? ligne_type : 0);
     }
+
+    // Une liste qui retombe sur sa valeur neutre (categorie supprimee, R-17) fait tomber
+    // un critere : le compteur du bouton doit le dire, meme si personne n'a rien clique.
+    mettre_a_jour_bouton_filtres();
 }
 
 void BarreFiltres::remplir_listes()
@@ -298,21 +306,179 @@ void BarreFiltres::reinitialiser()
     activer_dates();
     // Plus rien a reinitialiser : le bouton le dit, au lieu de rester cliquable et muet.
     m_ui->bouton_reinitialiser->setEnabled(a_des_filtres());
+    // Sprint 03 : le libelle revient a « Filtres » — un compteur qui resterait a 3 apres
+    // une remise a zero serait un mensonge. La zone, elle, reste ouverte : l'utilisateur
+    // est en train de la regarder.
+    mettre_a_jour_bouton_filtres();
+}
+
+// --- Sprint 03 : replier les filtres avances ---------------------------------
+void BarreFiltres::installer_bouton_filtres()
+{
+    if (m_bouton_filtres != nullptr) {
+        return;   // deja installe : rien a refaire (idempotente)
+    }
+
+    // Le bouton prend place dans la ligne de recherche, a GAUCHE de « Reinitialiser » :
+    // c'est la ligne qui reste toujours visible, donc l'endroit d'ou l'on peut rouvrir.
+    m_bouton_filtres = new QPushButton(this);
+    m_bouton_filtres->setObjectName(QStringLiteral("bouton_filtres"));
+    m_bouton_filtres->setCheckable(true);
+    // Variante secondaire : il commande un affichage, il ne cree rien (le bouton principal
+    // de la page est « Ajouter », et deux boutons pleins dans la meme barre se disputent
+    // l'oeil). Il reste un vrai bouton : Tab l'atteint, Espace et Entree le declenchent.
+    Composants::habiller_bouton(m_bouton_filtres, Composants::Variante::Secondaire);
+    const int position = m_ui->ligne_texte->indexOf(m_ui->bouton_reinitialiser);
+    m_ui->ligne_texte->insertWidget(position >= 0 ? position : m_ui->ligne_texte->count(),
+                                    m_bouton_filtres);
+
+    // Un seul objet a masquer : le conteneur des deux lignes de criteres. Les widgets du
+    // .ui y entrent sans etre recrees (voir deplacer_contenu).
+    m_zone_filtres_avances = new QWidget(this);
+    m_zone_filtres_avances->setObjectName(QStringLiteral("zone_filtres_avances"));
+    auto *colonne = new QVBoxLayout(m_zone_filtres_avances);
+    colonne->setContentsMargins(0, 0, 0, 0);
+    colonne->setSpacing(m_ui->verticalLayout->spacing());
+
+    // On note la place de la premiere ligne AVANT de la retirer, pour que le conteneur
+    // arrive exactement la : entre la recherche et le message d'erreur.
+    const int index = m_ui->verticalLayout->indexOf(m_ui->ligne_listes);
+    // Les DEUX LIGNES ELLES-MEMES entrent dans le conteneur, pas leur contenu : une
+    // QHBoxLayout se reparente telle quelle (addLayout en prend possession ; elle garde ses
+    // widgets, ses espacements et ses etirements). Verser les widgets un a un dans la
+    // QVBoxLayout ferait de chaque etiquette et de chaque champ une ligne a part : essaye,
+    // et le rendu etait un mille-feuille de traits de 1 px de haut. Rien n'est detruit :
+    // m_ui->ligne_listes et m_ui->ligne_montants restent valides, seulement ranges ailleurs.
+    m_ui->verticalLayout->removeItem(m_ui->ligne_listes);
+    m_ui->verticalLayout->removeItem(m_ui->ligne_montants);
+    // La ligne du message suit : « Le montant minimum doit etre un nombre entier » parle
+    // d'un champ de la zone. Restee dehors, elle survivrait au repli et reprocherait une
+    // saisie que l'utilisateur ne voit plus.
+    m_ui->verticalLayout->removeItem(m_ui->ligne_messages);
+    colonne->addLayout(m_ui->ligne_listes);
+    colonne->addLayout(m_ui->ligne_montants);
+    colonne->addLayout(m_ui->ligne_messages);
+    m_ui->verticalLayout->insertWidget(index >= 0 ? index : m_ui->verticalLayout->count(),
+                                       m_zone_filtres_avances);
+
+    connect(m_bouton_filtres, &QPushButton::toggled, this,
+            &BarreFiltres::definir_filtres_avances_visibles);
+    // Un montant tape change le compteur AVANT l'annonce du filtre (qui attend la fin de
+    // la saisie) : le libelle dit ce qui est saisi, le tableau dit ce qui est applique.
+    connect(m_ui->champ_montant_min, &QLineEdit::textChanged, this,
+            &BarreFiltres::mettre_a_jour_bouton_filtres);
+    connect(m_ui->champ_montant_max, &QLineEdit::textChanged, this,
+            &BarreFiltres::mettre_a_jour_bouton_filtres);
+    // Entree : voir eventFilter() plus bas. Espace est deja traite par QPushButton.
+    m_bouton_filtres->installEventFilter(this);
+
+    // Replié au depart : l'utilisateur ouvre la page pour VOIR SES OPERATIONS, pas pour
+    // remplir sept criteres. Ses filtres restent poses, le compteur les rappelle.
+    definir_filtres_avances_visibles(false);
+}
+
+bool BarreFiltres::eventFilter(QObject *objet, QEvent *evenement)
+{
+    if (objet == m_bouton_filtres && evenement->type() == QEvent::KeyPress) {
+        const int touche = static_cast<QKeyEvent *>(evenement)->key();
+        if (touche == Qt::Key_Return || touche == Qt::Key_Enter) {
+            m_bouton_filtres->click();
+            return true;   // traite : l'evenement ne va pas plus loin
+        }
+    }
+    return QWidget::eventFilter(objet, evenement);
+}
+
+bool BarreFiltres::filtres_avances_visibles() const
+{
+    return m_zone_filtres_avances != nullptr && !m_zone_filtres_avances->isHidden();
+}
+
+void BarreFiltres::definir_filtres_avances_visibles(bool visibles)
+{
+    if (m_zone_filtres_avances == nullptr) {
+        return;   // pas encore installe : la barre est celle d'avant le sprint 03
+    }
+
+    m_zone_filtres_avances->setVisible(visibles);
+    if (m_bouton_filtres != nullptr) {
+        const QSignalBlocker bloque(m_bouton_filtres);   // pas de retour par toggled()
+        m_bouton_filtres->setChecked(visibles);
+    }
+    mettre_a_jour_bouton_filtres();
+
+    // Le focus ne doit pas rester dans une zone qu'on vient de fermer : sinon Tab repart
+    // d'un widget invisible et l'utilisateur croit le clavier perdu (meme piege que les
+    // zones reconstruites du dock, le 09/12).
+    if (!visibles && m_bouton_filtres != nullptr && m_zone_filtres_avances->isAncestorOf(focusWidget())) {
+        m_bouton_filtres->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void BarreFiltres::mettre_a_jour_bouton_filtres()
+{
+    if (m_bouton_filtres == nullptr) {
+        return;
+    }
+
+    const int nombre = nombre_criteres_avances();
+    // « Filtres · 2 » : le chiffre dit qu'il se passe quelque chose d'invisible. Sans lui,
+    // un filtre pose et replie serait un tableau inexplicablement court.
+    m_bouton_filtres->setText(nombre > 0 ? tr("Filtres · %1").arg(nombre) : tr("Filtres"));
+    m_bouton_filtres->setToolTip(filtres_avances_visibles() ? tr("Masquer les filtres avancés")
+                                                            : tr("Afficher les filtres avancés"));
+    m_bouton_filtres->setAccessibleName(tr("Filtres avancés"));
+    m_bouton_filtres->setAccessibleDescription(
+        nombre > 0 ? tr("%1 critère(s) de filtre posé(s)").arg(nombre)
+                   : tr("Aucun critère de filtre avancé"));
+}
+
+QPushButton *BarreFiltres::bouton_filtres() const
+{
+    return m_bouton_filtres;
+}
+
+QVector<bool> BarreFiltres::criteres_avances() const
+{
+    // L'etat par defaut est celui du constructeur : « Tous » partout, dates decochees,
+    // montants vides. Tout ecart est un critere — y compris une date cochee sans
+    // changement de valeur, parce que c'est bien elle qui filtre.
+    QVector<bool> poses;
+    poses.reserve(7);
+    poses << (m_ui->liste_deroulante_compte->currentIndex() > 0)
+          << (m_ui->liste_deroulante_categorie->currentIndex() > 0)
+          << (m_ui->liste_deroulante_type->currentIndex() > 0)
+          << m_ui->case_date_min->isChecked()
+          << m_ui->case_date_max->isChecked()
+          << !m_ui->champ_montant_min->text().isEmpty()
+          << !m_ui->champ_montant_max->text().isEmpty();
+    return poses;
+}
+
+int BarreFiltres::nombre_criteres_avances() const
+{
+    int nombre = 0;
+    for (bool pose : criteres_avances()) {
+        if (pose) {
+            ++nombre;
+        }
+    }
+    return nombre;
 }
 
 bool BarreFiltres::a_des_filtres() const
 {
-    // L'etat par defaut est celui du constructeur : champ vide, « Tous » partout, dates
-    // decochees, montants vides. Tout ecart est un filtre — y compris une date cochee sans
-    // changement de valeur, parce que c'est bien elle qui filtre.
-    return !m_ui->champ_texte->text().isEmpty()
-           || m_ui->liste_deroulante_compte->currentIndex() > 0
-           || m_ui->liste_deroulante_categorie->currentIndex() > 0
-           || m_ui->liste_deroulante_type->currentIndex() > 0
-           || m_ui->case_date_min->isChecked()
-           || m_ui->case_date_max->isChecked()
-           || !m_ui->champ_montant_min->text().isEmpty()
-           || !m_ui->champ_montant_max->text().isEmpty();
+    // Le texte est un filtre, mais pas un critere AVANCE : il reste visible, replie ou non.
+    // Il est donc compte ici et pas dans nombre_criteres_avances().
+    if (!m_ui->champ_texte->text().isEmpty()) {
+        return true;
+    }
+    for (bool pose : criteres_avances()) {
+        if (pose) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void BarreFiltres::emettre_filtre()
@@ -326,6 +492,10 @@ void BarreFiltres::emettre_filtre()
     if (!lire_filtre(&filtre, &erreur)) {
         // Rien n'est annonce : le tableau garde son contenu, le message dit pourquoi.
         m_erreur_de_saisie = true;
+        // SPRINT 03 : le champ fautif est un montant, donc il est dans la zone repliee.
+        // Afficher le reproche sans ouvrir la zone laisserait l'utilisateur devant une
+        // phrase sans champ pour la corriger. On ouvre, puis on montre.
+        definir_filtres_avances_visibles(true);
         afficher_erreur(erreur);
         return;
     }
@@ -339,6 +509,7 @@ void BarreFiltres::emettre_filtre()
     // L'etat du bouton suit les criteres, au meme moment que le filtre : une seule regle,
     // un seul endroit.
     m_ui->bouton_reinitialiser->setEnabled(a_des_filtres());
+    mettre_a_jour_bouton_filtres();
     emit filtre_modifie();
 }
 
