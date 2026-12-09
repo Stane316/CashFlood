@@ -132,3 +132,5 @@ SOURCES -= $$PWD/test_s12_ui.cpp
 SOURCES -= $$PWD/test_toast_lecture.cpp
 # S19 : integration QApplication, executable autonome.
 SOURCES -= $$PWD/test_s19_undo.cpp
+# S20 : tests QApplication et fenetre dans un executable separe.
+SOURCES -= $$PWD/test_s20_accueil.cpp

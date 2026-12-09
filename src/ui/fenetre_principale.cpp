@@ -34,12 +34,14 @@
 #include "core/modele/alerte_budget.h"
 #include "core/modele/compte.h"
 #include "core/modele/categorie.h"
+#include "core/modele/palette_categories.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
 #include "core/services/service_demo.h"
+#include "core/services/service_etiquette.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
@@ -60,6 +62,34 @@
 #include "ui/theme.h"
 #include "ui/widgets/detecteur_theme_systeme.h"
 #include "ui/widgets/interrupteur_theme.h"
+
+namespace {
+// Protection conservatrice de metadonnees sans comptes : comparer avec les categories
+// creees par GestionnaireBase. Un ecart, meme cosmetique, est traite comme personnel.
+bool metadonnees_personnelles(const ContexteApplication &c)
+{
+    if (!c.categories || !c.etiquettes) return true; // incertitude : ne pas supposer vide
+    if (!c.etiquettes->lister().isEmpty()) return true;
+    const QStringList noms = QStringList() << QStringLiteral("Alimentation") << QStringLiteral("Transport")
+        << QStringLiteral("Logement") << QStringLiteral("Santé") << QStringLiteral("Loisirs")
+        << QStringLiteral("Éducation") << QStringLiteral("Communication") << QStringLiteral("Revenus")
+        << QStringLiteral("Divers");
+    const QList<Categorie> cats = c.categories->lister();
+    if (cats.size() != noms.size()) return true;
+    for (int i = 0; i < noms.size(); ++i) {
+        const bool systeme = i == noms.size()-1;
+        const QString couleur = systeme ? PaletteCategories::neutre() : PaletteCategories::pour_defaut(i+1);
+        bool conforme = false;
+        for (const Categorie &cat : cats) {
+            if (cat.nom == noms[i] && cat.est_systeme == systeme &&
+                cat.ordre == (systeme ? 1000000 : i+1) &&
+                cat.couleur.compare(couleur, Qt::CaseInsensitive) == 0) { conforme = true; break; }
+        }
+        if (!conforme) return true;
+    }
+    return false;
+}
+}
 
 FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent)
     : QMainWindow(parent)
@@ -1000,7 +1030,8 @@ void FenetrePrincipale::closeEvent(QCloseEvent *evenement)
 void FenetrePrincipale::demarrer_accueil()
 {
     if (!m_contexte.est_base_ouverte || !m_contexte.parametres || !m_contexte.comptes || !m_contexte.demo
-        || m_contexte.parametres->premier_lancement_fait() || m_contexte.demo->contient_donnees_financieres()) return;
+        || m_contexte.parametres->premier_lancement_fait() || m_contexte.demo->contient_donnees_financieres()
+        || metadonnees_personnelles(m_contexte)) return;
     for (;;) {
         DialogueAccueil accueil(m_contexte.parametres, this);
         const int parcours = accueil.exec();
@@ -1056,9 +1087,9 @@ bool FenetrePrincipale::charger_exemple(PlanDemo::Profil profil, int jour_debut)
     if (!m_contexte.demo || !m_contexte.donnees) {
         return false;
     }
-    const bool deja = m_contexte.demo->contient_donnees_financieres();
+    const bool deja = m_contexte.demo->contient_donnees_financieres() || metadonnees_personnelles(m_contexte);
     QMessageBox boite(QMessageBox::Warning, tr("Charger un exemple"),
-        deja ? tr("Votre base contient déjà des données. L'exemple sera ajouté sans les effacer : "
+        deja ? tr("Votre base contient déjà des données ou des catégories/étiquettes personnalisées. L'exemple sera ajouté sans les effacer : "
                   "2 comptes, jusqu'à 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes. "
                   "Vous pouvez sauvegarder avant de continuer.") :
                tr("Ajouter 2 comptes, 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes d'exemple ?"),
