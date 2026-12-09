@@ -21,7 +21,9 @@
 #include "core/formatage_montant.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
+#include "core/services/service_etiquette.h"
 #include "ui/composants.h"
+#include "ui/delegues/delegue_etiquettes.h"
 #include "ui/delegues/delegue_pastille.h"
 #include "ui/theme.h"
 
@@ -34,11 +36,12 @@ const int DELAI_TEXTE_MS = 300;
 }  // namespace
 
 BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
-                           QWidget *parent)
+                           QWidget *parent, ServiceEtiquette *etiquettes)
     : QWidget(parent)
     , m_ui(new Ui::BarreFiltres)
     , m_comptes(comptes)
     , m_categories(categories)
+    , m_etiquettes(etiquettes)
     , m_erreur_de_saisie(false)
 {
     m_ui->setupUi(this);
@@ -60,6 +63,30 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
         new DeleguePastille(m_ui->liste_deroulante_categorie));
     m_ui->liste_deroulante_categorie->setIconSize(
         QSize(DeleguePastille::COTE_PASTILLE, DeleguePastille::COTE_PASTILLE));
+
+    // Sprint 08 : le critere « Etiquette » est cree ICI, au code. Il n'entre pas dans le .ui
+    // (critere de sortie du sprint) et il vit sur sa propre ligne de la zone repliee, posee
+    // par installer_bouton_filtres().
+    {
+        auto *ligne = new QWidget(this);
+        ligne->setObjectName(QStringLiteral("ligne_etiquette"));
+        auto *disposition = new QHBoxLayout(ligne);
+        disposition->setContentsMargins(0, 0, 0, 0);
+        disposition->setSpacing(8);
+        auto *etiquette = new QLabel(tr("Étiquette"), ligne);
+        Theme::appliquer_variante(etiquette, QStringLiteral("etiquetteSecondaire"));
+        m_liste_etiquettes = new QComboBox(ligne);
+        m_liste_etiquettes->setObjectName(QStringLiteral("liste_deroulante_etiquette"));
+        m_liste_etiquettes->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        m_liste_etiquettes->setToolTip(
+            tr("N'afficher que les opérations qui portent une étiquette donnée."));
+        disposition->addWidget(etiquette);
+        disposition->addWidget(m_liste_etiquettes, 1);
+        m_ligne_etiquette = ligne;
+        connect(m_liste_etiquettes,
+                QOverload<int>::of(&QComboBox::currentIndexChanged),
+                this, &BarreFiltres::sur_critere_modifie);
+    }
 
     remplir_listes();
     activer_dates();
@@ -118,6 +145,9 @@ void BarreFiltres::rafraichir_listes()
     const int compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
     const int categorie_id = m_ui->liste_deroulante_categorie->currentData().toInt();
     const int type = m_ui->liste_deroulante_type->currentData().toInt();
+    const int etiquette_id = m_liste_etiquettes != nullptr
+                                 ? m_liste_etiquettes->currentData().toInt()
+                                 : 0;
 
     // Vider puis remplir : sans le clear(), chaque rechargement doublerait les entrees.
     // Les signaux sont bloques pour qu'un rechargement n'annonce pas trois filtres.
@@ -129,7 +159,18 @@ void BarreFiltres::rafraichir_listes()
         m_ui->liste_deroulante_compte->clear();
         m_ui->liste_deroulante_categorie->clear();
         m_ui->liste_deroulante_type->clear();
+        const QSignalBlocker bloque_etiquette(m_liste_etiquettes);
+        if (m_liste_etiquettes != nullptr) {
+            m_liste_etiquettes->clear();
+        }
         remplir_listes();
+
+        // Etiquette supprimee (R-17) : la liste retombe sur sa valeur neutre, et le compteur
+        // du bouton le dit -- comme pour les categories.
+        if (m_liste_etiquettes != nullptr) {
+            const int ligne = m_liste_etiquettes->findData(etiquette_id);
+            m_liste_etiquettes->setCurrentIndex(ligne >= 0 ? ligne : 0);
+        }
 
         // findData rend -1 quand la ligne a disparu : on retombe alors sur l'entree 0,
         // qui est la valeur neutre (c'est exactement ce que demande R-17).
@@ -173,6 +214,23 @@ void BarreFiltres::remplir_listes()
         }
     }
 
+    if (m_liste_etiquettes != nullptr) {
+        // Valeur neutre en tete, comme les autres listes : sans elle, on ne pourrait pas
+        // revenir a « toutes les etiquettes ».
+        m_liste_etiquettes->addItem(tr("Toutes les étiquettes"), 0);
+        if (m_etiquettes != nullptr) {
+            const QList<Etiquette> liste = m_etiquettes->lister();
+            for (const Etiquette &etiquette : liste) {
+                // Le nom precede du # : le meme signe que dans le tableau et le dialogue.
+                m_liste_etiquettes->addItem(DelegueEtiquettes::libelle(etiquette.nom),
+                                            etiquette.id);
+            }
+        }
+        // Sans etiquette dans la base, le critere n'a rien a offrir : il est desactive
+        // plutot que propose vide.
+        m_liste_etiquettes->setEnabled(m_liste_etiquettes->count() > 1);
+    }
+
     m_ui->liste_deroulante_type->addItem(tr("Tous les types"), int(TypeFiltre::tous));
     m_ui->liste_deroulante_type->addItem(tr("Revenus"), int(TypeFiltre::revenu));
     m_ui->liste_deroulante_type->addItem(tr("Dépenses"), int(TypeFiltre::depense));
@@ -211,6 +269,9 @@ bool BarreFiltres::lire_filtre(FiltreTransactions *filtre, QString *erreur) cons
 
     lu.compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
     lu.categorie_id = m_ui->liste_deroulante_categorie->currentData().toInt();
+    lu.etiquette_id = m_liste_etiquettes != nullptr
+                          ? m_liste_etiquettes->currentData().toInt()
+                          : 0;
     lu.type = TypeFiltre(m_ui->liste_deroulante_type->currentData().toInt());
 
     // Une date sans sa case cochee n'est pas un critere : c'est tout l'interet des cases.
@@ -289,12 +350,16 @@ void BarreFiltres::reinitialiser()
     const QSignalBlocker bloque_case_max(m_ui->case_date_max);
     const QSignalBlocker bloque_montant_min(m_ui->champ_montant_min);
     const QSignalBlocker bloque_montant_max(m_ui->champ_montant_max);
+    const QSignalBlocker bloque_etiquette(m_liste_etiquettes);
 
     m_minuterie_texte.stop();
     m_ui->champ_texte->clear();
     m_ui->liste_deroulante_compte->setCurrentIndex(0);
     m_ui->liste_deroulante_categorie->setCurrentIndex(0);
     m_ui->liste_deroulante_type->setCurrentIndex(0);
+    if (m_liste_etiquettes != nullptr) {
+        m_liste_etiquettes->setCurrentIndex(0);
+    }
     m_ui->case_date_min->setChecked(false);
     m_ui->case_date_max->setChecked(false);
     m_ui->selecteur_date_min->setDate(QDate::currentDate());
@@ -356,6 +421,11 @@ void BarreFiltres::installer_bouton_filtres()
     // saisie que l'utilisateur ne voit plus.
     m_ui->verticalLayout->removeItem(m_ui->ligne_messages);
     colonne->addLayout(m_ui->ligne_listes);
+    // Sprint 08 : la ligne du critere etiquette, entre les listes et les montants. Elle est
+    // dans le conteneur repliable comme les autres : replier ne perd donc pas le critere.
+    if (m_ligne_etiquette != nullptr) {
+        colonne->addWidget(m_ligne_etiquette);
+    }
     colonne->addLayout(m_ui->ligne_montants);
     colonne->addLayout(m_ui->ligne_messages);
     m_ui->verticalLayout->insertWidget(index >= 0 ? index : m_ui->verticalLayout->count(),
@@ -444,8 +514,11 @@ QVector<bool> BarreFiltres::criteres_avances() const
     // montants vides. Tout ecart est un critere — y compris une date cochee sans
     // changement de valeur, parce que c'est bien elle qui filtre.
     QVector<bool> poses;
-    poses.reserve(7);
-    poses << (m_ui->liste_deroulante_compte->currentIndex() > 0)
+    poses.reserve(8);
+    // Sprint 08 : le critere etiquette est le huitieme. « Filtres · N » le compte donc
+    // comme les autres, sans une seconde definition du nombre de criteres.
+    poses << (m_liste_etiquettes != nullptr && m_liste_etiquettes->currentIndex() > 0)
+          << (m_ui->liste_deroulante_compte->currentIndex() > 0)
           << (m_ui->liste_deroulante_categorie->currentIndex() > 0)
           << (m_ui->liste_deroulante_type->currentIndex() > 0)
           << m_ui->case_date_min->isChecked()

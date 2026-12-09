@@ -127,6 +127,84 @@ private slots:
         QVERIFY(PaletteCategories::est_valide(PaletteCategories::neutre()));
         QVERIFY(!PaletteCategories::couleurs().contains(PaletteCategories::neutre()));
     }
+
+    // ------------------------------------------------------------------
+    // Sprint 08 (BO-3) : la palette etendue a douze teintes, et sa lisibilite.
+    // Quatre cas AJOUTES ; les huit assertions ci-dessus ne sont pas touchees --
+    // couleurs() rend toujours les huit teintes des categories, dans le meme ordre.
+    // ------------------------------------------------------------------
+
+    // Les douze teintes sont les huit d'avant, plus quatre a la suite : aucune couleur
+    // deja enregistree ne change de valeur, et aucun rang ne bouge (D4, D4-bis).
+    void les_douze_teintes_commencent_par_les_huit()
+    {
+        const QStringList huit = PaletteCategories::couleurs();
+        const QStringList quatre = PaletteCategories::couleurs_ajoutees();
+        const QStringList douze = PaletteCategories::couleurs_etendues();
+
+        QCOMPARE(quatre.size(), 4);
+        QCOMPARE(douze.size(), 12);
+        for (int i = 0; i < huit.size(); ++i) {
+            QCOMPARE(douze.at(i), huit.at(i));
+        }
+        for (int i = 0; i < quatre.size(); ++i) {
+            QCOMPARE(douze.at(huit.size() + i), quatre.at(i));
+            QVERIFY(PaletteCategories::est_valide(quatre.at(i)));
+        }
+        // Douze teintes distinctes, et le neutre toujours dehors.
+        QSet<QString> uniques;
+        for (const QString &teinte : douze) {
+            uniques.insert(teinte);
+        }
+        QCOMPARE(uniques.size(), 12);
+        QVERIFY(!douze.contains(PaletteCategories::neutre()));
+    }
+
+    // Le contraste WCAG, verifie sur des valeurs connues : sans ce cas, une erreur de
+    // formule passerait inapercue et tous les seuils seraient faux.
+    void le_contraste_est_celui_de_wcag()
+    {
+        QVERIFY(qAbs(PaletteCategories::contraste(QStringLiteral("#000000"),
+                                                  QStringLiteral("#ffffff")) - 21.0) < 0.01);
+        QVERIFY(qAbs(PaletteCategories::contraste(QStringLiteral("#ffffff"),
+                                                  QStringLiteral("#ffffff")) - 1.0) < 0.01);
+        // Couleur illisible : 0, jamais un nombre invente.
+        QCOMPARE(PaletteCategories::contraste(QStringLiteral("rouge"),
+                                              QStringLiteral("#ffffff")), 0.0);
+    }
+
+    // Les douze teintes atteignent 3:1 sur les DEUX surfaces du produit, une fois peintes
+    // par teinte_lisible(). Mesure du 13/12/2026 : #ffd60a donne 1,41:1 sur blanc et
+    // #64d2ff 1,72:1 -- d'ou l'ajustement d'affichage, la valeur en base restant intacte.
+    void les_douze_teintes_sont_lisibles_sur_les_deux_surfaces()
+    {
+        const QStringList surfaces = QStringList() << QStringLiteral("#ffffff")
+                                                   << QStringLiteral("#191d25");
+        for (const QString &surface : surfaces) {
+            for (const QString &teinte : PaletteCategories::couleurs_etendues()) {
+                const QString peinte = PaletteCategories::teinte_lisible(teinte, surface);
+                QVERIFY2(PaletteCategories::contraste(peinte, surface) >= 3.0,
+                         qPrintable(teinte + QStringLiteral(" sur ") + surface));
+                // Une teinte deja suffisante n'est PAS modifiee : l'ajustement ne touche que
+                // ce qui en a besoin, il ne repeint pas toute la palette.
+                if (PaletteCategories::contraste(teinte, surface) >= 3.0) {
+                    QCOMPARE(peinte, teinte);
+                }
+            }
+        }
+    }
+
+    // Sur une couleur illisible, teinte_lisible() ne fabrique rien : elle rend ce qu'on lui
+    // donne (vide), et le delegue peindra la teinte neutre.
+    void la_teinte_lisible_ne_corrige_pas_une_couleur_invalide()
+    {
+        QCOMPARE(PaletteCategories::teinte_lisible(QStringLiteral("rouge"),
+                                                   QStringLiteral("#ffffff")),
+                 QString());
+        QCOMPARE(PaletteCategories::teinte_lisible(QStringLiteral("#ff453a"),
+                                                   QStringLiteral("pas une couleur")),
+                 QStringLiteral("#ff453a"));
+    }
 };
 
 DECLARER_TEST(TestPaletteCategories)

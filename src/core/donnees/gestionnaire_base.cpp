@@ -17,13 +17,21 @@
 namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
-const int VERSION_SCHEMA_ACTUELLE = 3;
+// Sprint 08 : 3 -> 4 (etiquettes libres, BO-3).
+const int VERSION_SCHEMA_ACTUELLE = 4;
 
 // Version intermediaire : une migration ecrit la version qu'elle PRODUIT, jamais la version
 // courante. Sans cela, une base v1 serait annotee « 3 » des la premiere etape alors que la
 // colonne d'ordre des categories manquerait encore — et l'ouverture suivante ne migrerait
 // plus rien. C'est le piege que la chaine de migrations du lot L5 devait eviter.
 const int VERSION_SCHEMA_V2 = 2;
+
+// Meme raison que VERSION_SCHEMA_V2, et c'est un piege qui a failli etre pose au sprint 08 :
+// la migration v2 -> v3 ecrivait VERSION_SCHEMA_ACTUELLE, qui vaut desormais 4. Une base v2
+// aurait donc ete annotee « 4 » alors que les tables d'etiquettes manqueraient encore, et
+// l'ouverture suivante n'aurait plus rien migre du tout. Chaque migration ecrit la version
+// qu'elle PRODUIT.
+const int VERSION_SCHEMA_V3 = 3;
 
 // Rang reserve a la categorie systeme : elle doit rester la derniere de la liste, sans qu'on
 // ait jamais a la deplacer (elle est refusee par deplacer()). Les categories de l'utilisateur
@@ -57,6 +65,9 @@ QString ordre_creation_transactions(const QString &nom_table)
 }
 
 // Une entree par ordre SQL : QSqlQuery refuse plusieurs ordres dans un seul exec().
+QStringList ordres_schema();
+QStringList ordres_schema_v4();
+
 QStringList ordres_schema()
 {
     return QStringList()
@@ -96,7 +107,52 @@ QStringList ordres_schema()
                   "CREATE INDEX idx_transactions_categorie ON transactions(categorie_id)")
            << QStringLiteral(
                   "CREATE INDEX idx_budget_categories_categorie ON "
-                      "budget_categories(categorie_id)");
+                      "budget_categories(categorie_id)")
+           // --- Schema v4 (sprint 08, BO-3) : les etiquettes libres -------------
+           // Deux tables, aucune colonne ajoutee aux tables existantes : une operation porte
+           // plusieurs etiquettes, la relation est donc many-to-many et vit ici.
+           // nom UNIQUE COLLATE NOCASE : premier filet (ASCII). Le controle complet, accents
+           // compris, est fait en C++ par DepotEtiquette::nom_existe, comme pour les
+           // categories -- SQLite ne compare sans casse que l'ASCII.
+           << QStringLiteral("CREATE TABLE etiquettes ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+                             "  couleur TEXT NOT NULL DEFAULT '',"
+                             "  ordre INTEGER NOT NULL DEFAULT 0,"
+                             "  est_systeme INTEGER NOT NULL DEFAULT 0 "
+                             "      CHECK (est_systeme IN (0, 1)))")
+           // ON DELETE CASCADE des deux cotes : supprimer une etiquette retire ses liaisons,
+           // supprimer une operation retire les siennes. Dans les deux cas rien d'autre n'est
+           // detruit -- une operation ne depend jamais d'une etiquette.
+           << QStringLiteral(
+                  "CREATE TABLE transaction_etiquettes ("
+                  "  transaction_id INTEGER NOT NULL "
+                  "      REFERENCES transactions(id) ON DELETE CASCADE,"
+                  "  etiquette_id INTEGER NOT NULL "
+                  "      REFERENCES etiquettes(id) ON DELETE CASCADE,"
+                  "  PRIMARY KEY (transaction_id, etiquette_id))")
+           // Index sur etiquette_id : la question « quelles operations portent cette
+           // etiquette » est celle du filtre, donc celle qu'on pose tout le temps.
+           << QStringLiteral(
+                  "CREATE INDEX idx_transaction_etiquettes_etiquette ON "
+                      "transaction_etiquettes(etiquette_id)");
+}
+
+// Les ordres SQL de la v4, dans l'ordre. Une seule definition, lue par le schema neuf ET par
+// migrer_v3_vers_v4() : c'est la regle deja appliquee a la table transactions (ordre_creation_
+// transactions), etendue a un bloc entier.
+QStringList ordres_schema_v4()
+{
+    QStringList v4;
+    const QStringList tous = ordres_schema();
+    for (const QString &ordre : tous) {
+        if (ordre.startsWith(QStringLiteral("CREATE TABLE etiquettes"))
+            || ordre.startsWith(QStringLiteral("CREATE TABLE transaction_etiquettes"))
+            || ordre.startsWith(QStringLiteral("CREATE INDEX idx_transaction_etiquettes"))) {
+            v4.append(ordre);
+        }
+    }
+    return v4;
 }
 
 // Noms des categories creees au premier lancement (decision PQ-5). "Divers" est la derniere.
@@ -188,16 +244,29 @@ Resultat GestionnaireBase::preparer_base()
     // l'utilisateur sont dedans).
     if (version == 1) {
         // Chaine : chaque etape met a niveau d'UNE version, et la suivante reprend la main.
-        // Une base v1 traverse donc v1 -> v2 -> v3 dans la meme ouverture.
+        // Une base v1 traverse donc v1 -> v2 -> v3 -> v4 dans la meme ouverture.
         const Resultat vers_v2 = migrer_v1_vers_v2();
         if (!vers_v2.est_succes()) {
             return vers_v2;
         }
-        return migrer_v2_vers_v3();
+        const Resultat vers_v3 = migrer_v2_vers_v3();
+        if (!vers_v3.est_succes()) {
+            return vers_v3;
+        }
+        return migrer_v3_vers_v4();
     }
 
     if (version == 2) {
-        return migrer_v2_vers_v3();
+        const Resultat vers_v3 = migrer_v2_vers_v3();
+        if (!vers_v3.est_succes()) {
+            return vers_v3;
+        }
+        return migrer_v3_vers_v4();
+    }
+
+    // Base v3 : celle de tous les postes avant le sprint 08. On ajoute les etiquettes.
+    if (version == 3) {
+        return migrer_v3_vers_v4();
     }
 
     // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
@@ -414,12 +483,52 @@ Resultat GestionnaireBase::migrer_v2_vers_v3()
         << QStringLiteral("UPDATE categories SET ordre = id WHERE est_systeme = 0")
         << QStringLiteral("UPDATE categories SET ordre = %1 WHERE est_systeme = 1")
                .arg(ORDRE_CATEGORIE_SYSTEME)
-        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_ACTUELLE);
+        // VERSION_SCHEMA_V3 et NON VERSION_SCHEMA_ACTUELLE : cette etape produit la v3, et
+        // la v4 a ses propres tables (voir la constante, et le piege qu'elle documente).
+        << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_V3);
 
     for (const QString &ordre : ordres) {
         if (!requete.exec(ordre)) {
             const QString detail = requete.lastError().text();
             qWarning() << "Mise a niveau v2 -> v3 impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+    requete.finish();
+
+    if (!valider()) {
+        annuler();
+        return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
+    }
+
+    return Resultat::ok();
+}
+
+Resultat GestionnaireBase::migrer_v3_vers_v4()
+{
+    // v3 -> v4 : deux tables NEUVES, aucune table reconstruite, aucune colonne ajoutee.
+    // C'est la migration la plus simple de la chaine, et c'est voulu : la v4 est la premiere
+    // version dont le contenu (les etiquettes) ne touche a rien de ce qui existait deja.
+    //
+    // CREATE TABLE sans « IF NOT EXISTS » : si les tables existaient deja alors que la
+    // version dit 3, la base est incoherente, et le refus est plus honnete que le silence.
+    // L'ordre SQL est ecrit une seule fois (ordres_schema_v4) : le schema neuf et la
+    // migration ne peuvent donc pas diverger.
+    if (!commencer()) {
+        return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
+    }
+
+    QSqlQuery requete(m_base);
+    const QStringList ordres = ordres_schema_v4()
+                               << QStringLiteral("PRAGMA user_version = %1")
+                                      .arg(VERSION_SCHEMA_ACTUELLE);
+
+    for (const QString &ordre : ordres) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Mise a niveau v3 -> v4 impossible :" << detail << "|" << ordre;
             requete.finish();
             annuler();
             return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
@@ -482,7 +591,12 @@ Resultat GestionnaireBase::vider_donnees()
 
     // Ordre impose par les cles etrangeres : supprimer les categories AVANT les transactions
     // violerait la contrainte RESTRICT. "parametres" n'est volontairement pas touchee.
+    // Sprint 08 : les etiquettes sont des donnees de l'utilisateur, pas des preferences.
+    // Les liaisons partent avant les etiquettes (la cascade s'en chargerait, mais l'ordre
+    // explicite ne depend d'aucun PRAGMA).
     const QStringList ordres = QStringList()
+        << QStringLiteral("DELETE FROM transaction_etiquettes")
+        << QStringLiteral("DELETE FROM etiquettes")
         << QStringLiteral("DELETE FROM transactions")
         << QStringLiteral("DELETE FROM budget_categories")
         << QStringLiteral("DELETE FROM budgets")

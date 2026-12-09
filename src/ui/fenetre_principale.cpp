@@ -92,8 +92,12 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // M4-U1 : la page des operations remplace la page provisoire « Module a venir »
         // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
         // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
+        // Sprint 08 : le service des etiquettes arrive en dernier argument (apres le parent,
+        // qui vaut nullptr ici) : les etiquettes remplissent la colonne du tableau et le
+        // champ du dialogue de saisie.
         m_page_transactions = new PageTransactions(m_contexte.transactions, m_contexte.comptes,
-                                                   m_contexte.categories);
+                                                   m_contexte.categories, nullptr,
+                                                   m_contexte.etiquettes);
 
         // Un ajout, une modification ou une suppression d'operation change le SOLDE du
         // compte (solde initial + revenus - depenses). La page des comptes doit donc se
@@ -106,6 +110,9 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // l'index 3. Meme precaution que pour les deux autres : on insere a la place, puis
         // on retire la provisoire, sinon les pages suivantes se decalent d'un cran.
         m_page_categories = new PageCategories(m_contexte.categories);
+        // Sprint 08 (BO-3) : la gestion des etiquettes s'ouvre depuis la page Categories --
+        // un seul endroit dans le produit (fiche S08, §5). Le bouton ne coute aucune hauteur.
+        m_page_categories->installer_etiquettes(m_contexte.etiquettes);
 
         // Renommer une categorie change son nom dans la liste des operations (recette R8 de
         // la fiche M3), et supprimer une categorie deplace ses operations vers « Divers » :

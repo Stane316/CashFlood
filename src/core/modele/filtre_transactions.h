@@ -18,6 +18,9 @@ struct FiltreTransactions
     QString texte;
     int compte_id = 0;                  // 0 = tous les comptes
     int categorie_id = 0;               // 0 = toutes les categories
+    // Sprint 08 (BO-3) : UNE etiquette a la fois, jamais un « OU » entre plusieurs -- la
+    // fiche (§12) redoute l'explosion combinatoire, et un critere unique la rend impossible.
+    int etiquette_id = 0;               // 0 = toutes les etiquettes
     TypeFiltre type = TypeFiltre::tous;
     QDate date_min;                     // invalide = pas de borne
     QDate date_max;                     // invalide = pas de borne

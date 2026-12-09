@@ -18,6 +18,7 @@
 #include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
+#include "core/donnees/depot_etiquette.h"
 #include "core/donnees/depot_parametre.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
@@ -26,6 +27,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_etiquette.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/fenetre_principale.h"
@@ -92,12 +94,15 @@ int main(int argc, char *argv[])
     DepotCategorie depot_categories(&base);
     DepotBudget depot_budgets(&base);
     DepotParametre depot_parametres(&base);
+    // Sprint 08 (BO-3) : le depot des etiquettes (schema v4).
+    DepotEtiquette depot_etiquettes(&base);
 
     // 3. Les six services : tout ce que l'interface a le droit d'appeler.
     ServiceCompte service_comptes(&depot_comptes, &depot_transactions, &base);
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
     ServiceParametres service_parametres(&depot_parametres);
+    ServiceEtiquette service_etiquettes(&depot_etiquettes, &base);
 
     // BO-4 (10/12) : le mode d'affichage enregistre (0 clair, 1 sombre). Il se lit APRES la
     // construction du service des reglages — il faut la base — et AVANT la fenetre : aucun
@@ -149,12 +154,14 @@ int main(int argc, char *argv[])
     contexte.depot_categories = &depot_categories;
     contexte.depot_budgets = &depot_budgets;
     contexte.depot_parametres = &depot_parametres;
+    contexte.depot_etiquettes = &depot_etiquettes;
     contexte.comptes = &service_comptes;
     contexte.categories = &service_categories;
     contexte.transactions = &service_transactions;
     contexte.budgets = &service_budgets;
     contexte.donnees = &service_donnees;
     contexte.parametres = &service_parametres;
+    contexte.etiquettes = &service_etiquettes;
 
     FenetrePrincipale fenetre(contexte);
     fenetre.show();

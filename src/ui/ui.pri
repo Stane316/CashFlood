@@ -131,3 +131,13 @@ FORMS += $$PWD/widgets/barre_filtres.ui
 # CASHFLOOD_AVEC_GRAPHIQUES ; sans le module il ne compile que l'adaptateur, qui
 # repond « indisponible » et fournit la ligne d'explication.
 include($$PWD/graphiques/graphiques.pri)
+
+# --- BO-3 (sprint 08) : les etiquettes libres ----------------------------
+# Trois fichiers neufs, aucun .ui : le dialogue de saisie d'une etiquette, celui de gestion,
+# et le delegue qui peint les puces du tableau.
+HEADERS += $$PWD/delegues/delegue_etiquettes.h
+SOURCES += $$PWD/delegues/delegue_etiquettes.cpp
+HEADERS += $$PWD/dialogues/dialogue_etiquette.h
+SOURCES += $$PWD/dialogues/dialogue_etiquette.cpp
+HEADERS += $$PWD/dialogues/dialogue_etiquettes.h
+SOURCES += $$PWD/dialogues/dialogue_etiquettes.cpp

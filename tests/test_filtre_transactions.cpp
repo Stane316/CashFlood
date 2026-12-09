@@ -80,6 +80,40 @@ private slots:
         filtre.montant_max = 5000;
         QVERIFY(!filtre.est_vide());
     }
+
+    // Sprint 08 (BO-3) : le critere etiquette (cas AJOUTE, les autres sont intacts).
+    void etiquette_seule_n_est_pas_vide()
+    {
+        FiltreTransactions filtre;
+        filtre.etiquette_id = 7;
+        QVERIFY(!filtre.est_vide());
+    }
+
+    // Le retour a la valeur neutre rend le filtre vide : c'est ce qui fait que
+    // « Reinitialiser » retrouve la liste complete, et que le compteur repasse a zero.
+    void etiquette_neutre_laisse_le_filtre_vide()
+    {
+        FiltreTransactions filtre;
+        filtre.etiquette_id = 7;
+        QVERIFY(!filtre.est_vide());
+        filtre.etiquette_id = 0;
+        QVERIFY(filtre.est_vide());
+    }
+
+    // Le critere etiquette s'ajoute aux autres sans les remplacer : un filtre combine
+    // etiquette + categorie + type n'est jamais « vide ».
+    void etiquette_combinee_aux_autres_criteres()
+    {
+        FiltreTransactions filtre;
+        filtre.etiquette_id = 3;
+        filtre.categorie_id = 2;
+        filtre.type = TypeFiltre::depense;
+        QVERIFY(!filtre.est_vide());
+
+        filtre.categorie_id = 0;
+        filtre.type = TypeFiltre::tous;
+        QVERIFY(!filtre.est_vide());   // l'etiquette suffit a elle seule
+    }
 };
 
 DECLARER_TEST(TestFiltreTransactions)

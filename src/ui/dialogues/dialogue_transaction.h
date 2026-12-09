@@ -16,7 +16,10 @@
 class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
+class ServiceEtiquette;
 class QLabel;
+class QListWidget;
+class QPushButton;
 
 namespace Ui { class DialogueTransaction; }
 
@@ -38,6 +41,18 @@ public:
     // Identifiant de l'operation enregistree (0 si la fenetre a ete annulee).
     int id_enregistre() const;
 
+    // ----------------------------------------------------------------------
+    // Sprint 08 (BO-3) : le champ « Etiquettes », a selection multiple.
+    // ----------------------------------------------------------------------
+    // Installe APRES la construction, et non par le constructeur : la signature du dialogue
+    // ne change donc pas d'un caractere, et les appelants existants (page Transactions,
+    // test_dialogue_solde de C13) continuent de compiler et de passer sans modification.
+    // Un dialogue qui n'appelle pas cette methode est exactement celui d'avant.
+    void installer_etiquettes(ServiceEtiquette *service);
+
+    // Les identifiants coches, dans l'ordre de la liste. Vide = aucune etiquette.
+    QList<int> etiquettes_cochees() const;
+
 public slots:
     // Redefini : construit la transaction, interroge le service, ne ferme qu'en cas
     // de succes. C'est ce qui rend vraie la recette R3 de la fiche M4 (montant 0,
@@ -57,6 +72,12 @@ private:
     // depenser. Le montant saisi a la creation d'un compte n'apparaissait nulle part hors
     // de la page Comptes. Ce n'est PAS une regle nouvelle : PQ-3 autorise un solde negatif
     // (affiche en rouge sur la page Comptes), et l'enregistrement n'est jamais bloque.
+    // Sprint 08 : remplit la liste a cocher, avec la puce de chaque etiquette.
+    void remplir_etiquettes();
+    void ajouter_etiquette_a_la_volee();
+    // Ecrit les etiquettes cochees sur une operation deja enregistree.
+    bool enregistrer_etiquettes(int transaction_id);
+
     void installer_solde_du_compte();
     void rafraichir_solde_du_compte();
     // Solde du compte AVANT l'operation ouverte : en modification, le solde calcule par le
@@ -77,6 +98,13 @@ private:
     QLabel *m_erreur_description = nullptr;
     QLabel *m_solde_compte = nullptr;
     QLabel *m_alerte_solde = nullptr;
+
+    // Sprint 08 : nuls tant que installer_etiquettes() n'a pas ete appelee.
+    ServiceEtiquette *m_service_etiquettes = nullptr;
+    QListWidget *m_liste_etiquettes = nullptr;
+    QPushButton *m_bouton_etiquette = nullptr;
+    QLabel *m_aide_etiquettes = nullptr;
+    QLabel *m_erreur_etiquette = nullptr;
 };
 
 #endif // DIALOGUE_TRANSACTION_H
