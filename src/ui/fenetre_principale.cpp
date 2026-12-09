@@ -48,6 +48,7 @@
 #include "ui/pages/page_tableau_de_bord.h"
 #include "ui/pages/page_transactions.h"
 #include "ui/theme.h"
+#include "ui/widgets/detecteur_theme_systeme.h"
 #include "ui/widgets/interrupteur_theme.h"
 
 FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent)
@@ -151,6 +152,26 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // gardent leur numero : rien de ce qui les nomme ne change.
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
         m_pages->addWidget(m_page_tableau_de_bord); // 5
+
+        // --- sprint 05 / 06 : les deux pages refondues ---------------------------
+        // La page Reglages DIT ce que l'utilisateur veut ; la fenetre applique et enregistre.
+        // Un seul chemin, comme pour l'interrupteur de l'en-tete (correctif 11).
+        connect(m_page_reglages, &PageReglages::apparence_choisie, this,
+                &FenetrePrincipale::choisir_apparence);
+        // L'export CSV n'existe qu'une fois : la page demande, la fenetre execute sa propre
+        // commande (celle du menu Fichier).
+        connect(m_page_reglages, &PageReglages::export_demande, this,
+                &FenetrePrincipale::exporter_transactions);
+        // Ces deux informations appartiennent a la fenetre (RT-13) : la page ne fait que
+        // les afficher.
+        m_page_reglages->set_informations_base(m_contexte.chemin_base,
+                                              m_contexte.version_schema);
+        m_page_reglages->set_etat_systeme(m_detecteur_theme->disponible(),
+                                          m_detecteur_theme->sombre());
+        // Le tableau de bord ne navigue pas lui-meme : il demande, la fenetre conduit, et le
+        // dock n'est pas touche (il suit deja afficher_page()).
+        connect(m_page_tableau_de_bord, &PageTableauDeBord::aller_aux_comptes, this,
+                [this]() { afficher_page(PagesFenetre::Comptes); });
 
         // BO-8 (S9b) : le tableau de bord se rafraichit sur les MEMES signaux que les
         // pastilles. Un chiffre qui date de l'operation precedente est un chiffre faux.
@@ -368,6 +389,13 @@ void FenetrePrincipale::construire_interface()
     colonne_disposition->addLayout(entete);
 
     m_pages = new QStackedWidget;
+
+    // Sprint 05 : le detecteur de theme systeme vit aussi longtemps que la fenetre. Il est
+    // cree ici, avant les pages, pour que la page Reglages puisse afficher son etat des sa
+    // construction (et non deux secondes plus tard, au premier passage du minuteur).
+    m_detecteur_theme = new DetecteurThemeSysteme(this);
+    connect(m_detecteur_theme, &DetecteurThemeSysteme::mode_systeme_change, this,
+            &FenetrePrincipale::suivre_le_systeme);
 
     if (!m_contexte.est_base_ouverte) {
         // La base n'a pas pu s'ouvrir : on le dit a l'ecran, on ne laisse pas une fenetre vide.
@@ -720,9 +748,15 @@ void FenetrePrincipale::basculer_theme(bool sombre)
     // Persistance (BO-4) : le choix survit a la fermeture. Le service est le seul a connaitre
     // la table `parametres` (RT-13) ; sans base ouverte, le theme s'applique quand meme pour
     // la session — on ne refuse pas un changement d'affichage parce que la base est absente.
+    //
+    // Sprint 05 : un geste EXPLICITE de l'utilisateur (interrupteur de l'en-tete, menu,
+    // raccourci) est une preference EXPLICITE. Il enregistre donc clair ou sombre, et cesse
+    // de suivre le systeme — c'est ce que l'utilisateur vient de demander. La preference
+    // « Suivre le systeme » ne se pose que dans la page Reglages.
     if (m_contexte.parametres != nullptr) {
-        m_contexte.parametres->definir_mode_affichage(
-            sombre ? ServiceParametres::MODE_SOMBRE : ServiceParametres::MODE_CLAIR);
+        m_contexte.parametres->definir_preference_theme(
+            sombre ? ServiceParametres::PreferenceTheme::Sombre
+                   : ServiceParametres::PreferenceTheme::Clair);
     }
 }
 
@@ -731,6 +765,73 @@ void FenetrePrincipale::basculer_theme_depuis_interrupteur(bool sombre)
     // Meme chemin que le menu : basculer_theme() applique ET enregistre. L'interrupteur a
     // deja anime son cote ; il ne reste rien a lui dire ici.
     basculer_theme(sombre);
+}
+
+void FenetrePrincipale::choisir_apparence(Apparence apparence)
+{
+    if (m_contexte.parametres == nullptr) {
+        return;
+    }
+
+    // La traduction widget -> metier se fait ICI, et nulle part ailleurs : la page ne
+    // connait pas ServiceParametres (RT-13).
+    ServiceParametres::PreferenceTheme preference = ServiceParametres::PreferenceTheme::Clair;
+    switch (apparence) {
+    case Apparence::Systeme: preference = ServiceParametres::PreferenceTheme::Systeme; break;
+    case Apparence::Sombre:  preference = ServiceParametres::PreferenceTheme::Sombre;  break;
+    case Apparence::Clair:
+    default:                 preference = ServiceParametres::PreferenceTheme::Clair;   break;
+    }
+
+    // On applique AVANT d'enregistrer : un clic doit se voir tout de suite, meme si la base
+    // refuse l'ecriture (meme regle que basculer_theme()).
+    bool sombre = (preference == ServiceParametres::PreferenceTheme::Sombre);
+    if (preference == ServiceParametres::PreferenceTheme::Systeme) {
+        sombre = m_detecteur_theme != nullptr && m_detecteur_theme->sombre();
+    }
+    Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
+
+    const Resultat resultat = m_contexte.parametres->definir_preference_theme(preference);
+    if (!resultat.est_succes()) {
+        // On le dit dans la barre d'etat : une preference qui ne serait pas conservee doit
+        // s'annoncer, sinon l'utilisateur la retrouve fausse au prochain demarrage.
+        statusBar()->showMessage(resultat.message(), 5000);
+    }
+
+    // La page recalcule son etat par parametres_modifies() ; on force en plus l'etat du
+    // systeme, qui ne depend pas de la base.
+    if (m_page_reglages != nullptr && m_detecteur_theme != nullptr) {
+        m_page_reglages->set_etat_systeme(m_detecteur_theme->disponible(),
+                                          m_detecteur_theme->sombre());
+    }
+}
+
+void FenetrePrincipale::suivre_le_systeme(bool sombre)
+{
+    // Le systeme a change de camp. On n'applique que si la PREFERENCE est « suivre le
+    // systeme » : sinon on ecraserait un choix explicite de l'utilisateur, ce qui serait le
+    // comble pour un reglage d'apparence.
+    if (m_contexte.parametres == nullptr) {
+        return;
+    }
+    if (m_contexte.parametres->preference_theme()
+        != ServiceParametres::PreferenceTheme::Systeme) {
+        if (m_page_reglages != nullptr && m_detecteur_theme != nullptr) {
+            m_page_reglages->set_etat_systeme(m_detecteur_theme->disponible(), sombre);
+        }
+        return;
+    }
+
+    Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
+
+    // Le mode APPLIQUE suit, pour qui ne lit que mode_affichage() (une version precedente,
+    // un dump de la base). La PREFERENCE, elle, reste « systeme ».
+    m_contexte.parametres->definir_mode_affichage(
+        sombre ? ServiceParametres::MODE_SOMBRE : ServiceParametres::MODE_CLAIR);
+
+    if (m_page_reglages != nullptr && m_detecteur_theme != nullptr) {
+        m_page_reglages->set_etat_systeme(m_detecteur_theme->disponible(), sombre);
+    }
 }
 
 void FenetrePrincipale::rafraichir_action_theme()

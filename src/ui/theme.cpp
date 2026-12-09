@@ -440,6 +440,62 @@ QFrame#messageAction[variante="messageErreur"] {
     background: @fond-surface; border: 1px solid @negatif; border-radius: @rayon-bouton;
 }
 QFrame#messageAction[variante="messageErreur"] QLabel { color: @negatif; font-size: @typo-petit; }
+
+/* --- Variantes du sprint 05 (reglages et tableau de bord, 10/12/2026) ------
+   Quatre familles seulement, et chacune a une raison d'exister :
+
+   carteChoix     la carte d'apparence (Système / Clair / Sombre). Elle se dessine
+                  comme une carte (`#carte`) mais doit dire laquelle est active :
+                  bordure d'accent epaisse ET fond d'accent clair. Deux signaux, pas
+                  un : la couleur seule ne suffit pas (WCAG 1.4.1), et la bordure
+                  epaisse se voit meme sur un ecran mal regle.
+   carteSensible  la zone des operations irreversibles. C'est la SEULE surface du
+                  produit qui porte une bordure rouge. Le rouge est un signal, pas
+                  une decoration : il n'apparait que sur cette carte.
+   titreSensible  le titre de cette zone, en rouge lui aussi (le texte, pas le fond).
+   montantKpi     le grand chiffre d'une carte d'indicateur du tableau de bord.
+                  Variantes positive/negative pour le flux net : le SIGNE est aussi
+                  ecrit dans le texte (« + » / « - »), la couleur ne porte jamais
+                  l'information seule.
+   ------------------------------------------------------------------------- */
+QAbstractButton[variante="carteChoix"] {
+    background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
+    text-align: left;
+}
+QAbstractButton[variante="carteChoix"]:hover { border: 1px solid @bordure-interaction; }
+QAbstractButton[variante="carteChoix"]:focus { border: 2px solid @accent; }
+QAbstractButton[variante="carteChoix"][actif="true"] {
+    background: @accent-clair; border: 2px solid @accent;
+}
+
+QFrame[variante="carteSensible"] {
+    background: @fond-surface; border: 1px solid @negatif; border-radius: @rayon-carte;
+}
+QLabel[variante="titreSensible"] {
+    font-size: @typo-sous-titre; font-weight: @graisse-forte; color: @negatif;
+}
+
+QLabel[variante="montantKpi"] {
+    font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal;
+}
+QLabel[variante="montantKpiPositif"] {
+    font-size: @typo-titre; font-weight: @graisse-forte; color: @positif;
+}
+QLabel[variante="montantKpiNegatif"] {
+    font-size: @typo-titre; font-weight: @graisse-forte; color: @negatif;
+}
+/* La variation « +12 % par rapport au mois dernier » : petite, et toujours accompagnee
+   d'un mot (« en hausse », « en baisse ») pour ne pas dependre de la couleur ni d'une
+   fleche seule. */
+QLabel[variante="variationKpi"] { font-size: @typo-petit; color: @texte-secondaire; }
+/* Le libelle d'une carte d'indicateur : plus petit que le chiffre, plus soutenu qu'une
+   etiquette secondaire — c'est lui qui nomme l'indicateur. */
+QLabel[variante="libelleKpi"] {
+    font-size: @typo-petit; font-weight: @graisse-moyenne; color: @texte-secondaire;
+}
+/* Un cadre de carte cliquable (indicateur qui mene quelque part) : la seule difference
+   avec une carte ordinaire est le survol, qui dit « ceci se clique ». */
+QFrame#carteKpiCliquable:hover { border: 1px solid @accent; }
 )"));
 }
 

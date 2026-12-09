@@ -54,6 +54,13 @@ SOURCES += $$PWD/widgets/dock.cpp
 HEADERS += $$PWD/widgets/interrupteur_theme.h
 SOURCES += $$PWD/widgets/interrupteur_theme.cpp
 
+# Sprint 05 (10/12) : la detection du theme systeme et la carte de choix d'apparence.
+# Deux fichiers, deux roles : le detecteur lit Windows, la carte montre et demande.
+HEADERS += $$PWD/widgets/detecteur_theme_systeme.h
+SOURCES += $$PWD/widgets/detecteur_theme_systeme.cpp
+HEADERS += $$PWD/widgets/choix_theme.h
+SOURCES += $$PWD/widgets/choix_theme.cpp
+
 # --- Modele de la liste des categories (lot L5) -------------------------
 # --- Delegues de rendu (BO-3, BO3-02) : la pastille dans les listes deroulantes
 HEADERS += $$PWD/delegues/delegue_pastille.h

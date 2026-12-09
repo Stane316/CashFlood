@@ -126,6 +126,36 @@ public:
     };
     QList<TotauxMois> totaux_par_mois(const QDate &date_reference, int nombre_mois = 6) const;
 
+    // ------------------------------------------------------------------------
+    // S06 (10/12/2026) — les totaux de la PERIODE BUDGETAIRE, pour les cartes KPI
+    // ------------------------------------------------------------------------
+    // Pourquoi pas totaux_par_mois() : les deux ne parlent pas du meme intervalle. Depuis
+    // que le jour de debut est reglable, « ce mois » pour l'utilisateur qui a choisi le 25
+    // va du 25 au 24, alors que totaux_par_mois() decoupe en mois CALENDAIRES. Un tableau
+    // de bord dont les revenus et les budgets ne tomberaient pas sur le meme intervalle
+    // annoncerait deux verites a la fois : ces totaux passent donc par periode_courante(),
+    // exactement comme total_depenses() et progressions().
+    // Aucune requete SQL nouvelle : une seule lecture par lister() du depot, celle qui
+    // existe deja, et le tri se fait en memoire.
+    struct TotauxPeriode
+    {
+        QDate debut;
+        QDate fin;
+        qint64 revenus = 0;
+        qint64 depenses = 0;
+        int nombre_operations = 0;
+
+        bool est_vide() const { return nombre_operations == 0; }
+        // Flux net et non « solde » : ce n'est pas un solde bancaire (D-SOLDE, sprint 03).
+        qint64 flux_net() const { return revenus - depenses; }
+    };
+    TotauxPeriode totaux_periode(const QDate &date_reference) const;
+
+    // La meme chose sur la periode PRECEDENTE, pour la variation « par rapport au mois
+    // dernier ». L'appelant decide de ne rien afficher quand elle est vide : un pourcentage
+    // calcule sur zero n'existe pas (voir la page du tableau de bord).
+    TotauxPeriode totaux_periode_precedente(const QDate &date_reference) const;
+
 signals:
     // Émis après chaque création, modification ou suppression réussie, jamais après un
     // échec.
@@ -143,6 +173,9 @@ private:
 
     // Enregistre via une fonction du dépôt, entourée d'une transaction (tout ou rien).
     Resultat enregistrer_en_transaction(const Budget &budget, bool est_creation);
+    // S06 : le corps commun des deux totaux de periode. Prend la periode en parametre pour
+    // que la periode courante et la precedente ne puissent pas diverger dans leur calcul.
+    TotauxPeriode totaux_de(const PeriodeBudgetaire &periode) const;
 
     DepotBudget *m_depot_budget;
     DepotTransaction *m_depot_transaction;
