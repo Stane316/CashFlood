@@ -121,3 +121,6 @@ SOURCES -= $$PWD/test_demo_ui.cpp
 SOURCES -= $$PWD/test_calendrier_thermique.cpp
 # S10 : test d'intégration graphique dans son propre exécutable QApplication.
 SOURCES -= $$PWD/test_s10_ui.cpp
+
+# S11 : executable Qt Widgets autonome.
+SOURCES -= $$PWD/test_palette_commandes.cpp

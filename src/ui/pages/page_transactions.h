@@ -76,6 +76,7 @@ public slots:
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
     // d'un geste le declare quand meme : son slot ne fait rien, et le menu reste utilisable.
     void action_principale();   // Ctrl+N : le geste principal de l'ecran
+    bool transaction_selectionnee() const { return ligne_source_selectionnee() >= 0; }
     void supprimer_ligne();     // Suppr  : supprime la ligne selectionnee
     void rafraichir_affichage();// F5     : relit les donnees
     void effacer_filtres();     // Echap  : revient a la liste complete

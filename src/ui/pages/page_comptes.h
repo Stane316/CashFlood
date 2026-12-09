@@ -38,6 +38,9 @@ public:
     // Relit tout et redessine la liste : appele apres chaque operation reussie.
     void rafraichir();
 
+public:
+    bool selection_active() const { return compte_selectionne().id > 0; }
+
 public slots:
     // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire

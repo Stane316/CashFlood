@@ -20,6 +20,7 @@ namespace Menu
 // Les huit actions du produit. Un seul détenteur : la fenetre, qui les relie puis les oublie.
 struct Actions
 {
+    QAction *commandes = nullptr;      // Ctrl+K : palette de commandes
     QAction *nouveau = nullptr;        // Ctrl+N  : le geste principal de l'ecran affiche
     QAction *supprimer = nullptr;      // Suppr   : supprime la ligne selectionnee
     QAction *rafraichir = nullptr;     // F5      : relit les donnees de l'ecran
