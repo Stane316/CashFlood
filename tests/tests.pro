@@ -78,6 +78,12 @@ SOURCES -= $$PWD/test_pastilles.cpp
 # tests_theme.pro, qui demande widgets. Sans cette ligne, tests.pro ne compile plus du tout
 # (« QApplication: No such file or directory ») — verifie le 09/12/2026 : c'est bien arrive.
 SOURCES -= $$PWD/test_theme.cpp
+SOURCES -= $$PWD/test_mise_en_page.cpp
+
+# Sixieme occurrence, sprint 04 du Lot 1 : test_mise_en_page.cpp monte la fenetre complete
+# (base, six services, Qt Charts) pour mesurer des hauteurs de pages. Il vit dans
+# tests_mise_en_page.pro. La regle n'a pas change depuis le 07/12 : un projet QT -= gui ne
+# compile aucun fichier de test qui touche a l'interface.
 SOURCES -= $$PWD/test_deselection.cpp
 
 # Sixieme occurrence, sprint 02 du Lot 1 : test_icones.cpp cree une QApplication, un
