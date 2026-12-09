@@ -12,6 +12,7 @@
 #define PAGE_TRANSACTIONS_H
 
 #include <QWidget>
+#include <QPointer>
 
 // Sprint 07 : la page a besoin du type Toast (variantes) et de PileToasts. C'est une
 // dependance d'interface a interface, dans la meme couche : le socle visuel ne remonte
@@ -101,7 +102,7 @@ private:
     // Sprint 07 : les deux aides qui parlent a l'utilisateur quand une notification est
     // installee. Elles ne font rien sans pile.
     void confirmer_par_toast(const QString &texte, const QString &action, int duree_en_ms,
-                             const std::function<void()> &annulation);
+                             const std::function<void()> &annulation, bool est_suppression = false);
     void annoncer_toast(const QString &texte, Toast::Type type);
     // Le toast de suppression et son annulation, sortis de supprimer_selection() pour que
     // cette fonction garde une taille lisible (regle LEN-01 du controle qualite).
@@ -132,6 +133,7 @@ private:
     // Sprint 07 : la pile de notifications de la fenetre, ou nullptr quand la page est
     // montee seule (tests). Rien ne casse sans elle : c'est la condition de non-regression.
     PileToasts *m_toasts = nullptr;
+    QPointer<Toast> m_toast_suppression;
     QTableView *m_vue = nullptr;
     BarreFiltres *m_barre_filtres = nullptr;
 

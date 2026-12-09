@@ -127,3 +127,8 @@ SOURCES -= $$PWD/test_palette_commandes.cpp
 # S12 : executable autonome.
 SOURCES -= $$PWD/test_analyseur_saisie.cpp
 SOURCES -= $$PWD/test_s12_ui.cpp
+
+# S19 : executable QApplication autonome.
+SOURCES -= $$PWD/test_toast_lecture.cpp
+# S19 : integration QApplication, executable autonome.
+SOURCES -= $$PWD/test_s19_undo.cpp

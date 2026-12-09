@@ -222,6 +222,12 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     if (m_service != nullptr) {
         connect(m_service, &ServiceTransaction::transactions_modifiees,
                 this, &PageTransactions::rafraichir);
+        connect(m_service, &ServiceTransaction::transactions_modifiees, this, [this]() {
+            if (m_toast_suppression && !m_service->peut_restaurer()) {
+                m_toast_suppression->expirer();
+                m_toast_suppression.clear();
+            }
+        });
     }
     if (m_service_comptes != nullptr) {
         connect(m_service_comptes, &ServiceCompte::comptes_modifies,
@@ -570,20 +576,23 @@ void PageTransactions::annoncer_toast(const QString &texte, Toast::Type type)
 
 void PageTransactions::confirmer_par_toast(const QString &texte, const QString &action,
                                            int duree_en_ms,
-                                           const std::function<void()> &annulation)
+                                           const std::function<void()> &annulation, bool est_suppression)
 {
     if (m_toasts == nullptr) {
         return;
     }
 
-    Toast *toast = m_toasts->notifier(texte, Toast::Type::succes, action, duree_en_ms);
+    Toast *toast = m_toasts->notifier_prioritaire(texte, Toast::Type::succes, action, duree_en_ms);
     if (toast == nullptr) {
-        // Trois toasts sont deja visibles : celui-ci attend son tour. Une notification en
-        // attente n'a pas d'action cliquable (elle n'est pas encore a l'ecran), et le geste
-        // est deja fait : on ne bloque rien, on le dit dans le bilan du sprint.
+        // Capacite saturee par trois actions distinctes : aucune action factice n'est
+        // mise en attente. Les parcours actuels en exposent au plus deux sortes.
         return;
     }
+    // La deduplication rafraichit le toast : seule la derniere operation correspond
+    // au bouton. Ne pas cumuler des connexions pour les operations precedentes.
+    disconnect(toast, &Toast::action_demandee, this, nullptr);
     connect(toast, &Toast::action_demandee, this, annulation);
+    if (est_suppression) { m_toast_suppression = toast; }
 }
 
 void PageTransactions::supprimer_selection()
@@ -641,7 +650,7 @@ void PageTransactions::proposer_annulation_suppression()
             }
             rafraichir();
             annoncer_toast(tr("Suppression annulée"), Toast::Type::info);
-        });
+        }, true);
 }
 
 void PageTransactions::action_principale()
