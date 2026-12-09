@@ -37,6 +37,9 @@ class QProgressBar;
 class QPushButton;
 class QResizeEvent;
 class ServiceBudget;
+class ServiceTransaction;
+class ServiceCategorie;
+class PageAnalyses;
 
 class PageTableauDeBord : public QWidget
 {
@@ -48,11 +51,14 @@ public:
     // Relit les chiffres et redessine les blocs. Publique pour la fenêtre (après une remise
     // à zéro) et pour la mesure.
     void rafraichir();
+    void installer_analyses(ServiceTransaction *transactions, ServiceCategorie *categories);
+    void invalider_analyses();
 
 signals:
     // « Je n'ai rien à montrer, et voilà par quoi commencer » : la page ne navigue pas
     // elle-même (elle ne connaît pas le dock). La fenêtre décide où aller.
     void aller_aux_comptes();
+    void jour_choisi(const QDate &date);
 
 protected:
     void resizeEvent(QResizeEvent *evenement) override;
@@ -71,6 +77,7 @@ private:
                               QLabel **valeur, QLabel **precision, QLabel **variation);
 
     ServiceBudget *m_service_budget;
+    PageAnalyses *m_analyses = nullptr;
 
     // --- les quatre indicateurs (sprint 06) ------------------------------
     QWidget *m_rangee_kpi = nullptr;

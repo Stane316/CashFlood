@@ -638,5 +638,14 @@ void PageTransactions::effacer_filtres()
     // que le bouton « Reinitialiser » de la barre : le clavier ne fait pas une seconde regle.
     if (m_barre_filtres) {
         m_barre_filtres->reinitialiser();
+        appliquer_filtres();
+    }
+}
+
+// S10 : transfert d'une date exacte depuis le calendrier, sans doubler la recherche.
+void PageTransactions::filtrer_sur_jour(const QDate &date)
+{
+    if (m_barre_filtres) {
+        m_barre_filtres->filtrer_sur_jour(date);
     }
 }

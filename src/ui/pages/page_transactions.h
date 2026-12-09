@@ -57,6 +57,7 @@ public:
     // Relit tout et redessine : au depart, apres chaque operation, et quand un service
     // signale un changement (trois signaux, fiche M4 etape U6).
     void rafraichir();
+    void filtrer_sur_jour(const QDate &date);
 
     // Sprint 07 (N-6) : la page recoit la pile de notifications de la fenetre. Si elle n'est
     // pas installee (tests, page montee seule), la page se comporte EXACTEMENT comme avant :

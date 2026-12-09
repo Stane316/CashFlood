@@ -67,6 +67,7 @@ public:
     // Remet tous les champs a zero et efface le message, sans rien annoncer : c'est
     // sur_reinitialiser() qui annonce UNE fois (EX-R3 : on revient a la liste complete).
     void reinitialiser();
+    void filtrer_sur_jour(const QDate &date);
 
     // Reconstruit les listes deroulantes a partir des services (DEF-FILTRES-01).
     // Idempotente : on peut l'appeler a chaque rechargement de la page. La selection est
@@ -175,6 +176,7 @@ private:
     // Vrai quand le message affiche vient de la barre (montant illisible) et non du
     // service : elle peut alors l'effacer elle-meme sans effacer un refus de RM-R1.
     bool m_erreur_de_saisie;
+    bool m_jour_exact_calendrier = false;
 
     // Sprint 03 : le conteneur des deux lignes de criteres, et le bouton qui les commande.
     // Nuls tant que installer_bouton_filtres() n'a pas ete appelee — la barre fonctionne

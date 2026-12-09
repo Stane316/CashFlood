@@ -670,3 +670,91 @@ QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &d
     }
     return totaux;
 }
+
+// S10 : lecture groupée en une requête, uniquement les dépenses et bornes inclusives.
+bool DepotTransaction::depenses_par_jour(const QDate &debut, const QDate &fin,
+                                         QList<DepenseJour> *resultats) const
+{
+    if (!resultats) {
+        return false;
+    }
+    resultats->clear();
+    if (!m_base || !debut.isValid() || !fin.isValid() || debut > fin) {
+        return false;
+    }
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "SELECT date_operation, SUM(montant), COUNT(*) FROM transactions "
+            "WHERE type = 'depense' AND date_operation >= ? AND date_operation <= ? "
+            "GROUP BY date_operation ORDER BY date_operation"))) {
+        return false;
+    }
+    requete.addBindValue(debut.toString(Qt::ISODate));
+    requete.addBindValue(fin.toString(Qt::ISODate));
+    if (!requete.exec()) {
+        return false;
+    }
+    QList<DepenseJour> lignes;
+    while (requete.next()) {
+        DepenseJour ligne;
+        ligne.date = QDate::fromString(requete.value(0).toString(), Qt::ISODate);
+        ligne.montant = requete.value(1).toLongLong();
+        ligne.nombre = requete.value(2).toInt();
+        if (!ligne.date.isValid() || ligne.montant <= 0 || ligne.nombre <= 0) {
+            return false;
+        }
+        lignes.append(ligne);
+    }
+    if (requete.lastError().isValid()) {
+        return false;
+    }
+    *resultats = lignes;
+    return true;
+}
+
+// Une seule requête pour le calendrier ET les analyses (noms joints, aucune lecture N+1).
+bool DepotTransaction::activites_par_jour(const QDate &debut, const QDate &fin,
+                                          QList<ActiviteJour> *resultats) const
+{
+    if (!resultats) {
+        return false;
+    }
+    resultats->clear();
+    if (!m_base || !debut.isValid() || !fin.isValid() || debut > fin) {
+        return false;
+    }
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+        "SELECT t.date_operation, t.categorie_id, c.nom, t.type, SUM(t.montant), COUNT(*) "
+        "FROM transactions t LEFT JOIN categories c ON c.id = t.categorie_id "
+        "WHERE t.date_operation >= ? AND t.date_operation <= ? "
+        "GROUP BY t.date_operation, t.categorie_id, c.nom, t.type "
+        "ORDER BY t.date_operation, t.categorie_id, t.type"))) {
+        return false;
+    }
+    requete.addBindValue(debut.toString(Qt::ISODate));
+    requete.addBindValue(fin.toString(Qt::ISODate));
+    if (!requete.exec()) {
+        return false;
+    }
+    QList<ActiviteJour> lignes;
+    while (requete.next()) {
+        ActiviteJour ligne;
+        ligne.date = QDate::fromString(requete.value(0).toString(), Qt::ISODate);
+        ligne.categorie_id = requete.value(1).toInt();
+        ligne.categorie_nom = requete.value(2).toString();
+        ligne.type = requete.value(3).toString() == QStringLiteral("revenu")
+                         ? TypeTransaction::revenu : TypeTransaction::depense;
+        ligne.montant = requete.value(4).toLongLong();
+        ligne.nombre = requete.value(5).toInt();
+        if (!ligne.date.isValid() || ligne.montant <= 0 || ligne.nombre <= 0) {
+            return false;
+        }
+        lignes.append(ligne);
+    }
+    if (requete.lastError().isValid()) {
+        return false;
+    }
+    *resultats = lignes;
+    return true;
+}

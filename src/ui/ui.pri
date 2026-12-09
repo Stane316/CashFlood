@@ -149,3 +149,8 @@ SOURCES += $$PWD/dialogues/dialogue_etiquettes.cpp
 HEADERS += $$PWD/dialogues/dialogue_accueil.h
 SOURCES += $$PWD/dialogues/dialogue_accueil.cpp
 FORMS += $$PWD/dialogues/dialogue_accueil.ui
+# S10 : calendrier thermique dessiné
+HEADERS += $$PWD/widgets/calendrier_thermique.h
+SOURCES += $$PWD/widgets/calendrier_thermique.cpp
+HEADERS += $$PWD/pages/page_analyses.h
+SOURCES += $$PWD/pages/page_analyses.cpp

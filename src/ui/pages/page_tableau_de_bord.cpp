@@ -21,6 +21,7 @@
 #include "core/modele/progression_budget.h"
 #include "core/services/service_budget.h"
 #include "ui/composants.h"
+#include "ui/pages/page_analyses.h"
 #include "ui/graphiques/graphiques.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
@@ -609,6 +610,44 @@ void PageTableauDeBord::rafraichir()
         if (liste != nullptr) {
             const int lignes = qMax(1, liste->count());
             liste->setMaximumHeight(qMin(140, 10 + 26 * lignes));
+        }
+    }
+}
+
+// S10 : onglet séparé, décidé pour conserver les KPI lisibles à 960 × 600.
+void PageTableauDeBord::installer_analyses(ServiceTransaction *transactions,
+                                            ServiceCategorie *categories)
+{
+    if (m_analyses || !transactions) {
+        return;
+    }
+    QTabWidget *onglets = findChild<QTabWidget *>(QStringLiteral("onglets_tableau_de_bord"));
+    if (!onglets) {
+        QWidget *chiffres = findChild<QWidget *>(QStringLiteral("contenu_chiffres"));
+        if (!chiffres || !layout()) {
+            return;
+        }
+        layout()->removeWidget(chiffres);
+        onglets = new QTabWidget(this);
+        onglets->setObjectName(QStringLiteral("onglets_tableau_de_bord"));
+        onglets->addTab(chiffres, tr("Chiffres"));
+        layout()->addWidget(onglets);
+    }
+    m_analyses = new PageAnalyses(transactions, categories, onglets);
+    onglets->addTab(m_analyses, tr("Analyses"));
+    connect(m_analyses, &PageAnalyses::jour_choisi, this, &PageTableauDeBord::jour_choisi);
+    connect(onglets, &QTabWidget::currentChanged, this, [this, onglets](int index) {
+        if (onglets->widget(index) == m_analyses) {
+            m_analyses->rafraichir_si_necessaire();
+        }
+    });
+}
+void PageTableauDeBord::invalider_analyses()
+{
+    if (m_analyses) {
+        m_analyses->invalider();
+        if (m_analyses->isVisible()) {
+            m_analyses->rafraichir_si_necessaire();
         }
     }
 }

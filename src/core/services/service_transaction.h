@@ -12,6 +12,8 @@
 #include <QList>
 #include <QObject>
 
+#include "core/modele/depense_jour.h"
+#include "core/modele/activite_jour.h"
 #include "core/modele/filtre_transactions.h"
 #include "core/modele/resultat.h"
 #include "core/modele/transaction.h"
@@ -31,6 +33,12 @@ public:
                        DepotCompte *depotCompte,
                        DepotCategorie *depotCategorie,
                        QObject *parent = nullptr);
+
+    // S10 : expose l'agrégat journalier sans faire remonter le dépôt à l'interface.
+    bool depenses_par_jour(const QDate &debut, const QDate &fin,
+                           QList<DepenseJour> *resultats) const;
+    bool activites_par_jour(const QDate &debut, const QDate &fin,
+                            QList<ActiviteJour> *resultats) const;
 
     // M6 (S1) : DEUX etapes. 1) le depot applique les criteres STRUCTURES (compte, categorie,
     // type, dates, montants) et ignore le texte (E6). 2) le texte est traite ICI, en C++,

@@ -293,3 +293,16 @@ Resultat ServiceTransaction::valider(const Transaction &transaction) const
 
     return Resultat::ok();
 }
+
+// S10 : les bornes sont contrôlées par le dépôt ; aucune requête dans l'interface.
+bool ServiceTransaction::depenses_par_jour(const QDate &debut, const QDate &fin,
+                                           QList<DepenseJour> *resultats) const
+{
+    return m_depotTransaction && m_depotTransaction->depenses_par_jour(debut, fin, resultats);
+}
+
+bool ServiceTransaction::activites_par_jour(const QDate &debut, const QDate &fin,
+                                            QList<ActiviteJour> *resultats) const
+{
+    return m_depotTransaction && m_depotTransaction->activites_par_jour(debut, fin, resultats);
+}
