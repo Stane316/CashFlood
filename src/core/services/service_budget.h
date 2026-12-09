@@ -14,9 +14,13 @@
 #include <QList>
 #include <QObject>
 
+#include <QSet>
+
+#include "core/modele/alerte_budget.h"
 #include "core/modele/budget.h"
 #include "core/modele/progression_budget.h"
 #include "core/modele/resultat.h"
+#include "core/modele/transaction.h"
 
 class DepotBudget;
 class DepotCategorie;
@@ -65,6 +69,37 @@ public:
     // budgets, pas des milliers. Si cela pesait un jour, la requête groupée appartiendrait
     // à DepotTransaction, pas à ce service.
     QList<ProgressionBudget> progressions(const QDate &date_reference) const;
+
+    // ------------------------------------------------------------------------
+    // Sprint 07 (N-6) — les alertes de budget au moment de la depense
+    // ------------------------------------------------------------------------
+    // « Quels budgets cette depense vient-elle de faire franchir ? » La transaction est
+    // DEJA enregistree quand on pose la question : progressions() la compte donc deja, et
+    // l'etat d'avant se retrouve en retranchant le montant. Rien n'est stocke en base.
+    //
+    // Trois refus, qui sont les cas limites de la fiche :
+    //   - un revenu ne franchit rien : seules les depenses sont regardees ;
+    //   - un budget sans plafond (0) n'a pas d'echelle : il ne peut pas etre franchi ;
+    //   - une operation datee hors de la periode de reference (celle du jour) ne touche pas
+    //     les budgets du mois : elle ne declenche rien.
+    //
+    // Le seuil 80 n'est PAS redefini ici : il est demande a la meme constante que le tableau
+    // de bord (voir SEUIL_ALERTE ci-dessous, seule verite du produit).
+    //
+    // La fonction n'est pas const : elle retient les alertes de 80 % deja emises pour la
+    // periode (une seule par budget et par periode). Ce souvenir vit en memoire, pas en
+    // base : au redemarrage, on ne re-signale pas ce qui etait deja su.
+    QList<AlerteBudget> alertes_de_depense(TypeTransaction type, int categorie_id,
+                                           qint64 montant, const QDate &date_operation,
+                                           const QDate &date_reference = QDate());
+
+    // Le seuil d'alerte, en pourcentage du plafond. Le tableau de bord, la page Budgets et
+    // les notifications lisent TOUS cette valeur : trois copies d'un meme 80 finiraient par
+    // diverger.
+    static int seuil_alerte() { return 80; }
+
+    // Oublie les alertes deja emises (reinitialisation des donnees, et tests).
+    void oublier_alertes() { m_alertes_80.clear(); }
 
     // ------------------------------------------------------------------------
     // S9a — les trois chiffres du tableau de bord (BO-8)
@@ -171,6 +206,16 @@ private:
     // remplacés par leur version nettoyée (espaces retirés, doublons retirés).
     Resultat valider(QString *nom, qint64 plafond, QList<int> *categories_ids) const;
 
+    // Le verdict pour UN budget : depassement, franchissement du seuil, ou rien. Sorti de
+    // alertes_de_depense() pour que la boucle reste courte, et pour que la regle « une fois
+    // par periode » se lise a un seul endroit.
+    bool verdict_pour_budget(const ProgressionBudget &suivi, int pourcentage_avant,
+                             const QString &cle, AlerteBudget *alerte);
+
+    // Vrai si l'operation datee tombe dans la MEME periode budgetaire que la reference.
+    bool concerne_la_periode_courante(const QDate &date_operation,
+                                      const QDate &date_reference) const;
+
     // Enregistre via une fonction du dépôt, entourée d'une transaction (tout ou rien).
     Resultat enregistrer_en_transaction(const Budget &budget, bool est_creation);
     // S06 : le corps commun des deux totaux de periode. Prend la periode en parametre pour
@@ -181,6 +226,8 @@ private:
     DepotTransaction *m_depot_transaction;
     DepotCategorie *m_depot_categorie;
     ServiceParametres *m_parametres;
+    // Les alertes de 80 % deja emises : « identifiant du budget / debut de periode ».
+    QSet<QString> m_alertes_80;
     GestionnaireBase *m_gestionnaire;
 
     Q_DISABLE_COPY(ServiceBudget)
