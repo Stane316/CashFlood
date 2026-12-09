@@ -72,8 +72,9 @@ public:
     // dialogue n'a pas a savoir ou se trouve la pile, ni comment elle s'empile. Publique
     // parce que c'est l'API que les pages appellent (page_transactions l'utilise via la pile
     // qu'on lui installe, les autres pages passent par ici).
-    void notifier(const QString &texte, Toast::Type type, const QString &action = QString(),
-                  int duree_en_ms = Toast::DUREE_STANDARD);
+    void notifier(const QString &texte, Toast::Type type, const QString &action = QString())
+    { notifier(texte, type, action, Toast::duree_par_type(type)); }
+    void notifier(const QString &texte, Toast::Type type, const QString &action, int duree_en_ms);
     PileToasts *pile_toasts() const { return m_pile_toasts; }
     void demarrer_accueil();
 

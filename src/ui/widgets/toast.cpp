@@ -5,8 +5,7 @@
 // Auteur  : Stane            Date : 12/12/2026
 // Remarque: aucune couleur n'est ecrite ici : les quatre variantes sont des proprietes lues
 //           par la feuille globale (theme.cpp), comme soldePositif sur la page Comptes.
-//           Aucun nombre de duree n'est ecrit ici non plus : 4 s et 6 s sont des jetons
-//           publics du widget (DUREE_STANDARD, DUREE_ANNULABLE), lus par les tests.
+//           La durée par défaut dépend du type ; les durées explicites restent respectées.
 // ----------------------------------------------------------------------------
 #include "ui/widgets/toast.h"
 
@@ -61,6 +60,7 @@ Toast::Toast(QWidget *parent)
 
     m_minuteur = new QTimer(this);
     m_minuteur->setSingleShot(true);
+    m_minuteur->setTimerType(Qt::PreciseTimer);
     connect(m_minuteur, &QTimer::timeout, this, &Toast::expirer);
 }
 
@@ -71,8 +71,7 @@ void Toast::construire_interface()
     setObjectName(QStringLiteral("toast"));
     setAttribute(Qt::WA_StyledBackground, true);
 
-    // Critere de sortie : un toast ne prend JAMAIS le focus. On le pose sur le cadre, sur
-    // ses etiquettes et sur son bouton : aucun enfant ne peut le reprendre au clavier.
+    // Le toast n'interrompt pas une saisie. Le bouton Fermer reste accessible par Tab.
     setFocusPolicy(Qt::NoFocus);
 
     auto *disposition = new QHBoxLayout(this);
@@ -89,10 +88,25 @@ void Toast::construire_interface()
     m_action->setFlat(true);
     m_action->setVisible(false);
     connect(m_action, &QPushButton::clicked, this, [this]() {
+        // Le QTimer peut etre retarde par une boucle d'evenements occupee : refuser
+        // aussi tout clic recu apres la duree reelle, meme si le fondu n'a pas commence.
+        if (m_horloge_action.isValid() && m_horloge_action.elapsed() >= m_delai_action) {
+            expirer();
+            return;
+        }
         emit action_demandee();   // l'appelant annule ce qu'il a fait
         expirer();                // et le toast a fini son travail
     });
     disposition->addWidget(m_action, 0, Qt::AlignVCenter);
+    m_fermer = new QPushButton(QString::fromUtf8("×"), this);
+    m_fermer->setObjectName(QStringLiteral("toastFermer"));
+    m_fermer->setAccessibleName(tr("Fermer la notification"));
+    m_fermer->setToolTip(tr("Fermer la notification"));
+    m_fermer->setFocusPolicy(Qt::StrongFocus);
+    m_fermer->setFlat(true);
+    m_fermer->installEventFilter(this);
+    connect(m_fermer, &QPushButton::clicked, this, &Toast::expirer);
+    disposition->addWidget(m_fermer, 0, Qt::AlignTop);
 }
 
 void Toast::ajouter_le_contenu(QHBoxLayout *disposition)
@@ -178,13 +192,53 @@ void Toast::applique_style(Type type)
     Theme::appliquer_variante(this, variante);
 }
 
+int Toast::duree_par_type(Type type)
+{
+    switch (type) {
+    case Type::avertissement: return 7000;
+    case Type::erreur: return 8000;
+    default: return 5000;
+    }
+}
+void Toast::actualiser_pause()
+{
+    if (m_est_termine) { return; }
+    // Une action reversible garde sa duree reelle : jamais de pause d'undo.
+    if (m_action->text().isEmpty() && (m_survol || m_focus_fermer)) {
+        if (m_minuteur->isActive()) {
+            m_restant_ms = qMax(0, m_minuteur->remainingTime());
+            m_minuteur->stop();
+        }
+    } else if (!m_minuteur->isActive()) {
+        m_minuteur->start(qMax(1, m_restant_ms));
+    }
+}
+void Toast::enterEvent(QEvent *evenement)
+{
+    m_survol = true; actualiser_pause(); QFrame::enterEvent(evenement);
+}
+void Toast::leaveEvent(QEvent *evenement)
+{
+    m_survol = false; actualiser_pause(); QFrame::leaveEvent(evenement);
+}
+bool Toast::eventFilter(QObject *objet, QEvent *evenement)
+{
+    if (objet == m_fermer && (evenement->type() == QEvent::FocusIn || evenement->type() == QEvent::FocusOut)) {
+        m_focus_fermer = evenement->type() == QEvent::FocusIn; actualiser_pause();
+    }
+    return QFrame::eventFilter(objet, evenement);
+}
 void Toast::afficher(const QString &texte, Type type, const QString &action, int duree_en_ms)
 {
+    ++m_generation;
+    m_animation->stop();
     m_type = type;
     m_est_termine = false;
     m_a_signale = false;
 
     m_texte->setText(texte);
+    m_action->setEnabled(true);
+    m_fermer->setEnabled(true);
     m_action->setText(action);
     m_action->setVisible(!action.isEmpty());
     applique_style(type);
@@ -196,7 +250,16 @@ void Toast::afficher(const QString &texte, Type type, const QString &action, int
     // Le rafraichissement d'un toast identique repart pour une duree pleine : la minuterie
     // est relancee, jamais cumulee.
     m_minuteur->stop();
-    m_minuteur->start(duree_en_ms > 0 ? duree_en_ms : DUREE_STANDARD);
+    m_restant_ms = duree_en_ms > 0 ? duree_en_ms : DUREE_STANDARD;
+    m_delai_action = m_restant_ms;
+    m_horloge_action.start();
+    actualiser_pause();
+}
+
+int Toast::temps_restant() const
+{
+    if (m_est_termine) { return 0; }
+    return m_minuteur->isActive() ? qMax(0, m_minuteur->remainingTime()) : m_restant_ms;
 }
 
 void Toast::expirer()
@@ -206,6 +269,8 @@ void Toast::expirer()
     }
     m_est_termine = true;
     m_minuteur->stop();
+    m_action->setEnabled(false);
+    m_fermer->setEnabled(false);
 
     // Fondu de sortie (180 ms, jeton « normal »), puis le garde-fou.
     m_animation->stop();
@@ -213,7 +278,10 @@ void Toast::expirer()
     m_animation->setEndValue(OPACITE_EFFACEE);
     m_animation->setDuration(Jetons::Mouvement::normal);
     m_animation->start();
-    QTimer::singleShot(Jetons::Mouvement::normal + GARDE_FIN_MS, this, [this]() { terminer(); });
+    const unsigned int generation = m_generation;
+    QTimer::singleShot(Jetons::Mouvement::normal + GARDE_FIN_MS, this, [this, generation]() {
+        if (generation == m_generation && m_est_termine) { terminer(); }
+    });
 }
 
 void Toast::terminer()
@@ -273,6 +341,45 @@ Toast *PileToasts::notifier(const QString &texte, Toast::Type type, const QStrin
         m_attente.append(demande);
         return nullptr;
     }
+    return creer(demande);
+}
+
+Toast *PileToasts::notifier_prioritaire(const QString &texte, Toast::Type type,
+                                         const QString &action, int duree_en_ms)
+{
+    // Un geste reversible doit etre visible immediatement. Les deux actions de la page
+    // Transactions possedent chacune un message distinct ; les doublons sont rafraichis.
+    for (Toast *visible : m_visibles) {
+        if (visible->texte() == texte && visible->type() == type
+            && visible->bouton_action()->text() == action) {
+            visible->afficher(texte, type, action, duree_en_ms);
+            return visible;
+        }
+    }
+    if (m_visibles.size() >= VISIBLES_MAX) {
+        Toast *victime = nullptr;
+        for (Toast *visible : m_visibles) {
+            if (visible->bouton_action()->text().isEmpty()) { victime = visible; break; }
+        }
+        if (!victime) {
+            // Aucun toast informatif a suspendre : ne jamais creer une action factice en file.
+            return nullptr;
+        }
+        const int restant = victime->temps_restant();
+        if (restant > 0) {
+            Demande report;
+            report.texte = victime->texte(); report.type = victime->type();
+            report.duree = restant;
+            m_attente.prepend(report);
+        }
+        m_visibles.removeOne(victime);
+        m_disposition->removeWidget(victime);
+        victime->hide();
+        victime->deleteLater();
+    }
+    Demande demande;
+    demande.texte = texte; demande.type = type; demande.action = action;
+    demande.duree = duree_en_ms;
     return creer(demande);
 }
 

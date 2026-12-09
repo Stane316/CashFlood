@@ -4,14 +4,14 @@
 //           empile en bas a droite de la zone de contenu.
 // Module  : M8-U (socle visuel)   Exigences : N-6 · criteres de sortie du sprint 07
 // Auteur  : Stane            Date : 11/12/2026
-// Remarque: un toast INFORME, il ne bloque jamais. Il ne prend pas le focus, il ne se place
-//           pas devant une saisie, et il s'efface seul. Le seul geste qu'il offre est
-//           « Annuler », et seulement quand l'action est reversible.
+// Remarque: un toast informe sans voler le focus. Sa fermeture est accessible au clavier ;
+//           le délai informatif est suspendu au survol ou focus ; jamais les actions réversibles.
 // ----------------------------------------------------------------------------
 #ifndef TOAST_H
 #define TOAST_H
 
 #include <QFrame>
+#include <QElapsedTimer>
 #include <QList>
 #include <QString>
 
@@ -41,8 +41,8 @@ public:
 
     enum
     {
-        // 4 s : une confirmation de succes. 6 s : une action encore annulable (suppression).
-        // Mesures demandees par la fiche : 4 s (+/- 0,5) et 6 s pour la suppression.
+        // Valeurs historiques conservées pour les appelants qui les demandent explicitement.
+        // Les durées automatiques par type sont définies par duree_par_type().
         DUREE_STANDARD = 4000,
         DUREE_ANNULABLE = 6000,
         LARGEUR_MAX = 340
@@ -50,9 +50,10 @@ public:
 
     explicit Toast(QWidget *parent = nullptr);
 
-    // Affiche (ou rafraichit) le toast. Une duree de 0 garde la duree standard.
-    void afficher(const QString &texte, Type type, const QString &action = QString(),
-                  int duree_en_ms = DUREE_STANDARD);
+    // Affiche (ou rafraichit) le toast. Sans durée explicite, choisit la durée selon le type. Zéro garde 4 s.
+    void afficher(const QString &texte, Type type, const QString &action = QString())
+    { afficher(texte, type, action, duree_par_type(type)); }
+    void afficher(const QString &texte, Type type, const QString &action, int duree_en_ms);
 
     // Fait disparaitre le toast maintenant (bouton, minuterie, fin de vie de la pile).
     void expirer();
@@ -64,6 +65,8 @@ public:
     bool a_action() const;
     bool est_termine() const { return m_a_signale; }
     QPushButton *bouton_action() const { return m_action; }
+    static int duree_par_type(Type type);
+    int temps_restant() const;
 
 signals:
     // Emis quand l'utilisateur clique « Annuler ». La pile ne fait rien de ce signal :
@@ -72,7 +75,12 @@ signals:
     // Emis UNE fois, quand le toast a fini sa vie (minuterie, clic, ou fermeture).
     void termine(Toast *toast);
 
+protected:
+    void enterEvent(QEvent *evenement) override;
+    void leaveEvent(QEvent *evenement) override;
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
 private:
+    void actualiser_pause();
     // Construit les widgets enfants : le cadre, l'icone, les deux etiquettes et le bouton.
     // Separee du constructeur pour que celui-ci reste court et lisible.
     void construire_interface();
@@ -86,6 +94,13 @@ private:
     QLabel *m_mot = nullptr;
     QLabel *m_texte = nullptr;
     QPushButton *m_action = nullptr;
+    QPushButton *m_fermer = nullptr;
+    int m_restant_ms = 0;
+    int m_delai_action = 0;
+    QElapsedTimer m_horloge_action;
+    unsigned int m_generation = 0;
+    bool m_survol = false;
+    bool m_focus_fermer = false;
     QGraphicsOpacityEffect *m_opacite = nullptr;
     QPropertyAnimation *m_animation = nullptr;
     QTimer *m_minuteur = nullptr;
@@ -110,8 +125,13 @@ public:
     explicit PileToasts(QWidget *parent = nullptr);
 
     // Rend le toast cree (ou rafraichi). L'appelant peut connecter action_demandee.
-    Toast *notifier(const QString &texte, Toast::Type type, const QString &action = QString(),
-                    int duree_en_ms = Toast::DUREE_STANDARD);
+    Toast *notifier(const QString &texte, Toast::Type type, const QString &action = QString())
+    { return notifier(texte, type, action, Toast::duree_par_type(type)); }
+    Toast *notifier(const QString &texte, Toast::Type type, const QString &action, int duree_en_ms);
+
+    // Reversibilite : place immediate en suspendant une notification sans action.
+    Toast *notifier_prioritaire(const QString &texte, Toast::Type type,
+                               const QString &action, int duree_en_ms);
 
     int nombre_visibles() const { return m_visibles.size(); }
     int nombre_en_attente() const { return m_attente.size(); }
