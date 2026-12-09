@@ -394,6 +394,13 @@ void FenetrePrincipale::construire_interface()
     setCentralWidget(centrale);
 
     m_etiquette_etat = new QLabel;
+    // Sprint 04 : un nom d'objet, pour que la recette et les tests puissent demander
+    // « ce texte tient-il ? » sans chercher un QLabel au hasard dans la barre d'etat.
+    // Nommee « etiquette_base » et non « etiquette_etat » : la page Reglages a DEJA un
+    // enfant de ce nom-la (son propre retour d'enregistrement), et deux widgets du meme nom
+    // dans une meme fenetre font que findChild() rend l'un ou l'autre -- mesure du 10/12,
+    // le test de la barre d'etat lisait le message de la page Reglages.
+    m_etiquette_etat->setObjectName(QStringLiteral("etiquette_base"));
     statusBar()->addPermanentWidget(m_etiquette_etat);
 }
 
@@ -486,16 +493,42 @@ void FenetrePrincipale::rafraichir_barre_etat()
     }
 
     if (!m_contexte.est_base_ouverte) {
-        m_etiquette_etat->setText(tr("Base indisponible — %1").arg(m_contexte.chemin_base));
+        m_etat_texte = tr("Base indisponible — %1").arg(m_contexte.chemin_base);
+        appliquer_texte_etat();
         return;
     }
 
     const int comptes = m_contexte.comptes ? m_contexte.comptes->lister().size() : 0;
+    m_etat_texte = tr("Base : %1  ·  schéma v%2  ·  %3 compte(s)")
+                       .arg(QDir::toNativeSeparators(m_contexte.chemin_base))
+                       .arg(m_contexte.version_schema)
+                       .arg(comptes);
+    appliquer_texte_etat();
+}
+
+void FenetrePrincipale::appliquer_texte_etat()
+{
+    if (m_etiquette_etat == nullptr) {
+        return;
+    }
+
+    // Sprint 04 : mesure du 10/12 -- avec un chemin de base long (« .../Documents/CashFlood/
+    // donnees/ma_base_cashflood.db "), le texte depassait la largeur de la fenetre en
+    // 960 x 600 et Qt le coupait net au bord : « ... schema v » et le nombre de comptes
+    // disparaissait. Une etiquette ne coupe pas toute seule, elle rogne. On coupe donc
+    // nous-memes, au milieu, avec des points de suspension, et le texte entier part dans
+    // l'infobulle.
+    const int reservee = 220;   // place laissee aux messages temporaires (showMessage)
+    const int largeur = qMax(160, statusBar()->width() - reservee);
     m_etiquette_etat->setText(
-        tr("Base : %1  ·  schéma v%2  ·  %3 compte(s)")
-            .arg(QDir::toNativeSeparators(m_contexte.chemin_base))
-            .arg(m_contexte.version_schema)
-            .arg(comptes));
+        m_etiquette_etat->fontMetrics().elidedText(m_etat_texte, Qt::ElideMiddle, largeur));
+    m_etiquette_etat->setToolTip(m_etat_texte);
+}
+
+void FenetrePrincipale::resizeEvent(QResizeEvent *evenement)
+{
+    QMainWindow::resizeEvent(evenement);
+    appliquer_texte_etat();
 }
 
 // ------------------------------------------------------------------------------------------

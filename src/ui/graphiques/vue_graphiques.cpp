@@ -20,6 +20,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
+#include <QTimer>
 #include <QSet>
 #include <QVBoxLayout>
 
@@ -51,6 +52,25 @@ const int PARTS_AFFICHEES = 8;
 // Le nombre de mois des barres. Six : un semestre se lit d'un coup d'oeil, et c'est la
 // meme fenetre que la periode budgetaire d'un mois vue de haut.
 const int MOIS_AFFICHES = 6;
+
+// Sprint 04 : hauteur minimale d'une figure (px). Nommee, jamais en clair dans le code :
+// c'est la meme valeur pour les deux graphiques, et la recette la cite.
+const int HAUTEUR_MINIMALE_GRAPHIQUE = 220;
+
+// Sprint 04 : ce qu'il faut de largeur pour qu'une etiquette de mois tienne entiere, et le
+// nombre de mois qu'on ne descend jamais en dessous (trois, sinon la courbe ne veut plus rien
+// dire). Voir VueGraphiques::mois_a_afficher().
+// 62 px : mesure du 10/12 -- a 50 px par colonne « sept. » etait coupe, a 62 il tient
+// entier (Qt garde une marge de chaque cote de l'etiquette). Avec cette valeur le nombre de
+// mois tombe juste aux trois tailles de la recette : 6 a 1440 x 900, 5 a 1100 x 720,
+// 4 a 960 x 600.
+const int LARGEUR_MINIMALE_ETIQUETTE = 62;
+const int LARGEUR_AXE_VALEURS = 110;
+const int MOIS_AFFICHES_MIN = 3;
+
+// Sprint 04 : largeur de carte en dessous de laquelle la legende du camembert passe sous la
+// figure (px). Mesure du 10/12 : a 386 px, « Alimentation (100 %) » etait coupe a droite.
+const int LARGEUR_LEGENDE_A_DROITE = 500;
 
 QString nom_du_mois(int mois)
 {
@@ -146,7 +166,16 @@ void VueGraphiques::construire_interface()
     m_vue_categories = new QChartView(carte_categories);
     m_vue_categories->setObjectName(QStringLiteral("graphique_categories"));
     static_cast<QChartView *>(m_vue_categories)->setRenderHint(QPainter::Antialiasing);
-    m_vue_categories->setMinimumHeight(240);
+    // SPRINT 04 (cause n° 4 de la methode) : une QChartView est un QGraphicsView, dont la
+    // politique par defaut laisse le widget prendre sa taille SOUHAITEE quand la place
+    // manque, et ne pas grandir quand elle abonde. Mesure du 10/12 avant correction : la
+    // vue restait a 531 px dans un onglet de 641 px a 1440 x 900. `Expanding` des deux
+    // cotes fait exactement ce qu'on veut : la figure suit la fenetre dans les deux sens.
+    m_vue_categories->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // SPRINT 04 (cause n° 6) : le minimum n'est pas un maximum. 240 px empechait la page
+    // de tenir dans 960 x 600 sans rien rogner ; 220 px -- la hauteur d'une figure encore
+    // lisible avec son titre et sa legende -- suffit, et « Expanding » fait le reste.
+    m_vue_categories->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);
     colonne_categories->addWidget(m_vue_categories, 1);
 
     // --- Carte 2 : les revenus et les depenses par mois ----------------------
@@ -165,7 +194,8 @@ void VueGraphiques::construire_interface()
     m_vue_mois = new QChartView(carte_mois);
     m_vue_mois->setObjectName(QStringLiteral("graphique_mois"));
     static_cast<QChartView *>(m_vue_mois)->setRenderHint(QPainter::Antialiasing);
-    m_vue_mois->setMinimumHeight(240);
+    m_vue_mois->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);   // cause n° 4
+    m_vue_mois->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);                    // cause n° 6
     colonne_mois->addWidget(m_vue_mois, 1);
 
     rangee->addWidget(carte_categories, 1);
@@ -277,7 +307,8 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
         serie->setLabelsVisible(false);
         graphique->addSeries(serie);
         graphique->legend()->setVisible(true);
-        graphique->legend()->setAlignment(Qt::AlignRight);
+        // Sprint 04 : a droite dans une carte large, sous la figure dans une carte etroite.
+        graphique->legend()->setAlignment(m_legende_en_bas ? Qt::AlignBottom : Qt::AlignRight);
         // La legende en petit : mesure du 08/12, « Restaurant (12 %) » sortait tronque a la
         // taille de police par defaut dans une carte de 500 px.
         QFont police_legende = graphique->legend()->font();
@@ -291,10 +322,64 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
     static_cast<QChartView *>(m_vue_categories)->setChart(graphique);
 }
 
+int VueGraphiques::mois_a_afficher() const
+{
+    if (m_vue_mois == nullptr || m_vue_mois->width() <= 0) {
+        return MOIS_AFFICHES_MAX;
+    }
+
+    // Mesure du 10/12 : Qt laisse environ 60 px par etiquette sur un axe de categories
+    // (un nom de mois en occupe 35, le reste est la respiration entre deux). En dessous de
+    // 220 px de largeur de vue, l'axe des valeurs et les marges prennent 110 px : c'est
+    // cette largeur utile qui decide du nombre de mois.
+    const int largeur_utile = m_vue_mois->width() - LARGEUR_AXE_VALEURS;
+    const int possible = largeur_utile / LARGEUR_MINIMALE_ETIQUETTE;
+    return qBound(MOIS_AFFICHES_MIN, possible, MOIS_AFFICHES_MAX);
+}
+
+void VueGraphiques::resizeEvent(QResizeEvent *evenement)
+{
+    QWidget::resizeEvent(evenement);
+    // Les ENFANTS sont redimensionnes APRES ce signal : lire leur largeur ici donne celle
+    // d'avant (mesure du 10/12 : trois mois dessines dans une fenetre de 1440 px). On repasse
+    // donc une fois la mise en page faite. singleShot(0) ne coute rien et ne s'execute pas
+    // dans la pile de l'evenement de redimensionnement.
+    QTimer::singleShot(0, this, &VueGraphiques::ajuster_affichage);
+}
+
+void VueGraphiques::ajuster_affichage()
+{
+    bool redessiner_les_barres = false;
+    const int mois = mois_a_afficher();
+    if (mois != m_mois_a_affiches) {
+        m_mois_a_affiches = mois;
+        redessiner_les_barres = true;
+    }
+
+    // La legende du camembert : a droite tant que la carte est large, dessous sinon.
+    bool redessiner_le_camembert = false;
+    const bool etroite = m_vue_categories != nullptr
+                         && m_vue_categories->width() > 0
+                         && m_vue_categories->width() < LARGEUR_LEGENDE_A_DROITE;
+    if (etroite != m_legende_en_bas) {
+        m_legende_en_bas = etroite;
+        redessiner_le_camembert = true;
+    }
+
+    // Rien a redessiner : on ne reconstruit pas les figures a chaque pixel de deplacement.
+    const QDate aujourdhui = QDate::currentDate();
+    if (redessiner_les_barres) {
+        dessiner_barres(aujourdhui);
+    }
+    if (redessiner_le_camembert) {
+        dessiner_camembert(aujourdhui);
+    }
+}
+
 void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
 {
     const QList<ServiceBudget::TotauxMois> mois =
-        m_service->totaux_par_mois(aujourdhui, MOIS_AFFICHES);
+        m_service->totaux_par_mois(aujourdhui, m_mois_a_affiches);
 
     QChart *graphique = new QChart();
     graphique->setBackgroundVisible(false);
@@ -320,8 +405,11 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
         *revenus << en_revenus;
         *depenses << en_depenses;
         maximum = qMax(maximum, qMax(en_revenus, en_depenses));
-        etiquettes.append(
-            QStringLiteral("%1 %2").arg(nom_du_mois(un_mois.mois)).arg(un_mois.annee));
+        // SPRINT 04 : le mois SEUL. Mesure du 10/12 : « juil. 2026 » etait plus large que
+        // la colonne que Qt lui donne, et Qt coupait (« juil. 2... ») -- en biais comme a
+        // plat, il coupait encore. L'annee n'a pas besoin d'etre repetee six fois : elle
+        // est dans le titre de l'axe, juste en dessous (voir plus bas).
+        etiquettes.append(nom_du_mois(un_mois.mois));
     }
 
     QBarSeries *serie = new QBarSeries(graphique);
@@ -331,6 +419,15 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
 
     QBarCategoryAxis *axe_x = new QBarCategoryAxis(graphique);
     axe_x->append(etiquettes);
+    // L'annee, une fois, sous les mois : « 2026 », ou « 2025 - 2026 » quand les six mois
+    // traversent un changement d'annee. Aucune information perdue, aucune colonne elargie.
+    if (!mois.isEmpty()) {
+        const int premiere = mois.first().annee;
+        const int derniere = mois.last().annee;
+        axe_x->setTitleText(premiere == derniere
+                                ? QString::number(derniere)
+                                : tr("%1 - %2").arg(premiere).arg(derniere));
+    }
     graphique->addAxis(axe_x, Qt::AlignBottom);
 
     QValueAxis *axe_y = new QValueAxis(graphique);

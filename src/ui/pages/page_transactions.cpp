@@ -39,7 +39,11 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     disposition->setContentsMargins(0, 0, 0, 0);
     // S8b : 12 px entre deux blocs, pas 16. C'est peu, mais multiplie par quatre blocs, c'est
     // 12 px rendus au tableau — et c'est la difference entre trois lignes et quatre a 720 px.
-    disposition->setSpacing(Jetons::Espace::m);
+    // SPRINT 04 : 8 px. Mesure du 10/12 a 960 x 600 : la page demandait 364 px pour 341 et
+    // son tableau depassait de 11 px sous le bord (le bas de la vue etait coupe). Trois
+    // espaces de 8 au lieu de 12 rendent 12 px : la page tient, et le tableau garde ses
+    // trois lignes entieres dans la plus petite fenetre permise.
+    disposition->setSpacing(Jetons::Espace::s);
 
     // --- Resume : quatre nombres, en blocs separes -------------------------
     auto *carte_resume = Composants::carte(this);
@@ -51,7 +55,10 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     disposition_resume->addWidget(creer_bloc_resume(tr("Opérations"), m_nombre));
     disposition_resume->addWidget(creer_bloc_resume(tr("Revenus"), m_revenus));
     disposition_resume->addWidget(creer_bloc_resume(tr("Dépenses"), m_depenses));
-    disposition_resume->addWidget(creer_bloc_resume(tr("Solde"), m_solde));
+    // D-SOLDE (validee par Stane le 10/12) : ce chiffre est « revenus - depenses de la
+    // selection », pas le solde des comptes. Il s'appelle desormais « Flux net » : deux
+    // nombres differents ne doivent pas porter le meme nom d'un ecran a l'autre.
+    disposition_resume->addWidget(creer_bloc_resume(tr("Flux net"), m_solde));
     disposition_resume->addStretch(1);
     disposition->addWidget(carte_resume);
 
@@ -118,9 +125,15 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     // JAMAIS retomber a une seule ligne. Pas plus : une hauteur mini superieure a la place
     // disponible ne donne pas un grand tableau, elle fait deborder la page (essaye a 5 lignes
     // le 07/12 : 91 px de tableau passes sous le bord, et trois lignes visibles).
+    // SPRINT 04 (cause n° 6) : le plancher etait de trois lignes. A 960 x 600 il ne tenait
+    // pas (mesure : 11 px de depassement, le bas de la vue coupe) et forcait la page a
+    // deborder. Il passe a DEUX lignes : le tableau ne depasse plus jamais sa page, et la
+    // promesse qui compte -- jamais une seule ligne, jamais le retour du 07/12 -- tient
+    // toujours. Au-dessus de 720 px de haut, cinq lignes restent visibles (mesure du
+    // sprint 03) : ce plancher ne se voit que dans la plus petite fenetre.
     const int hauteur_ligne = m_vue->verticalHeader()->defaultSectionSize();
     const int hauteur_entete = m_vue->horizontalHeader()->sizeHint().height();
-    m_vue->setMinimumHeight(hauteur_entete + 3 * hauteur_ligne + 4);
+    m_vue->setMinimumHeight(hauteur_entete + 2 * hauteur_ligne + 4);
     disposition->addWidget(m_vue, 1);
 
     // --- Etats vides -------------------------------------------------------

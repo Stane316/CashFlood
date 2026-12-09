@@ -171,11 +171,25 @@ void PageTableauDeBord::construire_interface()
     m_alertes->setSelectionMode(QAbstractItemView::NoSelection);
     m_alertes->setFocusPolicy(Qt::NoFocus);
     m_alertes->setFrameShape(QFrame::NoFrame);
-    m_alertes->setMaximumHeight(120);
+    // SPRINT 04 (cause n° 6 de la methode) : un MAXIMUM de 120 px, pose le 07/12 « pour que
+    // ca tienne ». Un maximum interdit a l'ecran large d'utiliser sa hauteur. Mesure du
+    // 10/12 : a 1440 x 900, 340 px attendaient sous le dernier bloc et la liste restait
+    // coincee a 120. Il est retire (voir plus bas pourquoi pas remplace par un minimum).
+    // Un minimum de 120 px a d'abord ete essaye : il faisait deborder l'onglet a 960 x 600
+    // (mesure : un widget rogne, la page demandant plus que ses 341 px). Le maximum comme le
+    // minimum sont donc retires : la hauteur de la liste vient de l'etirement du bloc, qui la
+    // fait grandir a 1440 x 900 et la laisse se reduire dans la petite fenetre sans jamais
+    // rien couper. Un QListWidget sait deja defiler quand il manque de place.
     colonne_alertes->addWidget(m_alertes);
 
-    page->addWidget(bloc(QStringLiteral("Alertes de dépassement"), contenu_alertes));
-    page->addStretch(1);
+    // SPRINT 04 (cause n° 1) : le ressort terminal de l'onglet « Chiffres » est CONSERVE --
+    // un tableau de bord court garde son contenu en haut, c'est voulu -- mais il ne prend
+    // plus le dernier centieme de pixel disponible. Il appartient desormais au bloc des
+    // alertes (`bloc(..., 1)`), qui est le seul contenu de la page dont la hauteur n'est pas
+    // dictee par son texte : une liste d'alertes peut en contenir vingt. Resultat : le vide
+    // tombe dans une carte qui sert a quelque chose, pas dans le vide.
+    page->addWidget(bloc(QStringLiteral("Alertes de dépassement"), contenu_alertes), 1);
+    page->addStretch(0);
 
     // --- BO-1 (S11a) : les graphiques, sous garde ----------------------------------
     // Sans Qt Charts, il ne doit y avoir NI onglet, NI zone vide : la page reste celle
@@ -196,7 +210,10 @@ void PageTableauDeBord::construire_interface()
         onglets->setObjectName(QStringLiteral("onglets_tableau_de_bord"));
         onglets->addTab(contenu_chiffres, tr("Chiffres"));
         onglets->addTab(vue_graphiques, tr("Graphiques"));
-        racine->addWidget(onglets);
+        // SPRINT 04 (cause n° 2) : facteur d'etirement EXPLICITE sur la zone principale.
+        // Sans lui, la place disponible dependait de la politique de taille interne du
+        // QTabWidget : ca marchait, mais rien ne le disait. Ici, c'est ecrit.
+        racine->addWidget(onglets, 1);
     } else {
         m_texte_sans_graphiques = new QLabel(Graphiques::message_indisponible(), this);
         m_texte_sans_graphiques->setObjectName(QStringLiteral("texte_sans_graphiques"));

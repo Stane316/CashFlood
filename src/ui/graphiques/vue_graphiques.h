@@ -21,7 +21,11 @@
 #include <QDate>
 #include <QWidget>
 
+// Sprint 04 : nombre de mois par defaut sur l'axe des barres (un semestre).
+const int MOIS_AFFICHES_MAX = 6;
+
 class QLabel;
+class QResizeEvent;
 class ServiceBudget;
 
 class VueGraphiques : public QWidget
@@ -38,8 +42,19 @@ public slots:
     // 10/12 (BO-4) : `theme_change()` le declenche pour recolorer les series.
     void rafraichir();
 
+protected:
+    // SPRINT 04 : le nombre de mois dessines depend de la largeur disponible. Six mois dans
+    // 250 px, Qt coupe les etiquettes ; quatre y tiennent entiers. Le changement ne se fait
+    // qu'au franchissement d'un seuil, jamais a chaque pixel.
+    void resizeEvent(QResizeEvent *evenement) override;
+
 private:
     void construire_interface();
+    // Combien de mois l'axe peut-il porter entiers a cette largeur ?
+    int mois_a_afficher() const;
+    // Relit la largeur REELLE des vues et redessine ce qui doit l'etre : le nombre de mois
+    // de l'axe, et la place de la legende du camembert.
+    void ajuster_affichage();
     void dessiner_camembert(const QDate &aujourdhui);
     void dessiner_barres(const QDate &aujourdhui);
 
@@ -52,6 +67,13 @@ private:
     // Les deux QChartView, gardees en QWidget* (voir la note d'en-tete).
     QWidget *m_vue_categories = nullptr;
     QWidget *m_vue_mois = nullptr;
+
+    // Sprint 04 : nombre de mois reellement dessines (voir mois_a_afficher()).
+    int m_mois_a_affiches = MOIS_AFFICHES_MAX;
+    // Sprint 04 : la legende du camembert passe sous la figure quand la carte est etroite --
+    // a droite, elle n'avait plus la place d'ecrire « Alimentation (100 %) » (mesure du 10/12
+    // a 960 x 600 : « Alimentation (10... »).
+    bool m_legende_en_bas = false;
 
     Q_DISABLE_COPY(VueGraphiques)
 };

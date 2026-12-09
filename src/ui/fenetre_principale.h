@@ -68,6 +68,11 @@ protected:
     // apparition qui declare l'ordre de tabulation de la page affichee (correctif du 05/12).
     void showEvent(QShowEvent *evenement) override;
 
+    // SPRINT 04 : la barre d'etat est un texte long (chemin de la base) qui n'a pas le droit
+    // de se faire couper par le bord de la fenetre. A chaque changement de largeur, on
+    // re-coupe le texte AVEC des points de suspension plutot que de le laisser rogner.
+    void resizeEvent(QResizeEvent *evenement) override;
+
 private slots:
     // Les gestes du menu et du clavier. Chacun ne fait qu'une chose, et la page decide.
     void nouveau();
@@ -115,6 +120,9 @@ private:
 
     void afficher_page(int index);
     void rafraichir_barre_etat();
+    // Sprint 04 : pose dans l'etiquette le texte complet, coupe au milieu si la place
+    // manque. Le texte entier reste dans l'infobulle : rien n'est perdu, rien n'est rogne.
+    void appliquer_texte_etat();
 
 
     // Copie du contexte : des adresses, rien de plus. Les objets designes sont construits
@@ -136,6 +144,9 @@ private:
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;
     QLabel *m_etiquette_etat = nullptr;
+    // Sprint 04 : le texte COMPLET de la barre d'etat, garde pour pouvoir le recouper quand
+    // la fenetre change de largeur sans refaire les comptes de la base.
+    QString m_etat_texte;
     // Correctif 11 : l'interrupteur anime clair / sombre, en haut a droite de l'en-tete.
     // C'est l'acces PRINCIPAL au theme ; l'action du menu Affichage reste, en secondaire.
     InterrupteurTheme *m_interrupteur_theme = nullptr;
