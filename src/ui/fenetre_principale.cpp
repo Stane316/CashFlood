@@ -16,6 +16,8 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QInputDialog>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
@@ -35,11 +37,13 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_demo.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
 #include "ui/composants.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
+#include "ui/dialogues/dialogue_accueil.h"
 #include "ui/dialogues/sauvegarde_base.h"
 #include "ui/icones.h"
 #include "ui/jetons.h"
@@ -212,6 +216,13 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     // une liste vide. Sans base ouverte, il n'y a rien a montrer : on reste alors sur la page
     // qui explique l'erreur (index 0, « Mes comptes »).
     afficher_page(est_base_ouverte ? PagesFenetre::TableauDeBord : PagesFenetre::Comptes);
+    if (m_contexte.comptes) {
+        connect(m_contexte.comptes, &ServiceCompte::comptes_modifies, this, &FenetrePrincipale::actualiser_indicateur_demo);
+    }
+    if (m_contexte.donnees) {
+        connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees, this, &FenetrePrincipale::actualiser_indicateur_demo);
+    }
+    actualiser_indicateur_demo();
 }
 
 void FenetrePrincipale::construire_barre_navigation()
@@ -609,6 +620,8 @@ void FenetrePrincipale::construire_menu()
             &FenetrePrincipale::reinitialiser_donnees);
     connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
     connect(m_actions.a_propos, &QAction::triggered, this, &FenetrePrincipale::a_propos);
+    connect(m_actions.charger_exemple, &QAction::triggered, this, &FenetrePrincipale::charger_exemple_menu);
+    m_actions.charger_exemple->setEnabled(m_contexte.est_base_ouverte && m_contexte.demo);
     // BO-4 : `triggered` et non `toggled` — `setChecked()` (appele par rafraichir_action_theme)
     // emet `toggled`, et le brancher la-dessus ferait une boucle. `triggered` ne part que
     // d'un vrai geste : le menu, le raccourci, ou action->trigger().
@@ -965,4 +978,134 @@ void FenetrePrincipale::closeEvent(QCloseEvent *evenement)
     QSettings reglages;
     reglages.setValue(QStringLiteral("fenetre/geometrie"), saveGeometry());
     QMainWindow::closeEvent(evenement);
+}
+
+// S09 : la fenêtre est déjà montrée quand main programme cet appel.
+void FenetrePrincipale::demarrer_accueil()
+{
+    if (!m_contexte.est_base_ouverte || !m_contexte.parametres || !m_contexte.comptes || !m_contexte.demo
+        || m_contexte.parametres->premier_lancement_fait() || m_contexte.demo->contient_donnees_financieres()) return;
+    for (;;) {
+        DialogueAccueil accueil(m_contexte.parametres, this);
+        const int parcours = accueil.exec();
+        if (parcours == DialogueAccueil::Exemple && !charger_exemple(accueil.profil(), accueil.jour())) {
+            continue;
+        }
+        const Resultat jour = m_contexte.parametres->definir_jour_debut_mois(accueil.jour());
+        if (!jour.est_succes()) {
+            Composants::informer(this, tr("Réglage"), jour.message());
+        }
+        const auto pref = accueil.preference();
+        choisir_apparence(pref == ServiceParametres::PreferenceTheme::Sombre ? Apparence::Sombre :
+                          pref == ServiceParametres::PreferenceTheme::Systeme ? Apparence::Systeme : Apparence::Clair);
+        const Resultat marque = m_contexte.parametres->definir_premier_lancement_fait(true);
+        if (!marque.est_succes()) {
+            Composants::informer(this, tr("Premier lancement"), marque.message());
+        }
+        if (parcours == DialogueAccueil::Creer) {
+            afficher_page(PagesFenetre::Comptes);
+            if (m_page_comptes) {
+                m_page_comptes->action_principale();
+            }
+        } else if (parcours == DialogueAccueil::Passer) {
+            afficher_page(PagesFenetre::Comptes);
+        } else {
+            afficher_page(PagesFenetre::TableauDeBord);
+            signaler_budgets_demo();
+        }
+        break;
+    }
+}
+
+void FenetrePrincipale::charger_exemple_menu()
+{
+    if (!m_contexte.demo) {
+        return;
+    }
+    const QStringList choix = QStringList() << tr("Équilibré") << tr("Dépensier") << tr("Épargnant");
+    bool ok = false;
+    const QString nom = QInputDialog::getItem(this, tr("Charger un exemple"), tr("Profil :"), choix, 0, false, &ok);
+    if (!ok) {
+        return;
+    }
+    const int index = choix.indexOf(nom);
+    if (charger_exemple(index == 1 ? PlanDemo::Profil::Depensier :
+                        index == 2 ? PlanDemo::Profil::Epargnant : PlanDemo::Profil::Equilibre)) {
+        signaler_budgets_demo();
+    }
+}
+
+bool FenetrePrincipale::charger_exemple(PlanDemo::Profil profil, int jour_debut)
+{
+    if (!m_contexte.demo || !m_contexte.donnees) {
+        return false;
+    }
+    const bool deja = m_contexte.demo->contient_donnees_financieres();
+    QMessageBox boite(QMessageBox::Warning, tr("Charger un exemple"),
+        deja ? tr("Votre base contient déjà des données. L'exemple sera ajouté sans les effacer : "
+                  "2 comptes, jusqu'à 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes. "
+                  "Vous pouvez sauvegarder avant de continuer.") :
+               tr("Ajouter 2 comptes, 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes d'exemple ?"),
+        QMessageBox::NoButton, this);
+    QPushButton *annuler = boite.addButton(tr("Annuler"), QMessageBox::RejectRole);
+    QPushButton *sauver = deja ? boite.addButton(tr("Sauvegarder puis ajouter"), QMessageBox::ActionRole) : nullptr;
+    QPushButton *ajouter = boite.addButton(tr("Ajouter l'exemple"), QMessageBox::AcceptRole);
+    boite.setDefaultButton(annuler);
+    boite.exec();
+    if (boite.clickedButton() == annuler || !boite.clickedButton()) {
+        return false;
+    }
+    if (boite.clickedButton() == sauver) {
+        const QString destination = SauvegardeBase::choisir_destination(this, m_contexte.donnees);
+        if (destination.isEmpty()) {
+            return false;
+        }
+        const Resultat sauvegarde = m_contexte.donnees->sauvegarder(destination);
+        if (!sauvegarde.est_succes()) { Composants::informer(this, tr("Sauvegarde impossible"), sauvegarde.message()); return false; }
+    } else if (boite.clickedButton() != ajouter) return false;
+    ServiceDemo::Bilan bilan;
+    const Resultat resultat = m_contexte.demo->charger(profil, QDate::currentDate(),
+                                   PlanDemo::graine_par_defaut(profil), deja, &bilan, jour_debut);
+    if (!resultat.est_succes()) { Composants::informer(this, tr("Exemple impossible"), resultat.message()); return false; }
+    actualiser_indicateur_demo();
+    notifier(tr("Exemple chargé : %1 opérations").arg(bilan.transactions), Toast::Type::succes);
+    afficher_page(PagesFenetre::TableauDeBord);
+    return true;
+}
+
+void FenetrePrincipale::actualiser_indicateur_demo()
+{
+    QString titre = tr("Ca$hfl00d — gestion de budget");
+    if (m_contexte.parametres && m_contexte.comptes && !m_contexte.parametres->profil_demo().isEmpty()) {
+        bool compte_demo = false;
+        const QStringList ids = m_contexte.parametres->comptes_demo().split(QLatin1Char(','));
+        for (const Compte &c : m_contexte.comptes->lister()) {
+            if (ids.contains(QString::number(c.id))) {
+                compte_demo = true;
+            }
+        }
+        if (compte_demo) {
+            titre += tr(" — Exemple ajouté : profil %1").arg(m_contexte.parametres->profil_demo());
+        }
+    }
+    setWindowTitle(titre);
+}
+
+// Un résumé après validation, pas 90 notifications de franchissement pendant le lot.
+void FenetrePrincipale::signaler_budgets_demo()
+{
+    if (!m_contexte.budgets) {
+        return;
+    }
+    int depasses = 0;
+    const QList<ProgressionBudget> progressions = m_contexte.budgets->progressions(QDate::currentDate());
+    for (const ProgressionBudget &progression : progressions) {
+        if (progression.est_depasse()) {
+            ++depasses;
+        }
+    }
+    if (depasses > 0) {
+        notifier(tr("%1 budget(s) dépassé(s) après chargement de l'exemple").arg(depasses),
+                 Toast::Type::avertissement);
+    }
 }

@@ -129,6 +129,21 @@ private slots:
         QCOMPARE(espion.count(), 1);
     }
 
+    void premier_lancement_defaut_ecriture_et_reinitialisation()
+    {
+        DepotParametre depot(&m_gestionnaire);
+        ServiceParametres service(&depot);
+        QVERIFY(!service.premier_lancement_fait());
+        QVERIFY(service.definir_premier_lancement_fait(true).est_succes());
+        QVERIFY(service.premier_lancement_fait());
+        const int version = m_gestionnaire.version_schema();
+        QVERIFY(m_gestionnaire.vider_donnees().est_succes());
+        QVERIFY(service.premier_lancement_fait());
+        QCOMPARE(m_gestionnaire.version_schema(), version);
+        QVERIFY(service.definir_premier_lancement_fait(false).est_succes());
+        QVERIFY(!service.premier_lancement_fait());
+    }
+
     void le_message_d_erreur_cite_les_bornes()
     {
         DepotParametre depot(&m_gestionnaire);

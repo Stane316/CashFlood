@@ -87,7 +87,7 @@ private:
     ChampMontant(QLineEdit *champ, QLabel *message, bool autoriser_negatif);
 
     void refuser(QChar caractere);
-    void verifier_saisie_collée();
+    void verifier_saisie_collee();
     void surveiller_texte();
 
     QLineEdit *m_champ = nullptr;

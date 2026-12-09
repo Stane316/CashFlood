@@ -28,6 +28,7 @@ struct Actions
     QAction *reinitialiser = nullptr;  //         : remise a zero, double confirmation
     QAction *exporter = nullptr;       // Ctrl+E  : exporte les operations filtrees (BO-2)
     QAction *quitter = nullptr;        // Ctrl+Q
+    QAction *charger_exemple = nullptr; // S09 : Aide > Charger un exemple
     QAction *a_propos = nullptr;       //         : Aide > A propos
     QAction *theme_sombre = nullptr;   // Ctrl+Maj+T : bascule clair / sombre (BO-4, Lot 2)
 };

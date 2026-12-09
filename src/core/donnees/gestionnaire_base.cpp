@@ -284,6 +284,8 @@ Resultat GestionnaireBase::preparer_base()
 
 void GestionnaireBase::fermer()
 {
+    m_lot_actif = false;
+    m_transaction_interne = false;
     if (m_base.isOpen()) {
         m_base.close();
     }
@@ -304,17 +306,82 @@ QSqlDatabase GestionnaireBase::base() const
 
 bool GestionnaireBase::commencer()
 {
-    return m_base.transaction();
+    if (!m_lot_actif) {
+        return m_base.transaction();
+    }
+    if (m_transaction_interne) {
+        return false;
+    }
+    QSqlQuery requete(m_base);
+    if (!requete.exec(QStringLiteral("SAVEPOINT cashflood_service"))) {
+        return false;
+    }
+    m_transaction_interne = true;
+    return true;
 }
 
 bool GestionnaireBase::valider()
 {
-    return m_base.commit();
+    if (!m_lot_actif) {
+        return m_base.commit();
+    }
+    if (!m_transaction_interne) {
+        return false;
+    }
+    QSqlQuery requete(m_base);
+    if (!requete.exec(QStringLiteral("RELEASE SAVEPOINT cashflood_service"))) {
+        return false;
+    }
+    m_transaction_interne = false;
+    return true;
 }
 
 bool GestionnaireBase::annuler()
 {
-    return m_base.rollback();
+    if (!m_lot_actif) {
+        return m_base.rollback();
+    }
+    if (!m_transaction_interne) {
+        return false;
+    }
+    QSqlQuery requete(m_base);
+    if (!requete.exec(QStringLiteral("ROLLBACK TO SAVEPOINT cashflood_service"))) {
+        return false;
+    }
+    if (!requete.exec(QStringLiteral("RELEASE SAVEPOINT cashflood_service"))) {
+        return false;
+    }
+    m_transaction_interne = false;
+    return true;
+}
+
+bool GestionnaireBase::commencer_lot()
+{
+    if (m_lot_actif || !m_base.transaction()) {
+        return false;
+    }
+    m_lot_actif = true;
+    m_transaction_interne = false;
+    return true;
+}
+
+bool GestionnaireBase::valider_lot()
+{
+    if (!m_lot_actif || m_transaction_interne || !m_base.commit()) {
+        return false;
+    }
+    m_lot_actif = false;
+    return true;
+}
+
+bool GestionnaireBase::annuler_lot()
+{
+    if (!m_lot_actif || !m_base.rollback()) {
+        return false;
+    }
+    m_lot_actif = false;
+    m_transaction_interne = false;
+    return true;
 }
 
 int GestionnaireBase::version_schema() const

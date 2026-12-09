@@ -115,3 +115,5 @@ SOURCES -= $$PWD/test_etiquettes_ui.cpp
 # Correctif C14 : test_saisie_montants.cpp cree des dialogues (widgets) ; il a son propre
 # projet, et ne doit pas entrer dans celui-ci (dixieme occurrence de la regle).
 SOURCES -= $$PWD/test_saisie_montants.cpp
+# S09 : ce test monte une QApplication ; il vit dans tests_demo.pro.
+SOURCES -= $$PWD/test_demo_ui.cpp

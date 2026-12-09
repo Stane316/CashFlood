@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>DialogueAccueil</class>
+ <widget class="QDialog" name="DialogueAccueil">
+  <property name="windowTitle"><string>Bienvenue dans Ca$hfl00d</string></property>
+  <property name="minimumSize"><size><width>480</width><height>0</height></size></property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <item><widget class="QLabel" name="etiquette_titre"><property name="text"><string>Bienvenue dans Ca$hfl00d</string></property></widget></item>
+   <item><widget class="QLabel" name="etiquette_introduction"><property name="text"><string>Commencez avec vos données ou découvrez un exemple. Vos données restent sous votre contrôle.</string></property><property name="wordWrap"><bool>true</bool></property></widget></item>
+   <item><layout class="QFormLayout" name="formLayout">
+    <item row="0" column="0"><widget class="QLabel" name="etiquette_jour"><property name="text"><string>Début du mois budgétaire</string></property></widget></item>
+    <item row="0" column="1"><widget class="QSpinBox" name="compteur_jour"><property name="minimum"><number>1</number></property><property name="maximum"><number>28</number></property></widget></item>
+    <item row="1" column="0"><widget class="QLabel" name="etiquette_theme"><property name="text"><string>Apparence</string></property></widget></item>
+    <item row="1" column="1"><widget class="QComboBox" name="liste_deroulante_theme"><item><property name="text"><string>Clair</string></property></item><item><property name="text"><string>Sombre</string></property></item><item><property name="text"><string>Suivre le système</string></property></item></widget></item>
+    <item row="2" column="0"><widget class="QLabel" name="etiquette_profil"><property name="text"><string>Profil de l’exemple</string></property></widget></item>
+    <item row="2" column="1"><widget class="QComboBox" name="liste_deroulante_profil"><item><property name="text"><string>Équilibré</string></property></item><item><property name="text"><string>Dépensier</string></property></item><item><property name="text"><string>Épargnant</string></property></item></widget></item>
+   </layout></item>
+   <item><widget class="QPushButton" name="bouton_creer"><property name="text"><string>Créer mon premier compte</string></property></widget></item>
+   <item><widget class="QPushButton" name="bouton_exemple"><property name="text"><string>Voir un exemple</string></property></widget></item>
+   <item><widget class="QPushButton" name="bouton_passer"><property name="text"><string>Passer</string></property></widget></item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

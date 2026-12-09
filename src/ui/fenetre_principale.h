@@ -15,6 +15,7 @@
 #include <QMainWindow>
 
 #include "core/modele/transaction.h"
+#include "core/services/plan_demo.h"
 #include "ui/widgets/toast.h"
 
 #include "core/contexte_application.h"
@@ -72,6 +73,7 @@ public:
     void notifier(const QString &texte, Toast::Type type, const QString &action = QString(),
                   int duree_en_ms = Toast::DUREE_STANDARD);
     PileToasts *pile_toasts() const { return m_pile_toasts; }
+    void demarrer_accueil();
 
 protected:
     // La taille et la position de la fenetre sont memorisees a la fermeture et reprises au
@@ -131,6 +133,10 @@ private slots:
 private:
     void construire_interface();
     void construire_menu();
+    void charger_exemple_menu();
+    bool charger_exemple(PlanDemo::Profil profil, int jour_debut = 0);
+    void actualiser_indicateur_demo();
+    void signaler_budgets_demo();
     // Donne un geste clavier a la page AFFICHEE. Elle seule sait ce que « nouveau » veut dire
     // chez elle ; la fenetre ne fait que transmettre (le contrat est dans le commentaire de
     // chaque page : action_principale(), supprimer_ligne(), rafraichir_affichage(),
