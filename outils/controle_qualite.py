@@ -95,7 +95,7 @@ EXPLICATIONS = {
     "ARBRE-02": "fichier obligatoire absent", "ARBRE-03": ".gitignore incomplet",
     "STAND-01": "remplaçant de bac à sable (STAND-IN) resté dans le projet",
     "TEST-01": "nom de test fini par _data sans être un fournisseur",
-    "TEST-02": "test sans aucune vérification", "TEST-03": "enregistrement du test (DECLARER_TEST / .moc)",
+    "TEST-02": "test sans aucune vérification", "TEST-03": "enregistrement du test (DECLARER_TEST / .moc ; sans objet si QTEST_MAIN)",
 }
 GITIGNORE_ATTENDU = ["*.pro.user", "build-*/", "Makefile*", "moc_*.cpp", "ui_*.h", "*.exe", "*.db"]
 FICHIERS_OBLIGATOIRES = ["Cashflood.pro", "LISEZMOI.txt", ".gitignore"]
@@ -719,7 +719,14 @@ self.pascal(base)))
                 self.ajouter(f, None, "TEST-01", "ERREUR", "« %s » ne sera jamais exécuté : aucun test « %s »" % (nom, nom[:-5]))
         if f.nom.startswith("test_") and f.nom.endswith(".cpp"):
             base = os.path.splitext(f.nom)[0]
-            if "DECLARER_TEST" not in texte:
+            # Sprint 06 : un projet de test AUTONOME -- il porte son propre QTEST_MAIN -- n'a
+            # pas de registre, donc rien a enregistrer. La regle ne vise que les fichiers
+            # agreges par tests.pro, qui n'ont pas de main() a eux. Sans cette exception, les
+            # sept projets a fenetre (theme, dock, icones, pastilles, deselection, mise en
+            # page, ui) etaient signales a tort : c'etait l'erreur deja notee dans
+            # docs/Lot1/D0_REFONTE_THEME.md, « a corriger dans le script ».
+            autonome = "QTEST_MAIN" in texte
+            if "DECLARER_TEST" not in texte and not autonome:
                 self.ajouter(f, None, "TEST-03", "ERREUR", "%s : DECLARER_TEST(Classe) manquant" % f.nom)
             if '#include "%s.moc"' % base not in "\n".join(f.sans_com):
                 self.ajouter(f, None, "TEST-03", "ERREUR", '%s : #include "%s.moc" manquant en fin de fichier' % (f.nom, base))

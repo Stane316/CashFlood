@@ -183,7 +183,17 @@ def main():
     else:
         echecs += 1
         print("ECHEC : qualite:ignore sans raison accepté")
-    total = len(CAS) + 3
+    # Sprint 06 : TEST-03 ne vise que les fichiers agreges. Un projet de test autonome
+    # (QTEST_MAIN) porte son main() et n'a rien a enregistrer : aucune erreur attendue.
+    modifs = dans("tests/test_compte.cpp", u"DECLARER_TEST(TestCompte)",
+                  u"QTEST_MAIN(TestCompte)")
+    regles, _ = regles_trouvees(modifs)
+    if "TEST-03" not in regles:
+        print("OK    : TEST-03 épargne un projet de test autonome (QTEST_MAIN)")
+    else:
+        echecs += 1
+        print("ECHEC : TEST-03 signale un projet de test autonome")
+    total = len(CAS) + 4
     print("\n%d vérification(s), %d échec(s)." % (total, echecs))
     return 1 if echecs else 0
 if __name__ == "__main__":
