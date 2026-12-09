@@ -53,6 +53,16 @@ private:
     // pas : on choisit seulement sous quel champ l'afficher, d'apres son sujet.
     QLabel *etiquette_pour_message(const QString &message) const;
 
+    // C13 (11/12/2026) : le solde du compte choisi, affiche au moment ou l'on decide de
+    // depenser. Le montant saisi a la creation d'un compte n'apparaissait nulle part hors
+    // de la page Comptes. Ce n'est PAS une regle nouvelle : PQ-3 autorise un solde negatif
+    // (affiche en rouge sur la page Comptes), et l'enregistrement n'est jamais bloque.
+    void installer_solde_du_compte();
+    void rafraichir_solde_du_compte();
+    // Solde du compte AVANT l'operation ouverte : en modification, le solde calcule par le
+    // service contient deja l'operation en cours. Le retirer evite de la compter deux fois.
+    qint64 solde_du_compte(int compte_id, bool *trouve) const;
+
     Ui::DialogueTransaction *m_ui;
     ServiceTransaction *m_service;
     ServiceCompte *m_comptes;
@@ -65,6 +75,8 @@ private:
     QLabel *m_erreur_compte = nullptr;
     QLabel *m_erreur_categorie = nullptr;
     QLabel *m_erreur_description = nullptr;
+    QLabel *m_solde_compte = nullptr;
+    QLabel *m_alerte_solde = nullptr;
 };
 
 #endif // DIALOGUE_TRANSACTION_H

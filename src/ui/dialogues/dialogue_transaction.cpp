@@ -18,6 +18,7 @@
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
+#include "core/modele/compte.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_transaction.h"
@@ -25,6 +26,14 @@
 #include "ui/jetons.h"
 #include "ui/delegues/delegue_pastille.h"
 #include "ui/theme.h"
+
+namespace
+{
+// Ligne du champ « Compte » dans le QFormLayout de la maquette (0 = type d'operation).
+// Nommee ici parce qu'elle sert a deux endroits : le message d'erreur du champ et le
+// solde du compte (C13).
+const int LIGNE_COMPTE = 3;
+}   // namespace
 
 DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
                                          ServiceCompte *comptes,
@@ -56,6 +65,8 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
 
     preparer_messages_erreur();
     remplir_listes();
+    installer_solde_du_compte();
+    rafraichir_solde_du_compte();
 
     if (creation) {
         m_ui->selecteur_date_operation->setDate(QDate::currentDate());
@@ -275,4 +286,105 @@ void DialogueTransaction::accept()
 
     m_id_enregistre = m_existant.id == 0 ? int(resultat.id_cree()) : m_existant.id;
     QDialog::accept();
+}
+
+// ---------------------------------------------------------------------------
+// C13 : le solde du compte, au moment ou l'on decide de depenser.
+// ---------------------------------------------------------------------------
+void DialogueTransaction::installer_solde_du_compte()
+{
+    // Le .ui n'est PAS modifie : les deux etiquettes sont posees dans le conteneur du
+    // champ « Compte », le meme que celui qui porte deja le message d'erreur du champ
+    // (voir preparer_messages_erreur). L'ordre voulu est : le champ, le solde,
+    // l'avertissement, puis l'erreur.
+    auto *ligne = m_ui->disposition_champs->itemAt(LIGNE_COMPTE, QFormLayout::FieldRole);
+    auto *conteneur = (ligne != nullptr) ? ligne->widget() : nullptr;
+    auto *disposition = (conteneur != nullptr)
+                            ? qobject_cast<QVBoxLayout *>(conteneur->layout())
+                            : nullptr;
+    if (disposition == nullptr) {
+        return;   // maquette inattendue : on ne casse rien, on n'affiche rien
+    }
+
+    m_solde_compte = new QLabel(this);
+    m_solde_compte->setObjectName(QStringLiteral("etiquette_solde_compte"));
+    m_solde_compte->setVisible(false);
+
+    m_alerte_solde = new QLabel(this);
+    m_alerte_solde->setObjectName(QStringLiteral("alerte_solde_compte"));
+    m_alerte_solde->setWordWrap(true);
+    m_alerte_solde->setVisible(false);
+    // La meme variante que la page Comptes pour un solde negatif : rouge semantique, pose
+    // par la feuille globale. Aucune couleur ecrite ici (regle D-0).
+    Theme::appliquer_variante(m_alerte_solde, QStringLiteral("soldeNegatif"));
+
+    disposition->insertWidget(1, m_solde_compte);
+    disposition->insertWidget(2, m_alerte_solde);
+
+    connect(m_ui->liste_deroulante_compte, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this](int) { rafraichir_solde_du_compte(); });
+    connect(m_ui->champ_montant, &QLineEdit::textChanged,
+            this, [this](const QString &) { rafraichir_solde_du_compte(); });
+    connect(m_ui->case_depense, &QRadioButton::toggled,
+            this, [this](bool) { rafraichir_solde_du_compte(); });
+}
+
+qint64 DialogueTransaction::solde_du_compte(int compte_id, bool *trouve) const
+{
+    if (trouve != nullptr) {
+        *trouve = false;
+    }
+    if (m_comptes == nullptr) {
+        return 0;
+    }
+
+    for (const Compte &compte : m_comptes->lister()) {
+        if (compte.id != compte_id) {
+            continue;
+        }
+        qint64 solde = m_comptes->solde(compte);
+        // En modification, le solde rendu par le service comprend deja l'operation
+        // ouverte : on la retire, pour que le chiffre parle de l'etat AVANT cette saisie.
+        if (m_existant.id != 0 && m_existant.compte_id == compte_id) {
+            const bool est_revenu = (m_existant.type == TypeTransaction::revenu);
+            solde -= est_revenu ? m_existant.montant : -m_existant.montant;
+        }
+        if (trouve != nullptr) {
+            *trouve = true;
+        }
+        return solde;
+    }
+    return 0;
+}
+
+void DialogueTransaction::rafraichir_solde_du_compte()
+{
+    if (m_solde_compte == nullptr || m_alerte_solde == nullptr) {
+        return;
+    }
+
+    bool est_trouve = false;
+    const int compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
+    const qint64 solde = solde_du_compte(compte_id, &est_trouve);
+    if (!est_trouve) {
+        m_solde_compte->setVisible(false);
+        m_alerte_solde->setVisible(false);
+        return;
+    }
+
+    // Le chiffre est toujours ecrit en clair : la couleur ne porte jamais l'information.
+    m_solde_compte->setText(tr("Solde du compte : %1").arg(formater_montant(solde)));
+    m_solde_compte->setVisible(true);
+
+    bool est_lisible = false;
+    const qint64 montant = lire_montant(m_ui->champ_montant->text(), &est_lisible);
+    const bool est_depasse = est_lisible && montant > 0 && m_ui->case_depense->isChecked()
+                             && (solde - montant) < 0;
+    if (est_depasse) {
+        m_alerte_solde->setText(
+            tr("Cette dépense met le compte à %1. Le solde devient négatif : "
+               "l'enregistrement reste possible.")
+                .arg(formater_montant(solde - montant)));
+    }
+    m_alerte_solde->setVisible(est_depasse);
 }
