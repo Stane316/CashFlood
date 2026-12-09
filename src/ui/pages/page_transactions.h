@@ -23,6 +23,7 @@
 #include "core/modele/filtre_transactions.h"
 #include "core/modele/transaction.h"
 
+struct SaisieAnalysee;
 class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
@@ -83,6 +84,7 @@ public slots:
 
 private slots:
     void ajouter();
+    void saisie_rapide();
     void modifier_selection();
     void supprimer_selection();
     void mise_a_jour_boutons();
@@ -90,6 +92,7 @@ private slots:
     void appliquer_filtres();
 
 private:
+    void ouvrir_ajout(const SaisieAnalysee *saisie);
     QWidget *creer_bloc_resume(const QString &legende, QLabel *&valeur);
     void remplir_modeles();
     void mise_a_jour_resume();

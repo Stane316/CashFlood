@@ -13,6 +13,7 @@
 
 #include "core/modele/transaction.h"
 
+struct SaisieAnalysee;
 class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
@@ -41,6 +42,7 @@ public:
 
     // Identifiant de l'operation enregistree (0 si la fenetre a ete annulee).
     int id_enregistre() const;
+    void appliquer_saisie_rapide(const SaisieAnalysee &saisie);
 
     // ----------------------------------------------------------------------
     // Sprint 08 (BO-3) : le champ « Etiquettes », a selection multiple.
@@ -93,6 +95,7 @@ private:
     ServiceCategorie *m_categories;
     Transaction m_existant;
     int m_id_enregistre = 0;
+    bool m_date_rapide_a_choisir = false;
 
     QLabel *m_erreur_montant = nullptr;
     // C14 : « chiffres seulement » sur le montant, et selection Depense/Revenu lisible.

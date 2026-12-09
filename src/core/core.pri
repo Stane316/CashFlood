@@ -121,3 +121,7 @@ HEADERS += $$PWD/modele/depense_jour.h
 HEADERS += $$PWD/services/service_analyses.h
 SOURCES += $$PWD/services/service_analyses.cpp
 HEADERS += $$PWD/modele/activite_jour.h
+
+# S12 : analyseur pur
+HEADERS += $$PWD/modele/analyseur_saisie.h
+SOURCES += $$PWD/modele/analyseur_saisie.cpp

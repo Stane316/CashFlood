@@ -158,3 +158,7 @@ SOURCES += $$PWD/pages/page_analyses.cpp
 # S11 : palette de commandes native
 HEADERS += $$PWD/widgets/catalogue_commandes.h $$PWD/widgets/palette_commandes.h
 SOURCES += $$PWD/widgets/catalogue_commandes.cpp $$PWD/widgets/palette_commandes.cpp
+
+# S12 : boite native
+HEADERS += $$PWD/widgets/dialogue_saisie_rapide.h
+SOURCES += $$PWD/widgets/dialogue_saisie_rapide.cpp
