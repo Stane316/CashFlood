@@ -26,8 +26,11 @@
 // S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
 // docs/ARCHITECTURE_ARBORESCENCE.md). Son dossier est dans le chemin de recherche par son .pri.
 #include "export_csv.h"
+#include "core/formatage_montant.h"
+#include "core/modele/alerte_budget.h"
 #include "core/modele/compte.h"
 #include "core/modele/categorie.h"
+#include "core/services/service_budget.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
@@ -412,6 +415,23 @@ void FenetrePrincipale::construire_interface()
 
     colonne_disposition->addWidget(m_pages, 1);
 
+    // ------------------------------------------------------------------
+    // Sprint 07 (N-6) : la pile de notifications.
+    // Elle est posee DANS la zone des pages, pas dans la fenetre : le dock de navigation et
+    // la barre d'etat sont en dessous dans la meme colonne, donc la pile ne peut
+    // structurellement pas les recouvrir, meme a 960 x 600 (critere de sortie).
+    // ------------------------------------------------------------------
+    m_pile_toasts = new PileToasts(m_pages);
+    if (m_page_transactions != nullptr) {
+        m_page_transactions->installer_notifications(m_pile_toasts);
+    }
+    if (m_contexte.transactions != nullptr) {
+        // Les alertes de budget se calculent APRES l'enregistrement, et seulement pour une
+        // VRAIE nouvelle operation : restaurer une suppression n'est pas une depense.
+        connect(m_contexte.transactions, &ServiceTransaction::transaction_ajoutee, this,
+                &FenetrePrincipale::signaler_alertes_budget);
+    }
+
     disposition->addWidget(colonne, 1);
 
     // La navigation ferme la fenetre, en bas : c'est elle qui donne toute sa largeur a la
@@ -722,6 +742,9 @@ void FenetrePrincipale::sauvegarder_base()
     }
     // Les memes deux fonctions que la page Reglages : un seul endroit connait le filtre de
     // fichiers et le dossier de depart (SauvegardeBase, fiche M7 etape U3).
+    // Sprint 07 : la sauvegarde garde sa boite de confirmation. Un toast EN PLUS aurait
+    // annonce deux fois le meme geste (constat ecrit dans le bilan du sprint) ; c'est la
+    // reinitialisation, qui n'avait qu'un message de barre d'etat, qui recoit un toast.
     SauvegardeBase::sauvegarder_avec_dialogue(m_contexte.donnees, this);
 }
 
@@ -739,6 +762,42 @@ void FenetrePrincipale::reinitialiser_donnees()
     // Les pages se rechargent par le signal donnees_reinitialisees() (RT-17) ; la barre d'etat,
     // elle, se contente de dire ce qui vient de se passer.
     statusBar()->showMessage(tr("Vos données ont été effacées."), 4000);
+    if (m_contexte.budgets != nullptr) {
+        // Les alertes de 80 % deja emises appartenaient aux donnees effacees.
+        m_contexte.budgets->oublier_alertes();
+    }
+    notifier(tr("Données effacées"), Toast::Type::succes);
+}
+
+void FenetrePrincipale::notifier(const QString &texte, Toast::Type type, const QString &action,
+                                 int duree_en_ms)
+{
+    if (m_pile_toasts == nullptr) {
+        return;   // fenetre construite sans interface (tests) : rien a afficher
+    }
+    m_pile_toasts->notifier(texte, type, action, duree_en_ms);
+}
+
+void FenetrePrincipale::signaler_alertes_budget(const Transaction &transaction)
+{
+    if (m_contexte.budgets == nullptr || m_pile_toasts == nullptr) {
+        return;
+    }
+
+    const QList<AlerteBudget> alertes = m_contexte.budgets->alertes_de_depense(
+        transaction.type, transaction.categorie_id, transaction.montant,
+        transaction.date_operation);
+
+    // Un toast par budget franchi : trois visibles au plus, les autres attendent leur tour
+    // (c'est la pile qui le decide, pas cette fonction).
+    for (const AlerteBudget &alerte : alertes) {
+        const QString message =
+            alerte.est_depassement()
+                ? tr("%1 — plafond dépassé de %2").arg(alerte.nom,
+                                                       formater_montant(alerte.depassement))
+                : tr("%1 — %2 % du plafond").arg(alerte.nom).arg(alerte.pourcentage);
+        notifier(message, Toast::Type::avertissement);
+    }
 }
 
 void FenetrePrincipale::basculer_theme(bool sombre)

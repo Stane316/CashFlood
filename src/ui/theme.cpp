@@ -490,6 +490,32 @@ QLabel[variante="libelleKpi"] {
 /* Un cadre de carte cliquable (indicateur qui mene quelque part) : la seule difference
    avec une carte ordinaire est le survol, qui dit « ceci se clique ». */
 QFrame#carteKpiCliquable:hover { border: 1px solid @accent; }
+
+/* --- Notifications ephemeres (sprint 07, N-6) -------------------------------
+   Un toast a la surface d'une carte, et une BORDURE GAUCHE coloree qui dit la nature du
+   message. La couleur ne porte jamais l'information seule : chaque variante affiche aussi
+   un mot ecrit (« Enregistre », « Attention »...), pose par toast.cpp. */
+QFrame#toast {
+    background: @fond-surface;
+    border-radius: @rayon-carte;
+}
+/* La barre de gauche prend la teinte de la variante, et sa largeur est un JETON
+   (@espace-xs = 4 px) : aucun nombre ecrit ici, comme partout ailleurs dans cette feuille.
+   Le cadre n'a pas d'autre bordure : la barre coloree suffit a detacher le toast du fond,
+   et un liseré gris de plus l'alourdirait. */
+QFrame#toast[variante="toastSucces"]        { border-left: @espace-xs solid @positif; }
+QFrame#toast[variante="toastInfo"]          { border-left: @espace-xs solid @accent; }
+QFrame#toast[variante="toastAvertissement"] { border-left: @espace-xs solid @avertissement; }
+QFrame#toast[variante="toastErreur"]        { border-left: @espace-xs solid @negatif; }
+QLabel#toastMot {
+    font-size: @typo-micro; font-weight: @graisse-forte; color: @texte-secondaire;
+}
+QLabel#toastTexte { font-size: @typo-petit; color: @texte-principal; }
+QPushButton#toastAction {
+    border: none; background: transparent; padding: 0;
+    color: @accent; font-size: @typo-petit; font-weight: @graisse-moyenne;
+}
+QPushButton#toastAction:hover { text-decoration: underline; }
 )"));
 }
 

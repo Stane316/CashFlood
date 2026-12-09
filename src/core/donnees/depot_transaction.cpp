@@ -228,6 +228,47 @@ int DepotTransaction::inserer(const Transaction &transaction)
     return identifiant.isValid() ? identifiant.toInt() : 0;
 }
 
+int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
+{
+    if (m_base == nullptr || transaction.id <= 0)
+    {
+        return 0;
+    }
+
+    // Meme garde que inserer() : une date invalide rendrait la ligne invisible aux filtres.
+    if (!transaction.date_operation.isValid())
+    {
+        qWarning() << "Insertion refusee : la date de la transaction n'est pas valide.";
+        return 0;
+    }
+
+    QSqlQuery requete(m_base->base());
+    if (!requete.prepare(QStringLiteral(
+            "INSERT INTO transactions (id, compte_id, categorie_id, type, montant, "
+            "date_operation, description) VALUES (?, ?, ?, ?, ?, ?, ?)")))
+    {
+        qWarning() << "Preparation de la restauration d'une transaction impossible :"
+                   << requete.lastError().text();
+        return 0;
+    }
+
+    requete.addBindValue(transaction.id);
+    requete.addBindValue(transaction.compte_id);
+    requete.addBindValue(transaction.categorie_id);
+    requete.addBindValue(type_vers_texte(transaction.type));
+    requete.addBindValue(transaction.montant);
+    requete.addBindValue(date_vers_texte(transaction.date_operation));
+    requete.addBindValue(texte_non_nul(transaction.description));
+
+    if (!requete.exec())
+    {
+        qWarning() << "Restauration d'une transaction impossible :" << requete.lastError().text();
+        return 0;
+    }
+
+    return transaction.id;
+}
+
 bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
 {
     if (m_base == nullptr || transaction.id <= 0) {

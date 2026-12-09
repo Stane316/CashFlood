@@ -13,6 +13,9 @@ HEADERS += $$PWD/composants.h
 SOURCES += $$PWD/composants.cpp
 HEADERS += $$PWD/retours.h
 SOURCES += $$PWD/retours.cpp
+# Sprint 07 (N-6) : les notifications ephemeres. Le widget AVANT la fenetre : elle le pose.
+HEADERS += $$PWD/widgets/toast.h
+SOURCES += $$PWD/widgets/toast.cpp
 
 # --- Menu et raccourcis (M8-U U-5/U-6, lot M8U_MENUS) -- CRLF : fichier -text
 HEADERS += $$PWD/menu.h

@@ -14,6 +14,9 @@
 
 #include <QMainWindow>
 
+#include "core/modele/transaction.h"
+#include "ui/widgets/toast.h"
+
 #include "core/contexte_application.h"
 #include "ui/icones.h"
 #include "ui/menu.h"
@@ -62,6 +65,14 @@ public:
     // services y sont construits. « est_base_ouverte == false » : la fenetre affiche pourquoi.
     explicit FenetrePrincipale(const ContexteApplication &contexte, QWidget *parent = nullptr);
 
+    // Sprint 07 (N-6) : le point d'entree UNIQUE des notifications ephemeres. Une page ou un
+    // dialogue n'a pas a savoir ou se trouve la pile, ni comment elle s'empile. Publique
+    // parce que c'est l'API que les pages appellent (page_transactions l'utilise via la pile
+    // qu'on lui installe, les autres pages passent par ici).
+    void notifier(const QString &texte, Toast::Type type, const QString &action = QString(),
+                  int duree_en_ms = Toast::DUREE_STANDARD);
+    PileToasts *pile_toasts() const { return m_pile_toasts; }
+
 protected:
     // La taille et la position de la fenetre sont memorisees a la fermeture et reprises au
     // lancement suivant (critere 9 du chantier M8-U, lot U-5).
@@ -95,6 +106,9 @@ private slots:
     // Appelee a la construction, apres chaque bascule, et a chaque `theme_change()` — donc
     // aussi si un autre ecran change le theme. SLOT : le socle emet par SIGNAL/SLOT.
     void rafraichir_action_theme();
+    // Sprint 07 : les alertes de budget au moment de la depense (N-6). Branchee sur
+    // ServiceTransaction::transaction_ajoutee, donc jamais sur un simple rechargement.
+    void signaler_alertes_budget(const Transaction &transaction);
 
     // Correctif 11 (10/12) : le geste de l'interrupteur de l'en-tete. Il suit EXACTEMENT le
     // meme chemin que l'action du menu (basculer_theme) : un seul endroit applique et
@@ -161,6 +175,10 @@ private:
     // Correctif 11 : l'interrupteur anime clair / sombre, en haut a droite de l'en-tete.
     // C'est l'acces PRINCIPAL au theme ; l'action du menu Affichage reste, en secondaire.
     InterrupteurTheme *m_interrupteur_theme = nullptr;
+
+    // Sprint 07 : la pile de notifications, posee dans la zone des pages — donc au-dessus
+    // du dock et de la barre d'etat, qu'elle ne peut pas recouvrir.
+    PileToasts *m_pile_toasts = nullptr;
 
     // Sprint 05 (10/12) : la detection du theme du systeme, pour l'option « Suivre le
     // systeme » de la page Reglages. C'est la FENETRE qui la possede : la page ne fait que

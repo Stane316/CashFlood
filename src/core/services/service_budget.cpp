@@ -452,3 +452,105 @@ ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(const PeriodeBudgetaire &p
     }
     return totaux;
 }
+
+// ---------------------------------------------------------------------------
+// Sprint 07 (N-6) : ce que cette depense vient de faire franchir
+// ---------------------------------------------------------------------------
+bool ServiceBudget::concerne_la_periode_courante(const QDate &date_operation,
+                                               const QDate &date_reference) const
+{
+    // « Periode courante » = celle de la reference (le jour, sauf dans les tests). Comparer
+    // les DEBUTS suffit : deux periodes differentes commencent a deux dates differentes.
+    const QDate reference = date_reference.isValid() ? date_reference : QDate::currentDate();
+    const PeriodeBudgetaire periode_operation = periode_courante(date_operation);
+    const PeriodeBudgetaire periode_reference = periode_courante(reference);
+    return periode_operation.est_valide() && periode_reference.est_valide()
+           && periode_operation.debut() == periode_reference.debut();
+}
+
+bool ServiceBudget::verdict_pour_budget(const ProgressionBudget &suivi, int pourcentage_avant,
+                                         const QString &cle, AlerteBudget *alerte)
+{
+    if (alerte == nullptr) {
+        return false;
+    }
+
+    const int pourcentage_apres = suivi.pourcentage();
+
+    if (suivi.est_depasse()) {
+        // Depassement : signale a CHAQUE depense qui laisse le budget au-dessus de son
+        // plafond. Un utilisateur qui continue de depenser doit le savoir a chaque fois.
+        alerte->budget_id = suivi.budget.id;
+        alerte->nom = suivi.budget.nom;
+        alerte->type = AlerteBudget::Type::depassement;
+        alerte->pourcentage = pourcentage_apres;
+        alerte->depassement = -suivi.reste();   // reste() est negatif quand c'est depasse
+        m_alertes_80.insert(cle);               // le seuil de 80 est franchi aussi
+        return true;
+    }
+
+    // Le seuil de 80 ne se dit qu'UNE fois par budget et par periode : c'est ce qui evite
+    // qu'une serie de petites depenses fasse pleuvoir une alerte a chaque enregistrement.
+    if (pourcentage_apres >= seuil_alerte() && pourcentage_avant < seuil_alerte()
+        && !m_alertes_80.contains(cle)) {
+        alerte->budget_id = suivi.budget.id;
+        alerte->nom = suivi.budget.nom;
+        alerte->type = AlerteBudget::Type::seuil_80;
+        alerte->pourcentage = pourcentage_apres;
+        alerte->depassement = 0;
+        m_alertes_80.insert(cle);
+        return true;
+    }
+    return false;
+}
+
+QList<AlerteBudget> ServiceBudget::alertes_de_depense(TypeTransaction type, int categorie_id,
+                                                     qint64 montant, const QDate &date_operation,
+                                                     const QDate &date_reference)
+{
+    QList<AlerteBudget> alertes;
+
+    // Un revenu n'a pas de plafond a franchir, un montant nul ne deplace rien, et une
+    // categorie inconnue ne peut appartenir a aucun budget : trois sorties silencieuses.
+    if (!est_pret() || type != TypeTransaction::depense || montant <= 0 || categorie_id <= 0) {
+        return alertes;
+    }
+    if (!date_operation.isValid()) {
+        return alertes;
+    }
+
+    // La reference est le jour courant par defaut. L'interface ne la passe pas ; les tests
+    // la passent pour ne pas dependre de la date du poste qui les execute.
+    if (!concerne_la_periode_courante(date_operation, date_reference)) {
+        return alertes;   // cas limite de la fiche : operation hors de la periode en cours
+    }
+
+    const PeriodeBudgetaire periode = periode_courante(date_operation);
+    const QList<ProgressionBudget> suivis = progressions(date_operation);
+    for (const ProgressionBudget &suivi : suivis) {
+        // Un budget peut couvrir plusieurs categories ; il ne reagit qu'aux siennes.
+        if (!suivi.budget.categories_ids.contains(categorie_id)) {
+            continue;
+        }
+        if (suivi.budget.plafond <= 0) {
+            continue;   // budget sans plafond : aucune echelle, donc aucun franchissement
+        }
+
+        // progressions() compte DEJA la depense : l'etat d'avant est le meme suivi, moins
+        // le montant. On reutilise ProgressionBudget plutot que de recalculer un
+        // pourcentage a la main : deux arrondis differents finiraient par se contredire.
+        ProgressionBudget avant = suivi;
+        avant.depense = suivi.depense - montant;
+        const int pourcentage_avant = qMax(0, avant.pourcentage());
+
+        const QString cle = QStringLiteral("%1/%2").arg(suivi.budget.id).arg(
+            periode.debut().toString(Qt::ISODate));
+
+        AlerteBudget alerte;
+        if (verdict_pour_budget(suivi, pourcentage_avant, cle, &alerte)) {
+            alertes.append(alerte);
+        }
+    }
+
+    return alertes;
+}

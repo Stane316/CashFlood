@@ -13,6 +13,13 @@
 
 #include <QWidget>
 
+// Sprint 07 : la page a besoin du type Toast (variantes) et de PileToasts. C'est une
+// dependance d'interface a interface, dans la meme couche : le socle visuel ne remonte
+// jamais vers les pages.
+#include <functional>
+
+#include "ui/widgets/toast.h"
+
 #include "core/modele/filtre_transactions.h"
 #include "core/modele/transaction.h"
 
@@ -26,6 +33,7 @@ class QTableView;
 class QLabel;
 class QPushButton;
 class EtatVide;
+class PileToasts;
 
 class PageTransactions : public QWidget
 {
@@ -43,6 +51,12 @@ public:
     // Relit tout et redessine : au depart, apres chaque operation, et quand un service
     // signale un changement (trois signaux, fiche M4 etape U6).
     void rafraichir();
+
+    // Sprint 07 (N-6) : la page recoit la pile de notifications de la fenetre. Si elle n'est
+    // pas installee (tests, page montee seule), la page se comporte EXACTEMENT comme avant :
+    // aucune notification, aucun changement de parcours. C'est ce qui permet d'ajouter les
+    // toasts sans toucher un seul cas de test existant.
+    void installer_notifications(PileToasts *pile);
 
     // BO-2 (S10) : les operations TELLES QU'AFFICHEES, filtres et tri compris, dans l'ordre des
     // lignes. C'est la liste que l'export ecrit : « ce que je vois est ce qui sort ». Une
@@ -72,6 +86,15 @@ private:
     void remplir_modeles();
     void mise_a_jour_resume();
     void mise_a_jour_etat_vide();
+
+    // Sprint 07 : les deux aides qui parlent a l'utilisateur quand une notification est
+    // installee. Elles ne font rien sans pile.
+    void confirmer_par_toast(const QString &texte, const QString &action, int duree_en_ms,
+                             const std::function<void()> &annulation);
+    void annoncer_toast(const QString &texte, Toast::Type type);
+    // Le toast de suppression et son annulation, sortis de supprimer_selection() pour que
+    // cette fonction garde une taille lisible (regle LEN-01 du controle qualite).
+    void proposer_annulation_suppression();
     // La ligne affichee -> la ligne du modele. Sans mapToSource, on modifierait la
     // mauvaise operation des que le tableau est trie (piege 2 de la fiche M4).
     int ligne_source_selectionnee() const;
@@ -92,6 +115,10 @@ private:
 
     ModeleTransactions *m_modele = nullptr;
     ProxyTransactions *m_proxy = nullptr;
+
+    // Sprint 07 : la pile de notifications de la fenetre, ou nullptr quand la page est
+    // montee seule (tests). Rien ne casse sans elle : c'est la condition de non-regression.
+    PileToasts *m_toasts = nullptr;
     QTableView *m_vue = nullptr;
     BarreFiltres *m_barre_filtres = nullptr;
 

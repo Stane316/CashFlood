@@ -334,6 +334,113 @@ private slots:
         QVERIFY(!m_service->modifier(transaction).est_succes());
         QCOMPARE(m_depotTransaction->trouver(id).compte_id, m_compte_id);
     }
+
+    // ------------------------------------------------------------------
+    // Sprint 07 (N-6) : la suppression annulable
+    // ------------------------------------------------------------------
+
+    void supprimer_puis_restaurer_rend_une_transaction_identique()
+    {
+        Transaction a_enregistrer = transaction_valide();
+        a_enregistrer.description = QStringLiteral("Courses du marché");
+        QVERIFY(m_service->ajouter(a_enregistrer).est_succes());
+        const Transaction avant = m_depotTransaction->lister(FiltreTransactions()).first();
+        QVERIFY(avant.id > 0);
+
+        QVERIFY(m_service->supprimer_reversiblement(avant.id).est_succes());
+        QCOMPARE(nombre_transactions(), 0);
+        QVERIFY(m_service->peut_restaurer());
+        // La ligne a VRAIMENT quitte la base : aucun fantome, meme si l'application est tuee.
+        QCOMPARE(m_depotTransaction->trouver(avant.id).id, 0);
+
+        QVERIFY(m_service->restaurer().est_succes());
+        QCOMPARE(nombre_transactions(), 1);
+
+        const Transaction apres = m_depotTransaction->trouver(avant.id);
+        QCOMPARE(apres.id, avant.id);                       // MEME identifiant
+        QCOMPARE(apres.compte_id, avant.compte_id);
+        QCOMPARE(apres.categorie_id, avant.categorie_id);
+        QCOMPARE(apres.type, avant.type);
+        QCOMPARE(apres.montant, avant.montant);
+        QCOMPARE(apres.date_operation, avant.date_operation);
+        QCOMPARE(apres.description, avant.description);
+        QVERIFY(!m_service->peut_restaurer());
+    }
+
+    void restaurer_sans_suppression_annulable_echoue()
+    {
+        const Resultat resultat = m_service->restaurer();
+        QVERIFY(!resultat.est_succes());
+        QCOMPARE(resultat.message(), QStringLiteral("Il n'y a plus rien à annuler."));
+    }
+
+    void restaurer_deux_fois_ne_recree_pas_de_doublon()
+    {
+        QVERIFY(m_service->ajouter(transaction_valide()).est_succes());
+        const int id = m_depotTransaction->lister(FiltreTransactions()).first().id;
+        QVERIFY(m_service->supprimer_reversiblement(id).est_succes());
+        QVERIFY(m_service->restaurer().est_succes());
+
+        const Resultat second = m_service->restaurer();
+        QVERIFY(!second.est_succes());
+        QCOMPARE(nombre_transactions(), 1);
+    }
+
+    void une_suppression_definitive_efface_l_annulation_precedente()
+    {
+        // Deux suppressions successives : seule la derniere doit etre annulable. Sans cela,
+        // « Annuler » pourrait ramener une operation que l'utilisateur ne voit plus.
+        QVERIFY(m_service->ajouter(transaction_valide()).est_succes());
+        const int premier = m_depotTransaction->lister(FiltreTransactions()).first().id;
+        QVERIFY(m_service->supprimer_reversiblement(premier).est_succes());
+
+        Transaction seconde = transaction_valide();
+        seconde.description = QStringLiteral("Taxi");
+        QVERIFY(m_service->ajouter(seconde).est_succes());
+        const int second_id = m_depotTransaction->lister(FiltreTransactions()).first().id;
+        QVERIFY(m_service->supprimer(second_id).est_succes());
+
+        QVERIFY(!m_service->peut_restaurer());
+        QVERIFY(!m_service->restaurer().est_succes());
+        QCOMPARE(nombre_transactions(), 0);
+    }
+
+    void la_suppression_definitive_ne_laisse_rien_a_restaurer()
+    {
+        QVERIFY(m_service->ajouter(transaction_valide()).est_succes());
+        const int id = m_depotTransaction->lister(FiltreTransactions()).first().id;
+        QVERIFY(m_service->supprimer(id).est_succes());
+        QVERIFY(!m_service->peut_restaurer());
+    }
+
+    void ajouter_emet_le_signal_avec_la_transaction_enregistree()
+    {
+        // La fenetre s'en sert pour interroger les budgets : le signal doit porter la
+        // transaction COMPLETE, identifiant compris, et seulement apres un succes.
+        QSignalSpy espion(m_service, &ServiceTransaction::transaction_ajoutee);
+        Transaction a_enregistrer = transaction_valide();
+        const Resultat resultat = m_service->ajouter(a_enregistrer);
+        QVERIFY(resultat.est_succes());
+        QCOMPARE(espion.count(), 1);
+
+        Transaction refusee = transaction_valide();
+        refusee.montant = 0;                                  // refusee par RM-T1
+        QVERIFY(!m_service->ajouter(refusee).est_succes());
+        QCOMPARE(espion.count(), 1);                          // aucun signal sur un echec
+    }
+
+    void restaurer_n_emet_pas_le_signal_d_ajout()
+    {
+        // Annuler une suppression n'est pas une nouvelle depense : re-signaler une alerte de
+        // budget a ce moment-la serait faux.
+        QVERIFY(m_service->ajouter(transaction_valide()).est_succes());
+        const int id = m_depotTransaction->lister(FiltreTransactions()).first().id;
+        QVERIFY(m_service->supprimer_reversiblement(id).est_succes());
+
+        QSignalSpy espion(m_service, &ServiceTransaction::transaction_ajoutee);
+        QVERIFY(m_service->restaurer().est_succes());
+        QCOMPARE(espion.count(), 0);
+    }
 };
 
 DECLARER_TEST(TestServiceTransaction)

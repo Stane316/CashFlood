@@ -137,6 +137,11 @@ Resultat ServiceTransaction::ajouter(const Transaction &transaction)
     }
 
     emit transactions_modifiees();          // S6 : un signal, apres le succes
+    // Sprint 07 : la fenetre a besoin de la transaction pour interroger les budgets. On
+    // l'emet APRES transactions_modifiees, pour que les listes soient deja a jour.
+    Transaction enregistree = a_enregistrer;
+    enregistree.id = id;
+    emit transaction_ajoutee(enregistree);
     return Resultat::ok(id);
 }
 
@@ -179,8 +184,66 @@ Resultat ServiceTransaction::supprimer(int id)
         return Resultat::erreur(tr("Impossible de supprimer la transaction."));
     }
 
+    // Sprint 07 : une suppression DEFINITIVE efface aussi la copie d'une suppression
+    // annulable anterieure. Sans cette ligne, « Annuler » pourrait ramener a la vie une
+    // transaction que l'utilisateur n'a plus sous les yeux.
+    oublier_la_copie();
     emit transactions_modifiees();
     return Resultat::ok();
+}
+
+Resultat ServiceTransaction::supprimer_reversiblement(int id)
+{
+    // On lit la ligne AVANT de la supprimer : apres, il n'y a plus rien a copier.
+    const Transaction victime = m_depotTransaction->trouver(id);
+    if (victime.id == 0)
+    {
+        return Resultat::erreur(tr("Cette transaction n'existe plus."));
+    }
+
+    if (!m_depotTransaction->supprimer(id))
+    {
+        return Resultat::erreur(tr("Impossible de supprimer la transaction."));
+    }
+
+    // La copie porte l'identifiant d'origine : c'est lui qui rend la restauration
+    // identique champ par champ, y compris pour les filtres et la selection de la page.
+    m_copie = victime;
+    m_a_copie = true;
+
+    emit transactions_modifiees();
+    return Resultat::ok(id);
+}
+
+Resultat ServiceTransaction::restaurer()
+{
+    if (!m_a_copie)
+    {
+        return Resultat::erreur(tr("Il n'y a plus rien à annuler."));
+    }
+
+    // Deux annulations successives ne doivent pas recreer la ligne une seconde fois.
+    if (m_depotTransaction->trouver(m_copie.id).id != 0)
+    {
+        m_a_copie = false;
+        return Resultat::erreur(tr("Cette opération existe déjà."));
+    }
+
+    const int id = m_depotTransaction->inserer_avec_identifiant(m_copie);
+    if (id == 0)
+    {
+        return Resultat::erreur(tr("Impossible de rétablir l'opération."));
+    }
+
+    m_a_copie = false;
+    emit transactions_modifiees();
+    return Resultat::ok(id);
+}
+
+void ServiceTransaction::oublier_la_copie()
+{
+    m_a_copie = false;
+    m_copie = Transaction();
 }
 
 Resultat ServiceTransaction::valider(const Transaction &transaction) const
