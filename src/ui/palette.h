@@ -70,6 +70,28 @@ struct Palette
     static Palette claire();
     static Palette sombre();
 };
+
+// --- Les teintes de l'interrupteur de theme (correctif 11) -------------------
+// C'est le SEUL bloc qui ne depend pas du mode, et c'est voulu : ces six teintes sont
+// celles du composant de JkHuger (Uiverse.io, licence MIT), pas celles du produit. Un
+// interrupteur qui changerait de couleurs avec le theme ne dirait plus rien : sa piste est
+// l'information (nuit bleu marine / jour cyan), et elle doit rester la meme en clair comme
+// en sombre. Elles vivent ici pour la meme raison que les autres : aucune couleur ecrite
+// dans un .cpp (regle RT-02, verifiee par tests_theme).
+struct TeintesInterrupteur
+{
+    QString glissiere_sombre;   // background rgb(4,52,73)   — piste, mode sombre
+    QString glissiere_claire;   // background rgb(0,195,255) — piste, mode clair (":checked")
+    QString pastille;           // #fff
+    QString ombre_pastille;     // inset 5px -5px 4px rgba(53,53,53,0.3), alpha compris
+    QString soleil;             // #f5daaa
+    QString halo;               // #f5deb4 (10, 20 et 30 px de flou)
+    QString liseret_soleil;     // #efd3a3 (inset 0 0 2px)
+    QString lune;               // #fff (le croissant est un disque blanc decale de 5px,-1px)
+
+    // Les valeurs du composant, une seule fois.
+    static TeintesInterrupteur fixes();
+};
 } // namespace Theme
 
 #endif // PALETTE_H

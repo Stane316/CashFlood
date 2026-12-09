@@ -25,6 +25,7 @@ class PageTransactions;
 class PageCategories;
 class PageReglages;
 class PageTableauDeBord;
+class InterrupteurTheme;
 class QStackedWidget;
 class QLabel;
 class QPushButton;
@@ -87,6 +88,11 @@ private slots:
     // aussi si un autre ecran change le theme. SLOT : le socle emet par SIGNAL/SLOT.
     void rafraichir_action_theme();
 
+    // Correctif 11 (10/12) : le geste de l'interrupteur de l'en-tete. Il suit EXACTEMENT le
+    // meme chemin que l'action du menu (basculer_theme) : un seul endroit applique et
+    // enregistre le mode, quel que soit le geste.
+    void basculer_theme_depuis_interrupteur(bool sombre);
+
     // BO-4 (10/12) : la bascule clair / sombre du menu Affichage. `sombre` vient de l'action
     // cochable ; la fenetre applique le mode, l'enregistre, et remet l'icone de l'action a
     // jour. Un seul chemin : l'action est la seule porte d'entree du changement de theme.
@@ -130,6 +136,9 @@ private:
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;
     QLabel *m_etiquette_etat = nullptr;
+    // Correctif 11 : l'interrupteur anime clair / sombre, en haut a droite de l'en-tete.
+    // C'est l'acces PRINCIPAL au theme ; l'action du menu Affichage reste, en secondaire.
+    InterrupteurTheme *m_interrupteur_theme = nullptr;
     BarreNavigation *m_barre_navigation = nullptr;
     // La marque etait dans la barre laterale, qui disparait : elle remonte dans l'en-tete,
     // discretement, pour que la fenetre dise encore de quel logiciel il s'agit.

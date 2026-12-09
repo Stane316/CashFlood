@@ -385,6 +385,13 @@ int DockNavigation::element_actif() const
     return m_actif;
 }
 
+bool DockNavigation::element_marque(int index) const
+{
+    // Le dessin, la recette et les tests passent tous par ici : il n'y a plus qu'une
+    // definition de « cet element est allume ».
+    return index >= 0 && index < m_elements.size() && index == m_actif;
+}
+
 QString DockNavigation::pastille(int index) const
 {
     if (index < 0 || index >= m_elements.size())
@@ -580,7 +587,8 @@ void DockNavigation::paintEvent(QPaintEvent *)
 
         const QRectF tuile = rect_element(i, mouvement.taille, mouvement.montee);
         const bool survole = (m_survole == i);
-        const bool actif = element.actif || (i == m_actif);
+        // Une seule source (correctif 11) : `m_actif`, et rien que lui. Voir dock.h.
+        const bool actif = element_marque(i);
         const QRectF ombre_tuile = tuile.translated(0, 2);
         const double rayon_tuile = qMax(4.0, tuile.width() * m_arrondi * 0.5);
 

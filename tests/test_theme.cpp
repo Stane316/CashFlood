@@ -12,6 +12,8 @@
 #include <QApplication>
 #include <QColor>
 #include <QDir>
+#include <QImage>
+#include <QSignalSpy>
 #include <QDirIterator>
 #include <QFile>
 #include <QLabel>
@@ -27,6 +29,7 @@
 
 #include "ui/palette.h"
 #include "ui/theme.h"
+#include "ui/widgets/interrupteur_theme.h"
 
 namespace
 {
@@ -528,6 +531,128 @@ private slots:
         QVERIFY2(coupables.isEmpty(),
                  qPrintable(QStringLiteral("couleur écrite hors de palette.cpp :\n  %1")
                                 .arg(coupables.join(QStringLiteral("\n  ")))));
+    }
+
+    // ---------------------------------------------------------------------
+    // CORRECTIF 11 (10/12) : l'interrupteur animé clair / sombre de l'en-tête.
+    // Ce que ces cas prouvent, et ce qu'ils ne prouvent pas : ils vérifient le CONTRAT
+    // (taille du composant, geste, signal, état, refus de couper une animation) et deux
+    // pixels témoins. Ils ne jugent pas la beauté de l'animation : cela se regarde, et
+    // c'est la recette de Stane. La fidélité au composant d'origine se mesure ailleurs —
+    // PREUVES/ contient les images côte à côte et RAPPORT_VALIDATION.md l'écart chiffré.
+    // ---------------------------------------------------------------------
+    void l_interrupteur_a_la_taille_du_composant()
+    {
+        InterrupteurTheme interrupteur;
+        // 130 x 50 : les nombres du CSS, pas une taille « à peu près ».
+        QCOMPARE(interrupteur.width(), 130);
+        QCOMPARE(interrupteur.height(), 50);
+        QCOMPARE(interrupteur.sizeHint(), QSize(130, 50));
+        // Il doit être atteignable au clavier : c'est un contrôle, pas une image.
+        QCOMPARE(interrupteur.focusPolicy(), Qt::StrongFocus);
+        QVERIFY(!interrupteur.accessibleName().isEmpty());
+    }
+
+    void le_clic_annonce_le_mode_inverse()
+    {
+        InterrupteurTheme interrupteur;
+        interrupteur.set_sombre(false);
+        QSignalSpy demande(&interrupteur, &InterrupteurTheme::mode_demande);
+
+        interrupteur.click();
+
+        QCOMPARE(demande.count(), 1);
+        QCOMPARE(demande.at(0).at(0).toBool(), true);
+        QVERIFY2(interrupteur.est_sombre(), "après le clic, l'interrupteur se sait sombre");
+        QVERIFY2(interrupteur.toolTip().contains(QStringLiteral("clair")),
+                 "l'infobulle dit ce que le geste VA faire, pas ce qui est déjà fait");
+    }
+
+    // La fenêtre applique le thème, reçoit theme_change et rappelle set_sombre() : si cet
+    // appel coupait l'animation, le geste de l'utilisateur serait interrompu au premier
+    // millième de seconde. C'est le piège que ce cas surveille.
+    void set_sombre_du_meme_etat_ne_coupe_pas_l_animation()
+    {
+        InterrupteurTheme interrupteur;
+        interrupteur.set_sombre(false);
+        interrupteur.click();               // lance l'animation vers le sombre
+        QTest::qWait(120);
+        const qreal pendant = interrupteur.avancement();
+        QVERIFY2(pendant < 0.99, "l'animation doit être en cours (sinon le cas ne prouve rien)");
+
+        interrupteur.set_sombre(true);      // ce que fait rafraichir_action_theme()
+
+        QCOMPARE(interrupteur.avancement(), pendant);   // ni remise à zéro, ni saut à l'arrivée
+        // QPropertyAnimation ne peut pas faire avancer le temps ici : on vérifie seulement
+        // que l'état n'a pas été écrasé et que l'animation est toujours la même.
+        QTest::qWait(700);
+        QCOMPARE(interrupteur.avancement(), qreal(1.0));
+        QVERIFY(interrupteur.est_sombre());
+    }
+
+    void set_sombre_par_le_menu_ne_previent_personne()
+    {
+        InterrupteurTheme interrupteur;
+        interrupteur.set_sombre(false);
+        QSignalSpy demande(&interrupteur, &InterrupteurTheme::mode_demande);
+
+        interrupteur.set_sombre(true);      // geste venu du menu ou du raccourci
+
+        QCOMPARE(demande.count(), 0);       // la fenêtre le sait déjà : pas de boucle
+        QVERIFY(interrupteur.est_sombre());
+    }
+
+    void un_interrupteur_nait_dans_le_theme_courant()
+    {
+        // Le composant lit le mode du socle à la naissance : un interrupteur construit en
+        // thème sombre est déjà en position « nuit », sans qu'on ait à le lui dire.
+        Theme::appliquer(Theme::Mode::Sombre);
+        InterrupteurTheme ignorant;
+        QVERIFY(ignorant.est_sombre());
+        Theme::appliquer(Theme::Mode::Clair);
+        InterrupteurTheme clair;
+        QVERIFY(!clair.est_sombre());
+    }
+
+    void le_clavier_bascule_aussi()
+    {
+        InterrupteurTheme interrupteur;
+        interrupteur.set_sombre(false);
+        QSignalSpy demande(&interrupteur, &InterrupteurTheme::mode_demande);
+
+        QTest::keyClick(&interrupteur, Qt::Key_Space);
+
+        QCOMPARE(demande.count(), 1);
+        QVERIFY(interrupteur.est_sombre());
+    }
+
+    // Deux pixels témoins, aux deux états de repos : la piste prend la teinte du composant,
+    // et la pastille est du bon côté. Un interrupteur « à l'envers » (pastille à gauche en
+    // clair) passerait tous les cas précédents : celui-ci ne le laisse pas passer.
+    void les_deux_etats_de_repos_se_peignent_comme_le_composant()
+    {
+        const Theme::TeintesInterrupteur &teintes = Theme::interrupteur();
+
+        InterrupteurTheme interrupteur;
+        interrupteur.resize(130, 50);
+
+        interrupteur.set_sombre(true);
+        QImage sombre(130, 50, QImage::Format_ARGB32_Premultiplied);
+        sombre.fill(Qt::transparent);
+        interrupteur.render(&sombre);
+
+        QCOMPARE(QColor(sombre.pixel(100, 25)), QColor(teintes.glissiere_sombre)); // piste à droite
+        QVERIFY2(QColor(sombre.pixel(25, 25)).lightness() > 200,
+                 "en sombre, la pastille est à GAUCHE");
+
+        interrupteur.set_sombre(false);
+        QImage clair(130, 50, QImage::Format_ARGB32_Premultiplied);
+        clair.fill(Qt::transparent);
+        interrupteur.render(&clair);
+
+        QCOMPARE(QColor(clair.pixel(60, 25)), QColor(teintes.glissiere_claire));  // piste à gauche
+        QVERIFY2(QColor(clair.pixel(105, 25)).lightness() > 200,
+                 "en clair, la pastille est à DROITE");
     }
 };
 

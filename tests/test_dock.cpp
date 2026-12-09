@@ -17,10 +17,14 @@
 #include <QtTest>
 
 #include <QEvent>
+#include <QImage>
 #include <QSignalSpy>
 #include <QToolButton>
+#include <QVector>
 
 #include "ui/icones.h"
+#include "ui/palette.h"
+#include "ui/theme.h"
 #include "ui/widgets/barre_navigation.h"
 #include "ui/widgets/dock.h"
 
@@ -205,9 +209,86 @@ private slots:
         QTest::qWait(20);
         QCOMPARE(zones(barre).at(2), temoin);         // la meme zone, pas une jumelle
 
+
         barre.set_pastille(2, QStringLiteral("4"));   // la, ca change : reconstruction
         QTest::qWait(20);
         QVERIFY(zones(barre).at(2) != temoin);
+    }
+
+    // --- LE defaut du 10/12 : deux sections lumineuses dans le dock, en theme sombre ---
+    // Le dessin additionnait deux sources : un champ `actif` pose dans l'element et FIGE a la
+    // construction de la barre, et l'index actif mis a jour a chaque changement de page.
+    // Sequence qui le revelait, et que ce cas rejoue :
+    //   1. on ouvre la page 0 (Tableau de bord) -> son element recoit actif = vrai ;
+    //   2. on change de theme -> la barre reconstruit ses elements avec cet instantane,
+    //      donc l'element 0 repart avec actif = vrai ;
+    //   3. on va sur la page 2 -> l'index actif passe a 2, mais l'element 0 reste allume.
+    // Ce qui se voyait : deux tuiles accentuees, l'une pour la page ouverte, l'autre pour
+    // celle qu'on venait de quitter.
+    void un_seul_element_reste_allume_apres_un_changement_de_theme()
+    {
+        BarreNavigation barre;
+        monter(barre);                       // page courante : 0
+        barre.set_page_courante(0);
+
+        barre.rafraichir_theme();            // etape 2 : reconstruction sur changement de theme
+        barre.set_page_courante(2);          // etape 3 : on ouvre « Budgets »
+
+        QCOMPARE(barre.dock()->element_marque(0), false);
+        QCOMPARE(barre.dock()->element_marque(2), true);
+
+        int allumes = 0;
+        for (int i = 0; i < barre.dock()->nombre_elements(); ++i) {
+            if (barre.dock()->element_marque(i)) {
+                ++allumes;
+            }
+        }
+        QCOMPARE(allumes, 1);
+    }
+
+    // Deuxieme clause, sur l'image : c'est bien UNE zone accentuee qu'on voit, pas deux.
+    // Le cas precedent interroge l'etat ; celui-ci regarde la peinture — le seul juge.
+    void une_seule_zone_accentuee_se_voit_dans_la_peinture()
+    {
+        BarreNavigation barre;
+        monter(barre);
+        barre.set_page_courante(0);
+        barre.rafraichir_theme();
+        barre.set_page_courante(2);
+
+        barre.resize(560, 130);
+        barre.show();
+        QTest::qWait(80);
+
+        DockNavigation *dock = barre.dock();
+        const QImage vue = dock->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+        const QColor accent(Theme::accent());
+
+        // On compte les COLONNES qui contiennent la teinte d'accent, puis on regroupe les
+        // colonnes contigues : une tuile accentuee = une zone. Deux tuiles = deux zones.
+        QVector<int> colonnes(vue.width(), 0);
+        for (int y = 0; y < vue.height(); ++y) {
+            for (int x = 0; x < vue.width(); ++x) {
+                const QColor c = QColor::fromRgba(vue.pixel(x, y));
+                if (qAbs(c.red() - accent.red()) <= 40 && qAbs(c.green() - accent.green()) <= 40
+                    && qAbs(c.blue() - accent.blue()) <= 40) {
+                    ++colonnes[x];
+                }
+            }
+        }
+
+        int zones = 0;
+        bool dedans = false;
+        for (int x = 0; x < colonnes.size(); ++x) {
+            const bool plein = (colonnes.at(x) > 0);
+            if (plein && !dedans) {
+                ++zones;
+            }
+            dedans = plein;
+        }
+        QVERIFY2(zones == 1,
+                 qPrintable(QStringLiteral("%1 zone(s) accentuee(s) au lieu d'une seule")
+                                .arg(zones)));
     }
 };
 

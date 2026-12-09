@@ -102,6 +102,11 @@ QString reflet();
 QString tuileHaut();
 QString tuileBas();
 
+// Les teintes de l'interrupteur clair / sombre (correctif 11). Elles ne dependent PAS du
+// mode courant : ce sont celles du composant de JkHuger, et la piste doit rester la meme
+// dans les deux modes. Voir TeintesInterrupteur dans palette.h.
+const TeintesInterrupteur &interrupteur();
+
 // Feuille de style unique de l'application (QSS). Elle est volontairement lisible et
 // commentee : un correcteur doit pouvoir suivre chaque regle.
 QString feuille_de_style();

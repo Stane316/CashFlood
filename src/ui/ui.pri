@@ -49,6 +49,10 @@ HEADERS += $$PWD/widgets/barre_navigation.h
 SOURCES += $$PWD/widgets/barre_navigation.cpp
 HEADERS += $$PWD/widgets/dock.h
 SOURCES += $$PWD/widgets/dock.cpp
+# Correctif 11 : l'interrupteur anime clair / sombre de l'en-tete (composant Uiverse de
+# JkHuger, MIT). Il peint tout au QPainter : aucune feuille, aucune animation CSS.
+HEADERS += $$PWD/widgets/interrupteur_theme.h
+SOURCES += $$PWD/widgets/interrupteur_theme.cpp
 
 # --- Modele de la liste des categories (lot L5) -------------------------
 # --- Delegues de rendu (BO-3, BO3-02) : la pastille dans les listes deroulantes
