@@ -455,6 +455,18 @@ void PageTransactions::ajouter()
                 break;
             }
         }
+
+        // Sprint 07 : « Annuler » sur un ajout supprime l'operation qui vient d'etre creee.
+        // C'est le meme geste que la suppression, avec le meme filet : la ligne est deja en
+        // base, l'annulation la retire vraiment.
+        confirmer_par_toast(tr("Opération enregistrée"), tr("Annuler"), Toast::DUREE_STANDARD,
+                            [this, identifiant]() {
+                                if (!m_service->supprimer(identifiant).est_succes()) {
+                                    return;
+                                }
+                                rafraichir();
+                                annoncer_toast(tr("Opération annulée"), Toast::Type::info);
+                            });
     }
 }
 
@@ -474,7 +486,39 @@ void PageTransactions::modifier_selection()
                                  this);
     if (dialogue.exec() == QDialog::Accepted) {
         rafraichir();
+        annoncer_toast(tr("Opération modifiée"), Toast::Type::succes);
     }
+}
+
+void PageTransactions::installer_notifications(PileToasts *pile)
+{
+    m_toasts = pile;
+}
+
+void PageTransactions::annoncer_toast(const QString &texte, Toast::Type type)
+{
+    if (m_toasts == nullptr) {
+        return;
+    }
+    m_toasts->notifier(texte, type);
+}
+
+void PageTransactions::confirmer_par_toast(const QString &texte, const QString &action,
+                                           int duree_en_ms,
+                                           const std::function<void()> &annulation)
+{
+    if (m_toasts == nullptr) {
+        return;
+    }
+
+    Toast *toast = m_toasts->notifier(texte, Toast::Type::succes, action, duree_en_ms);
+    if (toast == nullptr) {
+        // Trois toasts sont deja visibles : celui-ci attend son tour. Une notification en
+        // attente n'a pas d'action cliquable (elle n'est pas encore a l'ecran), et le geste
+        // est deja fait : on ne bloque rien, on le dit dans le bilan du sprint.
+        return;
+    }
+    connect(toast, &Toast::action_demandee, this, annulation);
 }
 
 void PageTransactions::supprimer_selection()
@@ -506,13 +550,35 @@ void PageTransactions::supprimer_selection()
         return;
     }
 
-    const Resultat resultat = m_service->supprimer(victime.id);
+    // Sprint 07 (N-6) : la suppression devient annulable. La ligne quitte la base tout de
+    // suite (aucune transaction fantome), mais le service en garde une copie six secondes,
+    // le temps que le toast propose « Annuler ». Au-dela, il n'y a plus rien a restaurer.
+    const Resultat resultat = m_service->supprimer_reversiblement(victime.id);
     if (!resultat.est_succes()) {
         Composants::informer(this, tr("Suppression impossible"), resultat.message());
         return;
     }
     rafraichir();
+
+    proposer_annulation_suppression();
 }
+void PageTransactions::proposer_annulation_suppression()
+{
+    // Six secondes, pas quatre : le geste detruit quelque chose, on laisse le temps de se
+    // raviser. Le service garde une copie de la ligne pendant ce temps (supprimer_
+    // reversiblement) ; au-dela, il n'y a plus rien a restaurer et le toast a disparu.
+    confirmer_par_toast(
+        tr("Transaction supprimée"), tr("Annuler"), Toast::DUREE_ANNULABLE, [this]() {
+            if (!m_service->restaurer().est_succes()) {
+                Composants::informer(this, tr("Rétablissement impossible"),
+                                     tr("L'opération n'a pas pu être rétablie."));
+                return;
+            }
+            rafraichir();
+            annoncer_toast(tr("Suppression annulée"), Toast::Type::info);
+        });
+}
+
 void PageTransactions::action_principale()
 {
     ajouter();

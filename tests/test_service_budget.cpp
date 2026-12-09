@@ -14,6 +14,7 @@
 #include "core/donnees/depot_parametre.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
+#include "core/modele/alerte_budget.h"
 #include "core/modele/transaction.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_parametres.h"
@@ -450,6 +451,157 @@ private slots:
         QVERIFY(!trop_long.est_succes());
         QCOMPARE(trop_long.message(),
                  QStringLiteral("Le nom du budget ne peut pas dépasser 50 caractères."));
+    }
+
+    // ------------------------------------------------------------------
+    // Sprint 07 (N-6) : ce qu'une depense fait franchir
+    //
+    // La question se pose APRES l'enregistrement : la transaction est deja en base, donc
+    // deja comptee par progressions(). C'est la situation reelle, et c'est ce que ces cas
+    // reproduisent. La date de reference est passee explicitement pour que les cas ne
+    // dependent pas du jour ou ils tournent.
+    // ------------------------------------------------------------------
+
+    void une_depense_qui_franchit_80_pour_cent_est_signalee()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 50000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 38000, 1, QDate(2026, 11, 10));
+        ajouter(TypeTransaction::depense, 5000, 1, QDate(2026, 11, 12));   // 43 000 / 50 000
+
+        const QList<AlerteBudget> alertes = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 5000, QDate(2026, 11, 12), QDate(2026, 11, 12));
+        QCOMPARE(alertes.size(), 1);
+        QCOMPARE(alertes.first().nom, QStringLiteral("Courses"));
+        QCOMPARE(alertes.first().type, AlerteBudget::Type::seuil_80);
+        QCOMPARE(alertes.first().pourcentage, 86);
+        QCOMPARE(alertes.first().depassement, qint64(0));
+    }
+
+    void l_alerte_de_80_pour_cent_ne_se_repete_pas_dans_la_periode()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 50000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 38000, 1, QDate(2026, 11, 10));
+        ajouter(TypeTransaction::depense, 5000, 1, QDate(2026, 11, 12));
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 1, 5000,
+                                               QDate(2026, 11, 12), QDate(2026, 11, 12)).size(),
+                 1);
+
+        // Une deuxieme depense qui reste au-dessus de 80 % ne redit rien.
+        ajouter(TypeTransaction::depense, 1000, 1, QDate(2026, 11, 13));
+        const QList<AlerteBudget> secondes = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 1000, QDate(2026, 11, 13), QDate(2026, 11, 13));
+        QCOMPARE(secondes.size(), 0);
+
+        // Mais un depassement, lui, se signale toujours.
+        ajouter(TypeTransaction::depense, 8000, 1, QDate(2026, 11, 14));   // 52 000
+        const QList<AlerteBudget> depassement = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 8000, QDate(2026, 11, 14), QDate(2026, 11, 14));
+        QCOMPARE(depassement.size(), 1);
+        QCOMPARE(depassement.first().type, AlerteBudget::Type::depassement);
+        QCOMPARE(depassement.first().depassement, qint64(2000));
+    }
+
+    void chaque_depense_au_dessus_du_plafond_est_signalee()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 9000, 1, QDate(2026, 11, 5));
+        // 80 % franchi : 9 000 / 10 000 = 90 %
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 1, 9000,
+                                               QDate(2026, 11, 5), QDate(2026, 11, 5)).size(),
+                 1);
+
+        ajouter(TypeTransaction::depense, 2000, 1, QDate(2026, 11, 6));    // 11 000 : depasse
+        const QList<AlerteBudget> premier = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 2000, QDate(2026, 11, 6), QDate(2026, 11, 6));
+        QCOMPARE(premier.size(), 1);
+        QCOMPARE(premier.first().depassement, qint64(1000));
+
+        ajouter(TypeTransaction::depense, 500, 1, QDate(2026, 11, 7));     // 11 500 : encore
+        const QList<AlerteBudget> second = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 500, QDate(2026, 11, 7), QDate(2026, 11, 7));
+        QCOMPARE(second.size(), 1);
+        QCOMPARE(second.first().depassement, qint64(1500));
+    }
+
+    void un_budget_sans_plafond_ne_peut_pas_exister()
+    {
+        // Cas limite de la fiche : « budget sans plafond (0) -> aucune alerte ».
+        // Le schema repond avant le code : la colonne est « CHECK (plafond > 0) ». Un tel
+        // budget ne peut donc pas naitre, ni par le service (RM-B1) ni par le depot.
+        // La garde « plafond <= 0 » de alertes_de_depense() reste ECRITE, en defense : elle
+        // ne sera jamais atteinte par une donnee de la base, et c'est tant mieux.
+        Budget impossible;
+        impossible.nom = QStringLiteral("Sans plafond");
+        impossible.plafond = 0;
+        impossible.categories_ids = QList<int>() << 1;
+        QCOMPARE(m_depot_budget->inserer(impossible), 0);
+        QVERIFY(!m_service->creer(QStringLiteral("Sans plafond"), 0,
+                                  QList<int>() << 1)
+                     .est_succes());
+        QCOMPARE(m_service->lister().size(), 0);
+    }
+
+    void une_depense_hors_de_la_periode_de_reference_ne_signale_rien()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 9500, 1, QDate(2026, 10, 5));    // mois precedent
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 1, 9500,
+                                               QDate(2026, 10, 5), QDate(2026, 11, 12)).size(),
+                 0);
+    }
+
+    void un_revenu_ne_signale_rien()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::revenu, 50000, 1, QDate(2026, 11, 12));
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::revenu, 1, 50000,
+                                               QDate(2026, 11, 12), QDate(2026, 11, 12)).size(),
+                 0);
+    }
+
+    void une_categorie_non_couverte_ne_signale_rien()
+    {
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 9500, 7, QDate(2026, 11, 12));   // categorie 7
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 7, 9500,
+                                               QDate(2026, 11, 12), QDate(2026, 11, 12)).size(),
+                 0);
+    }
+
+    void deux_budgets_franchis_par_une_seule_depense_donnent_deux_alertes()
+    {
+        // « Courses » couvre la categorie 1, « Quotidien » couvre 1 et 2 : une depense de la
+        // categorie 1 doit avertir les DEUX. C'est la pile de toasts qui les empilera.
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        QVERIFY(m_service->creer(QStringLiteral("Quotidien"), 10000,
+                                 QList<int>() << 1 << 2)
+                    .est_succes());
+        ajouter(TypeTransaction::depense, 9000, 1, QDate(2026, 11, 12));   // 90 % des deux
+
+        const QList<AlerteBudget> alertes = m_service->alertes_de_depense(
+            TypeTransaction::depense, 1, 9000, QDate(2026, 11, 12), QDate(2026, 11, 12));
+        QCOMPARE(alertes.size(), 2);
+    }
+
+    void oublier_les_alertes_permet_de_signaler_a_nouveau()
+    {
+        // Apres une reinitialisation des donnees, les alertes de la session precedente ne
+        // doivent pas empecher la premiere alerte des donnees neuves.
+        QVERIFY(m_service->creer(QStringLiteral("Courses"), 10000, QList<int>() << 1).est_succes());
+        ajouter(TypeTransaction::depense, 9000, 1, QDate(2026, 11, 12));
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 1, 9000,
+                                               QDate(2026, 11, 12), QDate(2026, 11, 12)).size(),
+                 1);
+        m_service->oublier_alertes();
+        QCOMPARE(m_service->alertes_de_depense(TypeTransaction::depense, 1, 9000,
+                                               QDate(2026, 11, 12), QDate(2026, 11, 12)).size(),
+                 1);
+    }
+
+    void le_seuil_du_produit_est_80_pour_cent()
+    {
+        // Une seule verite : tableau de bord, page Budgets et notifications lisent ce seuil.
+        QCOMPARE(ServiceBudget::seuil_alerte(), 80);
     }
 };
 

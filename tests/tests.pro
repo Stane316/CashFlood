@@ -91,3 +91,17 @@ SOURCES -= $$PWD/test_deselection.cpp
 # Sans cette ligne, tests.pro ne compile plus (« QApplication: No such file or directory »),
 # exactement comme avec test_theme.cpp au sprint precedent.
 SOURCES -= $$PWD/test_icones.cpp
+
+# Septieme occurrence, correctif C13 du 11/12/2026 : test_dialogue_solde.cpp monte un
+# DialogueTransaction, donc Qt Widgets (QComboBox, QLineEdit, QLabel). Il vit dans
+# tests_solde.pro. L'oubli de cette ligne ne se voit PAS si l'on se contente de « make » sur
+# un Makefile deja genere : qmake est le seul a reevaluer le wildcard. Un « Run qmake » dans
+# Qt Creator suffisait a rendre tests.pro non compilable
+# (« QComboBox: No such file or directory ») — constate le 11/12/2026.
+SOURCES -= $$PWD/test_dialogue_solde.cpp
+
+# Huitieme occurrence, sprint 07 du 12/12/2026 : test_toast.cpp cree une QApplication, une
+# PileToasts et des Toast (QFrame, QLabel, QPushButton). Il vit dans tests_toast.pro, qui
+# demande widgets. Meme regle que les sept precedentes, meme consequence si on l'oublie :
+# avec le wildcard de la ligne 48, tests.pro ne compile plus apres un « Run qmake ».
+SOURCES -= $$PWD/test_toast.cpp
