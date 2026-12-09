@@ -9,6 +9,9 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
+#include <QShortcut>
+#include "core/modele/analyseur_saisie.h"
+#include "ui/widgets/dialogue_saisie_rapide.h"
 #include <QTableView>
 #include <QVBoxLayout>
 
@@ -96,7 +99,16 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     Composants::habiller_bouton(m_bouton_supprimer, Composants::Variante::Danger,
                                 Icones::Nom::Supprimer);
 
+    auto *rapide = new QPushButton(tr("Saisie rapide…"), this);
+    rapide->setObjectName(QStringLiteral("bouton_saisie_rapide"));
+    Composants::habiller_bouton(rapide, Composants::Variante::Secondaire);
+    connect(rapide, &QPushButton::clicked, this, &PageTransactions::saisie_rapide);
+    auto *raccourci = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+R")), this);
+    raccourci->setContext(Qt::WidgetWithChildrenShortcut);
+    raccourci->setObjectName(QStringLiteral("raccourci_saisie_rapide"));
+    connect(raccourci, &QShortcut::activated, this, &PageTransactions::saisie_rapide);
     barre_actions->addWidget(m_bouton_ajouter);
+    barre_actions->addWidget(rapide);
     barre_actions->addWidget(m_bouton_modifier);
     barre_actions->addWidget(m_bouton_supprimer);
     barre_actions->addStretch(1);
@@ -466,6 +478,20 @@ void PageTransactions::mise_a_jour_boutons()
 
 void PageTransactions::ajouter()
 {
+    ouvrir_ajout(nullptr);
+}
+
+void PageTransactions::saisie_rapide()
+{
+    DialogueSaisieRapide boite(this);
+    if (boite.exec() != QDialog::Accepted) { return; }
+    const QList<Categorie> categories = m_service_categories ? m_service_categories->lister() : QList<Categorie>();
+    const SaisieAnalysee saisie = AnalyseurSaisie::analyser(boite.phrase(), categories, QDate::currentDate());
+    ouvrir_ajout(&saisie);
+}
+
+void PageTransactions::ouvrir_ajout(const SaisieAnalysee *saisie)
+{
     // Recette R1 de la fiche M4 : sans compte, il n'y a rien a saisir, et on le dit
     // avant d'ouvrir une fenetre vide.
     if (m_service_comptes != nullptr && m_service_comptes->lister().isEmpty()) {
@@ -480,6 +506,7 @@ void PageTransactions::ajouter()
     // Sprint 08 : le champ des etiquettes n'existe que si la page a le service. Sans lui, le
     // dialogue est exactement celui d'avant (c'est ce qui garde test_dialogue_solde intact).
     dialogue.installer_etiquettes(m_service_etiquettes);
+    if (saisie) { dialogue.appliquer_saisie_rapide(*saisie); }
     if (dialogue.exec() == QDialog::Accepted) {
         // Le service emet transactions_modifiees : la page s'est deja rechargee. Un
         // rechargement de plus ne coute rien et garantit l'etat si le signal changeait.

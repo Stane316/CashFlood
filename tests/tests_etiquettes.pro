@@ -68,3 +68,7 @@ SOURCES += $$PWD/../src/ui/pages/page_transactions.cpp
 # QGuiApplication (mesure du 13/12/2026). Le fichier de test porte donc son propre
 # QTEST_MAIN, comme test_toast.cpp et test_theme.cpp.
 SOURCES += $$PWD/test_etiquettes_ui.cpp
+
+# S12 : la page Transactions utilise aussi la boite de saisie rapide.
+HEADERS += $$PWD/../src/ui/widgets/dialogue_saisie_rapide.h
+SOURCES += $$PWD/../src/ui/widgets/dialogue_saisie_rapide.cpp

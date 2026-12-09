@@ -124,3 +124,6 @@ SOURCES -= $$PWD/test_s10_ui.cpp
 
 # S11 : executable Qt Widgets autonome.
 SOURCES -= $$PWD/test_palette_commandes.cpp
+# S12 : executable autonome.
+SOURCES -= $$PWD/test_analyseur_saisie.cpp
+SOURCES -= $$PWD/test_s12_ui.cpp

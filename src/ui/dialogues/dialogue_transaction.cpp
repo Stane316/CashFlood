@@ -20,6 +20,7 @@
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
+#include "core/modele/analyseur_saisie.h"
 #include "ui/champs/champ_montant.h"
 #include "core/modele/compte.h"
 #include "core/services/service_categorie.h"
@@ -118,6 +119,36 @@ DialogueTransaction::~DialogueTransaction()
 int DialogueTransaction::id_enregistre() const
 {
     return m_id_enregistre;
+}
+
+void DialogueTransaction::appliquer_saisie_rapide(const SaisieAnalysee &saisie)
+{
+    if (m_existant.id != 0) { return; }
+    auto *bandeau = new QLabel(this);
+    bandeau->setObjectName(QStringLiteral("bandeau_saisie_rapide"));
+    bandeau->setWordWrap(true);
+    QStringList elements;
+    if (saisie.montant_present) { elements << formater_montant(saisie.montant); }
+    if (saisie.date.isValid()) { elements << saisie.date.toString(QStringLiteral("dd/MM/yyyy")); }
+    if (saisie.categorie_id > 0) { elements << tr("%1 (probable)").arg(saisie.categorie_nom); }
+    bandeau->setText(tr("Interprété comme : %1\n%2\nVérifiez les champs avant de valider.")
+                     .arg(elements.isEmpty() ? tr("aucune valeur certaine") : elements.join(QStringLiteral(" · ")),
+                          saisie.messages.join(QStringLiteral("\n"))));
+    m_ui->disposition_principale->insertWidget(0, bandeau);
+    m_ui->champ_montant->setText(saisie.montant_present ? formater_montant(saisie.montant) : QString());
+    m_ui->case_revenu->setChecked(saisie.type == TypeTransaction::revenu);
+    m_ui->case_depense->setChecked(saisie.type == TypeTransaction::depense);
+    m_ui->liste_deroulante_categorie->setCurrentIndex(
+        saisie.categorie_id > 0 ? m_ui->liste_deroulante_categorie->findData(saisie.categorie_id) : -1);
+    if (saisie.date.isValid()) { m_ui->selecteur_date_operation->setDate(saisie.date); }
+    else {
+        // QDateEdit ne sait pas porter une date invalide : valeur sentinelle explicite.
+        m_date_rapide_a_choisir = true;
+        m_ui->selecteur_date_operation->setMinimumDate(QDate(1752, 9, 14));
+        m_ui->selecteur_date_operation->setSpecialValueText(tr("Choisir une date"));
+        m_ui->selecteur_date_operation->setDate(m_ui->selecteur_date_operation->minimumDate());
+    }
+    m_ui->champ_description->setText(saisie.mots_restants);
 }
 
 void DialogueTransaction::preparer_messages_erreur()
@@ -472,6 +503,12 @@ void DialogueTransaction::accept()
         montrer_erreur(m_erreur_montant, tr("Le montant doit être strictement positif."));
         m_ui->champ_montant->setFocus();
         m_ui->champ_montant->selectAll();
+        return;
+    }
+
+    if (m_date_rapide_a_choisir && m_ui->selecteur_date_operation->date() == m_ui->selecteur_date_operation->minimumDate()) {
+        montrer_erreur(m_erreur_date, tr("Choisissez une date."));
+        m_ui->selecteur_date_operation->setFocus();
         return;
     }
 
