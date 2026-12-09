@@ -348,6 +348,7 @@ void BarreFiltres::afficher_resume(int visibles, int total)
 
 void BarreFiltres::reinitialiser()
 {
+    m_jour_exact_calendrier = false;
     // Un seul rechargement a la fin : on bloque les signaux pour ne pas en annoncer dix.
     const QSignalBlocker bloque_texte(m_ui->champ_texte);
     const QSignalBlocker bloque_compte(m_ui->liste_deroulante_compte);
@@ -545,6 +546,11 @@ int BarreFiltres::nombre_criteres_avances() const
             ++nombre;
         }
     }
+    if (m_jour_exact_calendrier && m_ui->case_date_min->isChecked()
+        && m_ui->case_date_max->isChecked()
+        && m_ui->selecteur_date_min->date() == m_ui->selecteur_date_max->date()) {
+        --nombre; // une date exacte est un seul filtre, malgré ses deux bornes SQL
+    }
     return nombre;
 }
 
@@ -603,6 +609,7 @@ void BarreFiltres::sur_texte_modifie()
 
 void BarreFiltres::sur_critere_modifie()
 {
+    m_jour_exact_calendrier = false;
     activer_dates();
     emettre_filtre();
 }
@@ -647,6 +654,28 @@ void BarreFiltres::sur_mois_dernier()
         m_ui->selecteur_date_max->setDate(
             QDate(premier.year(), premier.month(), premier.daysInMonth()));
     }
+    activer_dates();
+    emettre_filtre();
+}
+
+// Une date exacte remplace les autres critères : un seul signal et un seul filtre visible.
+void BarreFiltres::filtrer_sur_jour(const QDate &date)
+{
+    if (!date.isValid()) {
+        return;
+    }
+    reinitialiser();
+    {
+        const QSignalBlocker min_date(m_ui->selecteur_date_min);
+        const QSignalBlocker max_date(m_ui->selecteur_date_max);
+        const QSignalBlocker min_case(m_ui->case_date_min);
+        const QSignalBlocker max_case(m_ui->case_date_max);
+        m_ui->selecteur_date_min->setDate(date);
+        m_ui->selecteur_date_max->setDate(date);
+        m_ui->case_date_min->setChecked(true);
+        m_ui->case_date_max->setChecked(true);
+    }
+    m_jour_exact_calendrier = true;
     activer_dates();
     emettre_filtre();
 }

@@ -165,6 +165,18 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // BO-8 (S9b) : la sixieme destination, AJOUTEE a la fin de la pile. Les cinq premieres
         // gardent leur numero : rien de ce qui les nomme ne change.
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
+        m_page_tableau_de_bord->installer_analyses(m_contexte.transactions, m_contexte.categories);
+        connect(m_page_tableau_de_bord, &PageTableauDeBord::jour_choisi, this,
+                [this](const QDate &date) {
+                    if (m_page_transactions) {
+                        m_page_transactions->filtrer_sur_jour(date);
+                        afficher_page(PagesFenetre::Transactions);
+                    }
+                });
+        if (m_contexte.donnees) {
+            connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
+                    m_page_tableau_de_bord, &PageTableauDeBord::invalider_analyses);
+        }
         m_pages->addWidget(m_page_tableau_de_bord); // 5
 
         // --- sprint 05 / 06 : les deux pages refondues ---------------------------

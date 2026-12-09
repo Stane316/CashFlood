@@ -117,3 +117,7 @@ SOURCES -= $$PWD/test_etiquettes_ui.cpp
 SOURCES -= $$PWD/test_saisie_montants.cpp
 # S09 : ce test monte une QApplication ; il vit dans tests_demo.pro.
 SOURCES -= $$PWD/test_demo_ui.cpp
+# S10 : test widget exécuté dans tests_calendrier_thermique.pro.
+SOURCES -= $$PWD/test_calendrier_thermique.cpp
+# S10 : test d'intégration graphique dans son propre exécutable QApplication.
+SOURCES -= $$PWD/test_s10_ui.cpp

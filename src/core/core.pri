@@ -114,3 +114,10 @@ HEADERS += $$PWD/services/plan_demo.h
 SOURCES += $$PWD/services/plan_demo.cpp
 HEADERS += $$PWD/services/service_demo.h
 SOURCES += $$PWD/services/service_demo.cpp
+
+# S10 : valeurs agregees par jour
+HEADERS += $$PWD/modele/depense_jour.h
+# S10 : calculs purs d'analyse
+HEADERS += $$PWD/services/service_analyses.h
+SOURCES += $$PWD/services/service_analyses.cpp
+HEADERS += $$PWD/modele/activite_jour.h

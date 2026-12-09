@@ -15,6 +15,8 @@
 #include <QPair>
 #include <QList>
 
+#include "core/modele/depense_jour.h"
+#include "core/modele/activite_jour.h"
 #include "core/modele/filtre_transactions.h"
 #include "core/modele/transaction.h"
 
@@ -91,6 +93,14 @@ public:
     // 0 (aucune) est exclue : elle ne peut pas etre « la plus consommee ». Le service y joint
     // les noms ; le depot ne connait que des identifiants.
     QList<QPair<int, qint64> > totaux_par_categorie(const QDate &debut, const QDate &fin) const;
+
+    // S10 : une requête bornée, une ligne par date ayant au moins une dépense.
+    // Échec distingué d'une période vide ; bornes inclusives et obligatoires.
+    bool depenses_par_jour(const QDate &debut, const QDate &fin,
+                           QList<DepenseJour> *resultats) const;
+    // Une lecture commune au calendrier et aux analyses : groupes date/catégorie/type.
+    bool activites_par_jour(const QDate &debut, const QDate &fin,
+                            QList<ActiviteJour> *resultats) const;
 
 private:
     // Sprint 08 : remplit etiquettes_ids pour toutes les transactions lues, en UNE requete.

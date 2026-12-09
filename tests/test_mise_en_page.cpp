@@ -303,7 +303,9 @@ void TestMiseEnPage::l_onglet_graphiques_remplit_sa_zone()
     auto *onglets = ecran->findChild<QTabWidget *>(QStringLiteral("onglets_tableau_de_bord"));
     QVERIFY(onglets != nullptr);
 #ifdef CASHFLOOD_AVEC_GRAPHIQUES
-    QVERIFY2(onglets->count() == 2, "Qt Charts est la : l'onglet Graphiques doit exister");
+    // S10 : l'onglet Analyses s'ajoute sans retirer Graphiques (accord utilisateur).
+    QVERIFY2(onglets->count() == 3, "Qt Charts est la : Chiffres, Graphiques et Analyses doivent exister");
+    QCOMPARE(onglets->tabText(1), QStringLiteral("Graphiques"));
     onglets->setCurrentIndex(1);
     QTest::qWait(300);
 
