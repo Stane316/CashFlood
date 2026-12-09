@@ -76,6 +76,9 @@ HEADERS += $$PWD/dialogues/dialogue_compte.h
 SOURCES += $$PWD/dialogues/dialogue_compte.cpp
 HEADERS += $$PWD/dialogues/dialogue_suppression_compte.h
 SOURCES += $$PWD/dialogues/dialogue_suppression_compte.cpp
+# Correctif C14 : le champ de montant (chiffres seulement, message en cas de refus).
+HEADERS += $$PWD/champs/champ_montant.h
+SOURCES += $$PWD/champs/champ_montant.cpp
 HEADERS += $$PWD/dialogues/dialogue_transaction.h
 SOURCES += $$PWD/dialogues/dialogue_transaction.cpp
 HEADERS += $$PWD/dialogues/dialogue_categorie.h

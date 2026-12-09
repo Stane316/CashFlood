@@ -20,6 +20,7 @@
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
+#include "ui/champs/champ_montant.h"
 #include "core/modele/compte.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
@@ -69,6 +70,12 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
     m_ui->etiquette_erreur->setVisible(false);
 
     preparer_messages_erreur();
+    // C14 : aucun caractere non numerique n'entre dans le champ du montant, et le refus
+    // est dit sous le champ. Le montant d'une operation ne peut pas etre negatif (RM-T1 :
+    // le signe vient du type), donc le signe moins y est refuse.
+    m_saisie_montant = ChampMontant::installer(m_ui->champ_montant, m_erreur_montant, false);
+    m_ui->champ_montant->setPlaceholderText(tr("Montant en FCFA"));
+    habiller_type();
     remplir_listes();
     installer_solde_du_compte();
     rafraichir_solde_du_compte();
@@ -153,6 +160,43 @@ void DialogueTransaction::preparer_messages_erreur()
         disposition->addWidget(etiquette);
         m_ui->disposition_champs->setWidget(paquet.ligne, QFormLayout::FieldRole, conteneur);
     }
+}
+
+void DialogueTransaction::habiller_type()
+{
+    // C14 (13/12/2026) : le constat de Stane est exact — deux boutons radio nus, dans une
+    // ligne de formulaire, se lisent comme du texte. On en fait un choix binaire visible :
+    // deux pastilles de la taille de boutons, la choisie remplie en accent, l'autre sur
+    // fond de surface ; la pastille ronde native disparait (elle ferait doublon avec le
+    // remplissage) et chaque choix porte son icone, qui dit le sens du mouvement.
+    QRadioButton *choix[2] = { m_ui->case_depense, m_ui->case_revenu };
+    const QString libelles[2] = { tr("Dépense"), tr("Revenu") };
+    const QString aides[2] = { tr("Argent qui sort du compte"), tr("Argent qui entre dans le "
+                                                                  "compte") };
+    const Icones::Nom icones[2] = { Icones::Nom::Descendre, Icones::Nom::Monter };
+
+    for (int i = 0; i < 2; ++i) {
+        QRadioButton *bouton = choix[i];
+        if (bouton == nullptr) {
+            continue;
+        }
+        bouton->setText(libelles[i]);
+        bouton->setToolTip(aides[i]);
+        bouton->setCursor(Qt::PointingHandCursor);
+        bouton->setMinimumHeight(34);
+        bouton->setIcon(Icones::deux_etats(icones[i], 16, QColor(Theme::texteSecondaire()),
+                                           QColor(Theme::fondSurface())));
+        bouton->setIconSize(QSize(16, 16));
+        bouton->setLayoutDirection(Qt::LeftToRight);
+        // La feuille porte l'etat : fond accent quand le choix est fait, bord discret
+        // sinon. Aucune couleur ecrite ici (regle D-0), tout est dans theme.cpp.
+        Theme::appliquer_variante(bouton, QStringLiteral("typeOperation"));
+    }
+
+    // Le clavier deplace le choix : fleches gauche/droite entre les deux pastilles, ce que
+    // des boutons radio dans le meme parent font deja, mais autant le dire.
+    m_ui->case_depense->setAccessibleName(tr("Type : dépense"));
+    m_ui->case_revenu->setAccessibleName(tr("Type : revenu"));
 }
 
 void DialogueTransaction::remplir_listes()
@@ -417,6 +461,15 @@ void DialogueTransaction::accept()
     const qint64 montant = lire_montant(m_ui->champ_montant->text(), &lisible);
     if (!lisible) {
         montrer_erreur(m_erreur_montant, tr("Le montant doit être un nombre entier."));
+        m_ui->champ_montant->setFocus();
+        m_ui->champ_montant->selectAll();
+        return;
+    }
+
+    // C14 : un montant nul (ou une suite de zeros) s'arrete ici, avec la phrase du
+    // service (RM-T1) — l'interface ne reecrit aucune regle, elle evite un aller-retour.
+    if (montant <= 0) {
+        montrer_erreur(m_erreur_montant, tr("Le montant doit être strictement positif."));
         m_ui->champ_montant->setFocus();
         m_ui->champ_montant->selectAll();
         return;

@@ -18,6 +18,7 @@ class ServiceCompte;
 class ServiceCategorie;
 class ServiceEtiquette;
 class QLabel;
+class ChampMontant;
 class QListWidget;
 class QPushButton;
 
@@ -62,6 +63,8 @@ public slots:
 private:
     void remplir_listes();
     void preparer_messages_erreur();
+    // C14 : Depense / Revenu doit se voir comme un choix, pas comme du texte.
+    void habiller_type();
     void effacer_erreurs();
     void montrer_erreur(QLabel *etiquette, const QString &message);
     // Le service renvoie UN message, deja redige pour l'utilisateur. On ne le reecrit
@@ -92,6 +95,8 @@ private:
     int m_id_enregistre = 0;
 
     QLabel *m_erreur_montant = nullptr;
+    // C14 : « chiffres seulement » sur le montant, et selection Depense/Revenu lisible.
+    ChampMontant *m_saisie_montant = nullptr;
     QLabel *m_erreur_date = nullptr;
     QLabel *m_erreur_compte = nullptr;
     QLabel *m_erreur_categorie = nullptr;

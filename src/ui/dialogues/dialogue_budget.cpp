@@ -10,6 +10,7 @@
 #include <QPushButton>
 
 #include "core/formatage_montant.h"
+#include "ui/champs/champ_montant.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "ui/theme.h"
@@ -47,6 +48,10 @@ DialogueBudget::DialogueBudget(ServiceBudget *service_budget, ServiceCategorie *
     setWindowTitle(tr("Modifier le budget"));
     m_ui->champ_nom->setText(budget.nom);
     m_ui->champ_plafond->setText(formater_montant(budget.plafond));
+
+    // C14 : plafond en chiffres seulement, message sous le champ en cas de refus.
+    m_saisie_plafond = ChampMontant::installer(m_ui->champ_plafond, m_ui->etiquette_erreur,
+                                               false);
     preparer(budget.categories_ids);
 }
 

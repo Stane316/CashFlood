@@ -15,6 +15,7 @@
 #include "core/modele/resultat.h"
 
 class ServiceBudget;
+class ChampMontant;
 class ServiceCategorie;
 
 namespace Ui { class DialogueBudget; }
@@ -45,6 +46,8 @@ private:
     Resultat enregistrer(qint64 plafond, const QList<int> &categories_ids);
 
     Ui::DialogueBudget *m_ui;
+    // C14 : le garant « chiffres seulement » du plafond.
+    ChampMontant *m_saisie_plafond = nullptr;
     ServiceBudget *m_service_budget;
     ServiceCategorie *m_service_categorie;
     int m_budget_id; // 0 = creation

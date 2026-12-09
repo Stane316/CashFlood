@@ -12,6 +12,7 @@
 
 class ServiceCompte;
 class QLabel;
+class ChampMontant;
 
 namespace Ui { class DialogueCompte; }
 
@@ -37,6 +38,8 @@ private:
     Compte m_existant;
     QLabel *m_erreur_nom = nullptr;
     QLabel *m_erreur_solde = nullptr;
+    // C14 : le garant « chiffres seulement » du champ solde.
+    ChampMontant *m_saisie_solde = nullptr;
 };
 
 #endif // DIALOGUE_COMPTE_H

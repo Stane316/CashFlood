@@ -112,3 +112,6 @@ SOURCES -= $$PWD/test_toast.cpp
 # precedentes, meme consequence si on l'oublie : avec le wildcard plus haut, tests.pro ne
 # compile plus apres un « Run qmake » (« QApplication: No such file or directory »).
 SOURCES -= $$PWD/test_etiquettes_ui.cpp
+# Correctif C14 : test_saisie_montants.cpp cree des dialogues (widgets) ; il a son propre
+# projet, et ne doit pas entrer dans celui-ci (dixieme occurrence de la regle).
+SOURCES -= $$PWD/test_saisie_montants.cpp

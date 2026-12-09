@@ -12,6 +12,7 @@
 #include <QPushButton>
 
 #include "core/formatage_montant.h"
+#include "ui/champs/champ_montant.h"
 #include "core/services/service_compte.h"
 #include "ui/composants.h"
 #include "ui/theme.h"
@@ -67,14 +68,29 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     disposition_solde->addWidget(m_erreur_solde);
     m_ui->disposition_champs->setWidget(1, QFormLayout::FieldRole, conteneur_solde);
 
+    // C14 (13/12/2026) : plus de zero PRE-REMPLI. Il fallait le supprimer avant de taper
+    // le premier chiffre ; c'est desormais un texte fantome, qui s'efface a la premiere
+    // frappe. Sur un compte neuf, le champ est donc VIDE, et vide vaut 0 : creer un compte
+    // sans argent reste possible sans rien effacer.
+    // Le .ui pose un « 0 » en dur dans ce champ : c'est exactement ce qu'il fallait
+    // effacer a la main. On le retire ici, une fois pour toutes.
+    if (creation) {
+        m_ui->champ_solde_initial->clear();
+    }
+    // qualite:ignore TR-01 un zero d'exemple n'est pas un texte a traduire.
+    m_ui->champ_solde_initial->setPlaceholderText(QStringLiteral("0"));
+    m_ui->champ_solde_initial->setToolTip(
+        tr("Solde du compte à sa création. Laisser vide pour un compte à 0."));
+
+    // Un solde initial PEUT etre negatif (RM-C2) : ce champ-la accepte le signe moins,
+    // les autres champs de montant du produit ne l'acceptent pas.
+    m_saisie_solde = ChampMontant::installer(m_ui->champ_solde_initial, m_erreur_solde, true);
+
     if (!creation) {
         m_ui->champ_nom->setText(m_existant.nom);
         // Le montant est affiche avec la meme fonction que partout (RT-02) : l'utilisateur
         // relit exactement ce qu'il a lu dans la liste.
         m_ui->champ_solde_initial->setText(formater_montant(m_existant.solde_initial));
-    } else {
-        // qualite:ignore TR-01 un zero affiche n'est pas un texte a traduire.
-        m_ui->champ_solde_initial->setText(QStringLiteral("0"));
     }
 
     connect(m_ui->bouton_annuler, &QPushButton::clicked, this, &QDialog::reject);
@@ -117,8 +133,13 @@ void DialogueCompte::valider()
 {
     effacer_erreurs();
 
-    bool lisible = false;
-    const qint64 solde = lire_montant(m_ui->champ_solde_initial->text(), &lisible);
+    // Champ vide = compte a 0 (cas reel : un compte qu'on vient d'ouvrir). C'est la seule
+    // valeur ou l'on accepte l'absence de frappe ; un « 0 » tape a la main reste un
+    // montant nul, et il est accepte ici aussi -- un solde initial nul est legitime,
+    // contrairement au montant d'une operation (voir le bilan C14, § 2).
+    const QString texte_solde = m_ui->champ_solde_initial->text().trimmed();
+    bool lisible = texte_solde.isEmpty();
+    const qint64 solde = texte_solde.isEmpty() ? 0 : lire_montant(texte_solde, &lisible);
     if (!lisible) {
         // Le message est sous LE champ fautif, pas sous le formulaire (C3).
         montrer_erreur(m_erreur_solde, tr("Le solde initial doit être un montant valide."));

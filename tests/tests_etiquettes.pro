@@ -45,6 +45,10 @@ HEADERS += $$PWD/../src/ui/dialogues/dialogue_etiquette.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_etiquette.cpp
 HEADERS += $$PWD/../src/ui/dialogues/dialogue_etiquettes.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_etiquettes.cpp
+# Correctif C14 : le dialogue d'une operation pose un ChampMontant sur son champ montant,
+# et la barre de filtres sur ses bornes. Meme dependance que tests_ui.pro.
+HEADERS += $$PWD/../src/ui/champs/champ_montant.h
+SOURCES += $$PWD/../src/ui/champs/champ_montant.cpp
 HEADERS += $$PWD/../src/ui/dialogues/dialogue_transaction.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_transaction.cpp
 FORMS += $$PWD/../src/ui/dialogues/dialogue_transaction.ui

@@ -32,6 +32,7 @@ class ServiceEtiquette;
 class QComboBox;
 class QLabel;
 class QPushButton;
+class ChampMontant;
 
 namespace Ui { class BarreFiltres; }
 
@@ -158,6 +159,9 @@ private:
     QVector<bool> criteres_avances() const;
 
     Ui::BarreFiltres *m_ui;
+    // C14 : « chiffres seulement » sur les deux bornes de montant.
+    ChampMontant *m_saisie_montant_min = nullptr;
+    ChampMontant *m_saisie_montant_max = nullptr;
     ServiceCompte *m_comptes;
     ServiceCategorie *m_categories;
     // Sprint 08 : le critere « Etiquette », cree AU CODE (le .ui n'est pas modifie) et pose

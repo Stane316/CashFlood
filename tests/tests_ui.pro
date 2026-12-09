@@ -71,4 +71,10 @@ SOURCES += $$PWD/../src/ui/delegues/delegue_pastille.cpp
 HEADERS += $$PWD/../src/ui/delegues/delegue_etiquettes.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_etiquettes.cpp
 
+# Correctif C14 : la barre de filtres pose un ChampMontant sur ses deux bornes de montant.
+# Sans ces deux lignes, ce projet ne se lie plus (undefined reference to
+# ChampMontant::installer). Aucun cas de test n'a change -- seule la dependance est ajoutee.
+HEADERS += $$PWD/../src/ui/champs/champ_montant.h
+SOURCES += $$PWD/../src/ui/champs/champ_montant.cpp
+
 SOURCES += $$PWD/test_barre_filtres.cpp

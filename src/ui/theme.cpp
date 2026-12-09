@@ -310,7 +310,11 @@ QHeaderView::section {
     padding: @espace-s @espace-m; border: none;
     border-bottom: 1px solid @bordure;
 }
-QTableView:focus { border: @focus-anneau solid @accent; }
+/* C14 (13/12/2026) : cliquer dans le tableau allumait un anneau d'accent AUTOUR du
+   tableau -- donc autour de toute la section. Le constat de Stane : « c'est la ligne
+   uniquement qui doit s'illuminer ». Le focus garde donc exactement la bordure de repos :
+   la ligne selectionnee porte seule l'information, et rien ne bouge d'un pixel au clic. */
+QTableView:focus { border: 1px solid @bordure; }
 
 /* --- Cases a cocher : le carre est une information d'interface, il prend donc la bordure
    d'interaction et le seuil de 3:1 (critere 5, lot U-6). */
@@ -332,7 +336,9 @@ QLabel#valeurResume {
 
 /* --- Listes ------------------------------------------------------------- */
 QListWidget { outline: 0; }
-QListWidget:focus { border: @focus-anneau solid @accent; border-radius: @rayon-carte; }
+/* C14 : meme correction que pour le tableau. Une liste qui prend le focus ne s'entoure
+   plus d'accent ; c'est l'element selectionne qui le porte. */
+QListWidget:focus { border: none; }
 
 /* --- Barre d'etat ------------------------------------------------------- */
 QStatusBar { background: @fond-surface; border-top: 1px solid @bordure; color: @texte-secondaire; }
@@ -410,9 +416,9 @@ QProgressBar[variante="barreDepassee"]::chunk      { background-color: @negatif;
 
 /* Chaque compte est une carte : fond de surface, bord discret, coins arrondis. */
 QListWidget[variante="listeCartes"] { background: transparent; border: none; outline: 0; padding: 2px 0; }
-QListWidget[variante="listeCartes"]:focus {
-    border: @focus-anneau solid @accent; border-radius: @rayon-carte; padding: 2px 0;
-}
+/* C14 : la page Comptes allumait la bordure de la LISTE entiere des qu'un compte etait
+   selectionne. La liste garde sa mise en page (meme rembourrage), sans anneau. */
+QListWidget[variante="listeCartes"]:focus { border: none; padding: 2px 0; }
 QListWidget[variante="listeCartes"]::item {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte; margin: 3px 0;
 }
@@ -458,6 +464,29 @@ QAbstractButton[variante="carteChoix"] {
 }
 QAbstractButton[variante="carteChoix"]:hover { border: 1px solid @bordure-interaction; }
 QAbstractButton[variante="carteChoix"]:focus { border: 2px solid @accent; }
+
+/* --- C14 : le type d'une operation (Depense / Revenu) --------------------
+   Deux boutons radio nus se lisaient comme du texte : personne ne voyait qu'il fallait
+   choisir. Ils deviennent deux pastilles de la taille d'un bouton, la choisie remplie en
+   accent avec son texte en clair. La pastille ronde native est masquee : le remplissage
+   dit deja l'etat, et deux signaux pour une seule information se contredisent.
+   Le texte passe en `@fond-surface` sur le fond d'accent : 4,5:1 garanti par la palette
+   (accent / fond-surface), pas une couleur choisie a l'oeil. */
+QRadioButton[variante="typeOperation"] {
+    background: @fond-surface; border: 1px solid @bordure-interaction;
+    border-radius: @rayon-bouton; padding: @espace-s @espace-l;
+    color: @texte-secondaire; font-weight: @graisse-moyenne;
+}
+QRadioButton[variante="typeOperation"]:hover {
+    border-color: @accent; color: @texte-principal;
+}
+QRadioButton[variante="typeOperation"]:checked {
+    background: @accent; border-color: @accent;
+    color: @fond-surface; font-weight: @graisse-forte;
+}
+QRadioButton[variante="typeOperation"]::indicator {
+    image: none; width: 0; height: 0; margin: 0; border: none; background: transparent;
+}
 QAbstractButton[variante="carteChoix"][actif="true"] {
     background: @accent-clair; border: 2px solid @accent;
 }

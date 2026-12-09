@@ -4,6 +4,8 @@
 // Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // ----------------------------------------------------------------------------
 #include "barre_filtres.h"
+
+#include "ui/champs/champ_montant.h"
 #include "ui_barre_filtres.h"
 
 #include <QCheckBox>
@@ -56,6 +58,13 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     Composants::habiller_bouton(m_ui->bouton_mois_dernier, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     afficher_erreur(QString());
+
+    // C14 : les deux bornes de montant n'acceptent que des chiffres, et le disent dans
+    // l'etiquette d'erreur de la barre (celle qui sert deja aux bornes incoherentes).
+    m_saisie_montant_min = ChampMontant::installer(m_ui->champ_montant_min,
+                                                   m_ui->etiquette_erreur, false);
+    m_saisie_montant_max = ChampMontant::installer(m_ui->champ_montant_max,
+                                                   m_ui->etiquette_erreur, false);
 
     // BO-3 (CO-9) : la liste des categories porte la pastille de chacune. Le delegue est pose
     // une fois ; les icones sont reposees a chaque remplissage (rafraichir_listes() y repasse).
