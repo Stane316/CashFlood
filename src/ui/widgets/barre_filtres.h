@@ -9,11 +9,19 @@
 //            recueille la saisie, la traduit, et l'annonce. La page decide.
 //            Elle ne connait aucun service : le refus d'un filtre (RM-R1) lui est
 //            apporte par afficher_erreur(), pour que le message soit le meme partout.
+//            SPRINT 03 (10/12) : les trois lignes de criteres se replient derriere un
+//            bouton « Filtres · N ». La ligne de recherche reste visible : on cherche
+//            souvent, on filtre rarement. Le .ui n'est PAS modifie (critere de sortie du
+//            sprint) : le bouton est cree au code, et les deux lignes de criteres plus
+//            celle du message sont rassemblees dans un conteneur qu'on masque. Replier
+//            ne reinitialise RIEN :
+//            les criteres poses continuent de filtrer, et le compteur du bouton le dit.
 // ----------------------------------------------------------------------------
 #ifndef BARRE_FILTRES_H
 #define BARRE_FILTRES_H
 
 #include <QTimer>
+#include <QVector>
 #include <QWidget>
 
 #include "core/modele/filtre_transactions.h"
@@ -21,6 +29,7 @@
 class ServiceCategorie;
 class ServiceCompte;
 class QLabel;
+class QPushButton;
 
 namespace Ui { class BarreFiltres; }
 
@@ -72,6 +81,30 @@ public:
     // sinon l'utilisateur le croit casse (constat du 09/12).
     bool a_des_filtres() const;
 
+    // --- Sprint 03 : les filtres avances se replient ------------------------
+    // Cree le bouton « Filtres · N » dans la ligne de recherche (a gauche de
+    // « Reinitialiser ») et rassemble les deux lignes de criteres — listes et montants —
+    // plus celle du message dans UN conteneur, seul objet a masquer. Idempotente : le constructeur ne l'appelle
+    // pas, la page le fait quand la barre est en place, et un second appel ne fait rien.
+    // Le .ui reste intact : c'est le critere de sortie du sprint, et il est verifie par
+    // `git diff` (aucun .ui dans le patch).
+    void installer_bouton_filtres();
+
+    bool filtres_avances_visibles() const;
+    // Ouvre ou referme la zone des criteres. Ne touche AUCUNE valeur : replier n'efface
+    // pas un filtre, sinon le tableau changerait sans qu'on ait rien demande.
+    void definir_filtres_avances_visibles(bool visibles);
+
+    // Combien de criteres AVANCES sont poses (compte, categorie, type, deux dates, deux
+    // montants). Le texte n'en est pas un : il est toujours visible, donc il n'a rien a
+    // faire dans un compteur qui sert a dire ce qui est cache. Ce compte NE REDEFINIT PAS
+    // ce qu'est un filtre : il lit le meme vecteur que a_des_filtres() (criteres_avances()),
+    // pour que le libelle du bouton et l'etat de « Reinitialiser » ne puissent pas diverger.
+    int nombre_criteres_avances() const;
+
+    // Le bouton, pour la recette et les tests (comme le dock expose element_marque).
+    QPushButton *bouton_filtres() const;
+
 signals:
     // Emis quand la saisie est LISIBLE et a change : apres la pause de frappe pour le
     // texte, tout de suite pour le reste. Jamais quand un montant n'est pas un nombre.
@@ -80,6 +113,18 @@ signals:
     // S8b : le compte des operations affichees ne vit plus dans la barre, il est annonce.
     // La barre garde une ligne de moins (23 px) et la page l'affiche a droite de ses boutons.
     void resume_change(const QString &texte);
+
+public slots:
+    // Remet le libelle du bouton en accord avec l'etat : « Filtres · N » des qu'un critere
+    // avance est pose, « Filtres » sinon, et une infobulle qui dit ce que le clic FERA.
+    // Appelee apres chaque geste qui peut changer un critere, et par definir_...().
+    void mettre_a_jour_bouton_filtres();
+
+protected:
+    // Sprint 03 : Entree doit actionner le bouton « Filtres », comme Espace. Un QPushButton
+    // ne repond a Entree que s'il est le bouton par defaut d'un QDialog ; la barre n'en est
+    // pas un. La recette demande les deux touches, on les donne.
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
 
 private slots:
     void sur_texte_modifie();
@@ -101,6 +146,10 @@ private:
     // Construit le filtre a partir des champs. Rend false (avec *erreur) si un montant
     // est illisible : dans ce cas rien n'est annonce et le tableau garde son contenu.
     bool lire_filtre(FiltreTransactions *filtre, QString *erreur) const;
+    // Les sept criteres avances, un drapeau par critere. UNE definition, lue par
+    // a_des_filtres() ET par nombre_criteres_avances() : deux compteurs ecrits a deux
+    // endroits finissent toujours par se contredire (lecon du dock, correctif 11).
+    QVector<bool> criteres_avances() const;
 
     Ui::BarreFiltres *m_ui;
     ServiceCompte *m_comptes;
@@ -110,6 +159,12 @@ private:
     // Vrai quand le message affiche vient de la barre (montant illisible) et non du
     // service : elle peut alors l'effacer elle-meme sans effacer un refus de RM-R1.
     bool m_erreur_de_saisie;
+
+    // Sprint 03 : le conteneur des deux lignes de criteres, et le bouton qui les commande.
+    // Nuls tant que installer_bouton_filtres() n'a pas ete appelee — la barre fonctionne
+    // alors exactement comme avant, ce qui laisse les tests existants intacts.
+    QWidget *m_zone_filtres_avances = nullptr;
+    QPushButton *m_bouton_filtres = nullptr;
 };
 
 #endif // BARRE_FILTRES_H

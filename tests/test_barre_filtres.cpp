@@ -13,7 +13,10 @@
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
+#include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSignalSpy>
 
@@ -75,6 +78,36 @@ private:
         return noms;
     }
 
+    // Sprint 03 : le bouton, les champs de montant et le message, atteints par leur nom
+    // d'objet — comme le fait la recette, jamais par un membre prive.
+    QPushButton *bouton_filtres() const
+    {
+        QPushButton *bouton = m_barre->findChild<QPushButton *>(QStringLiteral("bouton_filtres"));
+        Q_ASSERT(bouton != nullptr);
+        return bouton;
+    }
+
+    QLineEdit *champ(const QString &nom) const
+    {
+        QLineEdit *zone = m_barre->findChild<QLineEdit *>(nom);
+        Q_ASSERT(zone != nullptr);
+        return zone;
+    }
+
+    QCheckBox *case_a_cocher(const QString &nom) const
+    {
+        QCheckBox *caze = m_barre->findChild<QCheckBox *>(nom);
+        Q_ASSERT(caze != nullptr);
+        return caze;
+    }
+
+    QLabel *etiquette_erreur() const
+    {
+        QLabel *etiquette = m_barre->findChild<QLabel *>(QStringLiteral("etiquette_erreur"));
+        Q_ASSERT(etiquette != nullptr);
+        return etiquette;
+    }
+
 private slots:
     void init()
     {
@@ -90,6 +123,10 @@ private slots:
         m_serviceCategories = new ServiceCategorie(m_depotCategories, m_depotTransactions,
                                                   &m_gestionnaire);
         m_barre = new BarreFiltres(m_serviceComptes, m_serviceCategories, nullptr);
+        // Sprint 03 : la barre telle que la page l'installe. Tous les cas ci-dessous
+        // s'executent donc avec les filtres avances REPLIES : si le repli cassait un
+        // critere, les 14 cas precedents le diraient aussi.
+        m_barre->installer_bouton_filtres();
     }
 
     void cleanup()
@@ -281,6 +318,138 @@ private slots:
         QCOMPARE(liste->currentIndex(), 0);
         QVERIFY(!m_barre->a_des_filtres());
         QVERIFY(!bouton->isEnabled());
+    }
+
+    // ---------------------------------------------------------------------
+    // SPRINT 03 (10/12) : les filtres avances se replient.
+    // Le defaut corrige n'est pas un plantage : c'est de la hauteur perdue. Trois lignes de
+    // criteres restaient ouvertes en permanence au-dessus du tableau, pour un utilisateur
+    // qui filtre rarement et regarde ses operations souvent. Replier ne doit RIEN effacer :
+    // c'est ce que verifient le compteur et le dernier cas.
+    // ---------------------------------------------------------------------
+
+    void les_filtres_avances_sont_replies_a_l_ouverture()
+    {
+        QVERIFY2(!m_barre->filtres_avances_visibles(), "repli par defaut");
+        QCOMPARE(m_barre->nombre_criteres_avances(), 0);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres"));
+        // Les criteres existent toujours : ils sont caches, pas supprimes.
+        QVERIFY(m_barre->findChild<QComboBox *>(QStringLiteral("liste_deroulante_compte")) != nullptr);
+        QVERIFY(m_barre->findChild<QLineEdit *>(QStringLiteral("champ_montant_min")) != nullptr);
+        // Et la recherche, elle, reste visible : c'est la ligne qui ne se replie pas.
+        auto *champ_texte = m_barre->findChild<QLineEdit *>(QStringLiteral("champ_texte"));
+        QVERIFY(champ_texte != nullptr);
+        QVERIFY2(!champ_texte->isHidden(), "la ligne de recherche reste visible");
+    }
+
+    // Le bouton doit s'ouvrir a la souris ET au clavier : la barre se tient sans souris
+    // (Tab jusqu'au bouton, Espace ou Entree pour l'actionner).
+    void le_bouton_ouvre_la_zone_au_clic_et_au_clavier()
+    {
+        bouton_filtres()->click();
+        QVERIFY(m_barre->filtres_avances_visibles());
+        QVERIFY(bouton_filtres()->isChecked());
+        QVERIFY(bouton_filtres()->toolTip().contains(QStringLiteral("Masquer")));
+
+        bouton_filtres()->setFocus();
+        QTest::keyClick(bouton_filtres(), Qt::Key_Space);
+        QVERIFY2(!m_barre->filtres_avances_visibles(), "Espace referme");
+        QTest::keyClick(bouton_filtres(), Qt::Key_Return);
+        QVERIFY2(m_barre->filtres_avances_visibles(), "Entree rouvre");
+    }
+
+    void le_compteur_dit_combien_de_criteres_sont_caches()
+    {
+        // Un critere : une categorie choisie.
+        QVERIFY(liste_categories()->count() > 1);
+        liste_categories()->setCurrentIndex(1);
+        QCOMPARE(m_barre->nombre_criteres_avances(), 1);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres · 1"));
+
+        // Deux de plus : une date cochee et un montant saisi.
+        case_a_cocher(QStringLiteral("case_date_min"))->setChecked(true);
+        champ(QStringLiteral("champ_montant_min"))->setText(QStringLiteral("5000"));
+        QCOMPARE(m_barre->nombre_criteres_avances(), 3);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres · 3"));
+
+        // Le TEXTE n'est pas un critere avance : il est visible, donc il ne se compte pas.
+        // Mais il reste un filtre pour « Reinitialiser » — les deux notions sont distinctes.
+        auto *champ_texte = m_barre->findChild<QLineEdit *>(QStringLiteral("champ_texte"));
+        champ_texte->setText(QStringLiteral("loyer"));
+        QCOMPARE(m_barre->nombre_criteres_avances(), 3);
+        QVERIFY(m_barre->a_des_filtres());
+    }
+
+    // Un montant illisible est dans la zone repliee : afficher le reproche sans ouvrir
+    // laisserait l'utilisateur devant une phrase sans champ pour la corriger.
+    void une_erreur_de_montant_ouvre_la_zone()
+    {
+        QVERIFY(!m_barre->filtres_avances_visibles());
+
+        QLineEdit *montant = champ(QStringLiteral("champ_montant_min"));
+        montant->setText(QStringLiteral("douze"));
+        emit montant->editingFinished();
+
+        QVERIFY2(m_barre->filtres_avances_visibles(), "la zone s'ouvre pour montrer le champ fautif");
+        QVERIFY(!etiquette_erreur()->isHidden());
+        QVERIFY(etiquette_erreur()->text().contains(QStringLiteral("nombre entier")));
+
+        // Et une fois corrige, le message s'efface (il n'appartenait qu'a la barre).
+        montant->setText(QStringLiteral("12000"));
+        emit montant->editingFinished();
+        QVERIFY(etiquette_erreur()->isHidden());
+
+        // Le message a failli rester orphelin : il vit dans la ligne des messages du .ui,
+        // donc HORS de la zone repliee. Un repli le laissait a l'ecran, reprochant une
+        // saisie devenue invisible. Il appartient desormais a la zone (isVisibleTo suit
+        // l'ancetre cache ; isVisible serait toujours faux, la barre n'etant jamais
+        // montree dans un test hors ecran).
+        montant->setText(QStringLiteral("douze"));
+        emit montant->editingFinished();
+        QVERIFY(etiquette_erreur()->isVisibleTo(m_barre));
+        bouton_filtres()->click();                     // on replie
+        QVERIFY(!m_barre->filtres_avances_visibles());
+        QVERIFY2(!etiquette_erreur()->isVisibleTo(m_barre),
+                 "le message se replie avec le champ qu'il commente");
+        bouton_filtres()->click();                     // on rouvre : il est toujours la
+        QVERIFY(etiquette_erreur()->isVisibleTo(m_barre));
+    }
+
+    void reinitialiser_ramene_le_libelle_a_filtres()
+    {
+        liste_categories()->setCurrentIndex(1);
+        case_a_cocher(QStringLiteral("case_date_max"))->setChecked(true);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres · 2"));
+
+        auto *bouton = m_barre->findChild<QPushButton *>(QStringLiteral("bouton_reinitialiser"));
+        QVERIFY(bouton != nullptr);
+        bouton->click();
+
+        QCOMPARE(m_barre->nombre_criteres_avances(), 0);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres"));
+        // La zone reste ouverte : l'utilisateur est en train de la regarder. La refermer
+        // sous ses yeux serait un mouvement qu'il n'a pas demande.
+        bouton_filtres()->click();
+        QVERIFY(m_barre->filtres_avances_visibles());
+    }
+
+    // « L'etat est conserve au changement de page » : la page Transactions n'est pas
+    // reconstruite quand on la quitte, mais elle RAFRAICHIT ses listes a chaque retour
+    // (DEF-FILTRES-01). Ce rechargement ne doit pas refermer la zone ni remettre le
+    // compteur a zero — sinon un critere pose reviendrait invisible.
+    void un_rafraichissement_de_listes_ne_referme_pas_la_zone()
+    {
+        bouton_filtres()->click();
+        QVERIFY(m_barre->filtres_avances_visibles());
+        liste_categories()->setCurrentIndex(1);
+        const int criteres = m_barre->nombre_criteres_avances();
+        QVERIFY(criteres >= 1);
+
+        m_barre->rafraichir_listes();   // ce qui se passe a chaque retour sur la page
+
+        QVERIFY(m_barre->filtres_avances_visibles());
+        QCOMPARE(m_barre->nombre_criteres_avances(), criteres);
+        QCOMPARE(bouton_filtres()->text(), QStringLiteral("Filtres · %1").arg(criteres));
     }
 };
 

@@ -75,6 +75,17 @@ Actions construire(QMainWindow *fenetre)
     actions.theme_sombre->setStatusTip(
         QObject::tr("Passe l'application en thème sombre, ou revient au thème clair"));
 
+    // Correctif 12 (10/12) : le menu « Affichage » est SUPPRIME. Depuis le correctif 11, la
+    // bascule de theme est un interrupteur en haut a droite de la fenetre ; garder en plus
+    // une entree de menu pour la meme chose, c'est deux endroits pour un seul reglage, et
+    // un menu qui n'existe que pour une ligne. L'ACTION reste vivante (elle porte le
+    // raccourci Ctrl+Maj+T et la coche que lit la fenetre), mais elle n'est plus dans aucun
+    // menu : on l'attache a la fenetre pour que son raccourci continue de fonctionner.
+    // Consequence a retenir pour la recette : la barre de menus passe de quatre a TROIS
+    // menus (Fichier, Edition, Aide). Le compte de menus ne dit donc plus si le binaire est
+    // a jour — le repere fiable est desormais l'interrupteur, en haut a droite.
+    fenetre->addAction(actions.theme_sombre);
+
     // Le menu n'est pose qu'une fois : une barre de menus par fenetre, pas une par page.
     QMenu *fichier = fenetre->menuBar()->addMenu(QObject::tr("&Fichier"));
     fichier->addAction(actions.sauvegarder);
@@ -89,9 +100,6 @@ Actions construire(QMainWindow *fenetre)
     edition->addSeparator();
     edition->addAction(actions.rafraichir);
     edition->addAction(actions.effacer_filtres);
-
-    QMenu *affichage = fenetre->menuBar()->addMenu(QObject::tr("&Affichage"));
-    affichage->addAction(actions.theme_sombre);
 
     QMenu *aide = fenetre->menuBar()->addMenu(QObject::tr("&Aide"));
     aide->addAction(actions.a_propos);

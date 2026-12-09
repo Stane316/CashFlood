@@ -57,6 +57,10 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
 
     // --- La barre de filtres (maquette M6, branchee ici) -------------------
     m_barre_filtres = new BarreFiltres(m_service_comptes, m_service_categories, this);
+    // Sprint 03 : les trois lignes de criteres se replient derriere « Filtres · N ». La page
+    // l'installe une fois ; la barre reste la meme tant que la page vit, donc l'etat ouvert
+    // ou ferme survit a un changement de page (la pile garde ses pages en memoire).
+    m_barre_filtres->installer_bouton_filtres();
     disposition->addWidget(m_barre_filtres);
 
     // --- Barre d'actions (fiche M4, maquette 1) ---------------------------
