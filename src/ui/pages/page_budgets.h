@@ -36,6 +36,9 @@ public:
                 QWidget *parent = nullptr);
     ~PageBudgets() override;
 
+public:
+    bool selection_active() const { return id_selectionne() > 0; }
+
 public slots:
     // Reconstruit tout l'affichage depuis les services (RT-14 : jamais de mise a jour
     // partielle). Appelee par les signaux, jamais par les boutons de la page.

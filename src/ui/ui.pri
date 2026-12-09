@@ -154,3 +154,7 @@ HEADERS += $$PWD/widgets/calendrier_thermique.h
 SOURCES += $$PWD/widgets/calendrier_thermique.cpp
 HEADERS += $$PWD/pages/page_analyses.h
 SOURCES += $$PWD/pages/page_analyses.cpp
+
+# S11 : palette de commandes native
+HEADERS += $$PWD/widgets/catalogue_commandes.h $$PWD/widgets/palette_commandes.h
+SOURCES += $$PWD/widgets/catalogue_commandes.cpp $$PWD/widgets/palette_commandes.cpp

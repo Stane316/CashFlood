@@ -13,6 +13,7 @@
 #define FENETRE_PRINCIPALE_H
 
 #include <QMainWindow>
+#include <QPointer>
 
 #include "core/modele/transaction.h"
 #include "core/services/plan_demo.h"
@@ -24,6 +25,7 @@
 #include "ui/widgets/barre_navigation.h"
 #include "ui/widgets/choix_theme.h"
 
+class PaletteCommandes;
 class PageBudgets;
 class PageComptes;
 class PageTransactions;
@@ -133,6 +135,8 @@ private slots:
 private:
     void construire_interface();
     void construire_menu();
+    void ouvrir_palette_commandes();
+    void executer_commande_palette(const QString &id);
     void charger_exemple_menu();
     bool charger_exemple(PlanDemo::Profil profil, int jour_debut = 0);
     void actualiser_indicateur_demo();
@@ -162,6 +166,8 @@ private:
 
     // Les huit actions du menu (composant C9). Detruites par la fenetre, comme leurs menus.
     Menu::Actions m_actions;
+    PaletteCommandes *m_palette_commandes = nullptr;
+    QPointer<QWidget> m_focus_avant_palette;
 
     PageComptes *m_page_comptes = nullptr;
     PageTransactions *m_page_transactions = nullptr;

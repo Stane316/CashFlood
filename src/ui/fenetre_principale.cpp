@@ -6,6 +6,7 @@
 #include "fenetre_principale.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDate>
@@ -23,6 +24,7 @@
 #include <QStackedWidget>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QTimer>
 #include <QVBoxLayout>
 
 // S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
@@ -42,6 +44,7 @@
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
 #include "ui/composants.h"
+#include "ui/widgets/palette_commandes.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
 #include "ui/dialogues/dialogue_accueil.h"
 #include "ui/dialogues/sauvegarde_base.h"
@@ -615,6 +618,7 @@ void FenetrePrincipale::resizeEvent(QResizeEvent *evenement)
 void FenetrePrincipale::construire_menu()
 {
     m_actions = Menu::construire(this);
+    connect(m_actions.commandes, &QAction::triggered, this, &FenetrePrincipale::ouvrir_palette_commandes);
 
     // Chaque action est reliee a UN slot de la fenetre. Les quatre premiers transmettent a la
     // page affichee : c'est elle qui sait ce que « nouveau » ou « supprimer » veulent dire.
@@ -1120,4 +1124,100 @@ void FenetrePrincipale::signaler_budgets_demo()
         notifier(tr("%1 budget(s) dépassé(s) après chargement de l'exemple").arg(depasses),
                  Toast::Type::avertissement);
     }
+}
+
+void FenetrePrincipale::ouvrir_palette_commandes()
+{
+    if (QApplication::activeModalWidget()) { return; }
+    m_focus_avant_palette = QApplication::focusWidget();
+    if (!m_palette_commandes) {
+        m_palette_commandes = new PaletteCommandes(this);
+        connect(m_palette_commandes, &QDialog::rejected, this, [this]() {
+            const QPointer<QWidget> ancien_focus = m_focus_avant_palette;
+            QTimer::singleShot(0, this, [this, ancien_focus]() {
+                if (ancien_focus && ancien_focus->isVisible() && !QApplication::activeModalWidget()) {
+                    activateWindow();
+                    ancien_focus->setFocus(Qt::OtherFocusReason);
+                }
+            });
+        });
+        connect(m_palette_commandes, &PaletteCommandes::commande_choisie,
+                this, &FenetrePrincipale::executer_commande_palette);
+    }
+    QList<CommandePalette> commandes = CatalogueCommandes::construire();
+    for (CommandePalette &c : commandes) {
+        QAction *a = nullptr;
+        int destination = -1;
+        if (c.id == QLatin1String("comptes")) { destination = PagesFenetre::Comptes; }
+        else if (c.id == QLatin1String("transactions")) { destination = PagesFenetre::Transactions; }
+        else if (c.id == QLatin1String("budgets")) { destination = PagesFenetre::Budgets; }
+        else if (c.id == QLatin1String("categories")) { destination = PagesFenetre::Categories; }
+        else if (c.id == QLatin1String("reglages")) { destination = PagesFenetre::Reglages; }
+        else if (c.id == QLatin1String("tableau")) { destination = PagesFenetre::TableauDeBord; }
+        if (destination >= 0 && (!m_pages || destination >= m_pages->count())) {
+            c.disponible = false; c.raison = tr("Page indisponible sans base ouverte.");
+        }
+        if (c.id == QLatin1String("nouvelle_transaction") && !m_page_transactions) {
+            c.disponible = false; c.raison = tr("Page Transactions indisponible.");
+        }
+        if (c.id == QLatin1String("nouveau") || c.id == QLatin1String("nouvelle_transaction")) { a = m_actions.nouveau; }
+        else if (c.id == QLatin1String("supprimer") || c.id == QLatin1String("supprimer_transaction")) { a = m_actions.supprimer; }
+        else if (c.id == QLatin1String("rafraichir")) { a = m_actions.rafraichir; }
+        else if (c.id == QLatin1String("filtres")) { a = m_actions.effacer_filtres; }
+        else if (c.id == QLatin1String("sauvegarder")) { a = m_actions.sauvegarder; }
+        else if (c.id == QLatin1String("exporter")) { a = m_actions.exporter; }
+        else if (c.id == QLatin1String("reinitialiser")) { a = m_actions.reinitialiser; }
+        else if (c.id == QLatin1String("quitter")) { a = m_actions.quitter; }
+        else if (c.id == QLatin1String("exemple")) { a = m_actions.charger_exemple; }
+        else if (c.id == QLatin1String("propos")) { a = m_actions.a_propos; }
+        else if (c.id == QLatin1String("theme")) { a = m_actions.theme_sombre; }
+        if (a && !a->isEnabled()) { c.disponible = false; c.raison = tr("Action indisponible dans le contexte actuel."); }
+        if (c.id == QLatin1String("supprimer")) {
+            const int page = m_pages ? m_pages->currentIndex() : -1;
+            bool selection = false;
+            if (page == PagesFenetre::Comptes && m_page_comptes) { selection = m_page_comptes->selection_active(); }
+            if (page == PagesFenetre::Transactions && m_page_transactions) { selection = m_page_transactions->transaction_selectionnee(); }
+            if (page == PagesFenetre::Budgets && m_page_budgets) { selection = m_page_budgets->selection_active(); }
+            if (page == PagesFenetre::Categories && m_page_categories) { selection = m_page_categories->selection_active(); }
+            if (!selection) { c.disponible = false; c.raison = tr("Aucune ligne sélectionnée sur cette page."); }
+        }
+        if (c.id == QLatin1String("filtres") && m_pages && m_pages->currentIndex() != PagesFenetre::Transactions) {
+            c.disponible = false; c.raison = tr("Disponible sur la page Transactions.");
+        }
+        if (c.id == QLatin1String("nouveau") && m_pages && m_pages->currentIndex() == PagesFenetre::TableauDeBord) {
+            c.disponible = false; c.raison = tr("Aucune action de création sur cette page.");
+        }
+        if (c.id == QLatin1String("supprimer_transaction") &&
+            (!m_page_transactions || !m_page_transactions->transaction_selectionnee())) {
+            c.disponible = false; c.raison = tr("Aucune transaction sélectionnée.");
+        }
+    }
+    m_palette_commandes->definir_commandes(commandes);
+    m_palette_commandes->ouvrir();
+}
+void FenetrePrincipale::executer_commande_palette(const QString &id)
+{
+    if (id == QLatin1String("tableau")) { afficher_page(PagesFenetre::TableauDeBord); }
+    else if (id == QLatin1String("comptes")) { afficher_page(PagesFenetre::Comptes); }
+    else if (id == QLatin1String("transactions")) { afficher_page(PagesFenetre::Transactions); }
+    else if (id == QLatin1String("budgets")) { afficher_page(PagesFenetre::Budgets); }
+    else if (id == QLatin1String("categories")) { afficher_page(PagesFenetre::Categories); }
+    else if (id == QLatin1String("reglages")) { afficher_page(PagesFenetre::Reglages); }
+    else if (id == QLatin1String("nouvelle_transaction")) { afficher_page(PagesFenetre::Transactions); m_actions.nouveau->trigger(); }
+    else if (id == QLatin1String("supprimer_transaction")) {
+        if (m_page_transactions && m_page_transactions->transaction_selectionnee()) {
+            afficher_page(PagesFenetre::Transactions); m_actions.supprimer->trigger();
+        }
+    }
+    else if (id == QLatin1String("nouveau")) { m_actions.nouveau->trigger(); }
+    else if (id == QLatin1String("supprimer")) { m_actions.supprimer->trigger(); }
+    else if (id == QLatin1String("rafraichir")) { m_actions.rafraichir->trigger(); }
+    else if (id == QLatin1String("filtres")) { m_actions.effacer_filtres->trigger(); }
+    else if (id == QLatin1String("sauvegarder")) { m_actions.sauvegarder->trigger(); }
+    else if (id == QLatin1String("exporter")) { m_actions.exporter->trigger(); }
+    else if (id == QLatin1String("reinitialiser")) { m_actions.reinitialiser->trigger(); }
+    else if (id == QLatin1String("quitter")) { m_actions.quitter->trigger(); }
+    else if (id == QLatin1String("exemple")) { m_actions.charger_exemple->trigger(); }
+    else if (id == QLatin1String("propos")) { m_actions.a_propos->trigger(); }
+    else if (id == QLatin1String("theme")) { m_actions.theme_sombre->trigger(); }
 }

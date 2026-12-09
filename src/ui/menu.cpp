@@ -96,6 +96,12 @@ Actions construire(QMainWindow *fenetre)
     fichier->addAction(actions.quitter);
 
     QMenu *edition = fenetre->menuBar()->addMenu(QObject::tr("&Édition"));
+    actions.commandes = new QAction(QObject::tr("Commandes…"), fenetre);
+    actions.commandes->setObjectName(QStringLiteral("action_palette_commandes"));
+    actions.commandes->setShortcut(QKeySequence(Qt::CTRL + Qt::Key_K));
+    actions.commandes->setShortcutContext(Qt::WindowShortcut);
+    edition->addAction(actions.commandes);
+    edition->addSeparator();
     edition->addAction(actions.nouveau);
     edition->addAction(actions.supprimer);
     edition->addSeparator();

@@ -40,6 +40,9 @@ public:
     // .ui intact.
     void installer_etiquettes(ServiceEtiquette *service);
 
+public:
+    bool selection_active() const { return identifiant_selectionne() > 0; }
+
 public slots:
     // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
