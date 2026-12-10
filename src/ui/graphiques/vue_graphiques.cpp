@@ -78,9 +78,7 @@ public:
         p->setBrush(QColor(Theme::fondSurface())); p->drawEllipse(c,rayon+4,rayon+4);
         qreal somme=0; for (QPieSlice *part : m_series->slices()) somme+=part->value();
         if (somme<=0) return;
-        const int survol=m_chart->property("survol_categorie").toInt();
-        const int selection=m_chart->property("selection_radiale").toInt();
-        const int actif=survol>=0 ? survol : selection;
+        const int actif=m_chart->property("visuel_categorie").toInt();
         const int traits=120;
         const qreal progression=m_chart->property("progression_radiale").toReal();
         for (int k=0;k<traits*progression;++k) {
@@ -91,7 +89,7 @@ public:
             p->setPen(QPen(couleur,index==actif ? 3.5 : 2.5,Qt::SolidLine,Qt::RoundCap));
             const qreal angle=(-90.0 + (k+0.5)*360.0/traits)*3.14159265358979323846/180.0;
             const QPointF direction(std::cos(angle),std::sin(angle));
-            const qreal ext=rayon*(index==actif ? 1.04 : 0.98);
+            const qreal ext=rayon*(0.98 + (index==actif ? 0.08*m_chart->property("allongement_radial").toReal() : 0.0));
             p->drawLine(c+direction*(rayon*0.62),c+direction*ext);
         }
     }
@@ -237,6 +235,7 @@ void VueGraphiques::construire_interface()
     m_vue_categories = new QChartView(carte_categories);
     m_vue_categories->setObjectName(QStringLiteral("graphique_categories"));
     static_cast<QChartView *>(m_vue_categories)->setRenderHint(QPainter::Antialiasing);
+    static_cast<QChartView *>(m_vue_categories)->viewport()->installEventFilter(this);
     // SPRINT 04 (cause n° 4 de la methode) : une QChartView est un QGraphicsView, dont la
     // politique par defaut laisse le widget prendre sa taille SOUHAITEE quand la place
     // manque, et ne pas grandir quand elle abonde. Mesure du 10/12 avant correction : la
@@ -357,7 +356,7 @@ void VueGraphiques::rafraichir()
 
     const QDate aujourdhui = QDate::currentDate();
     dessiner_camembert(aujourdhui);
-    dessiner_barres(aujourdhui);
+    dessiner_barres(aujourdhui, true);
 }
 
 void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
@@ -415,9 +414,19 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
             graphique->setProperty("montant_courant", QVariant::fromValue(courant));
             centre->setText(formater_montant(courant)); placer_centre();
         });
+        auto *allongement = new QVariantAnimation(graphique); allongement->setDuration(180);
+        graphique->setProperty("allongement_radial",0.0);
+        graphique->setProperty("dernier_actif",-1);
+        graphique->setProperty("visuel_categorie",-1);
+        connect(allongement,&QVariantAnimation::valueChanged,graphique,[graphique,anneau](const QVariant &v) {
+            graphique->setProperty("allongement_radial",v); anneau->update();
+        });
+        connect(allongement,&QVariantAnimation::finished,graphique,[graphique,anneau]() {
+            if (graphique->property("dernier_actif").toInt()<0) { graphique->setProperty("visuel_categorie",-1); anneau->update(); }
+        });
         // La surbrillance ne modifie jamais la géométrie d'une tranche : la zone de
         // hit-test Qt Charts reste stable sous un pointeur immobile.
-        const auto actualiser_selection = [this,graphique,serie,anneau]() {
+        const auto actualiser_selection = [this,graphique,serie,anneau,compteur,allongement,centre,placer_centre,total]() {
             const int survol = graphique->property("survol_categorie").toInt();
             const int actif = survol >= 0 ? survol : m_legende_categories->currentRow();
             for (int j=0; j<serie->slices().size(); ++j) {
@@ -430,23 +439,32 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
                 tranche->setPen(QPen(QColor(j==actif ? Theme::textePrincipal() : Theme::fondSurface()), j==actif ? 3 : 2));
             }
             graphique->setProperty("selection_radiale", m_legende_categories->currentRow());
-            anneau->update();
             auto *item=m_legende_categories->item(actif);
+            if (graphique->property("dernier_actif").toInt()!=actif) {
+                graphique->setProperty("dernier_actif",actif);
+                const qint64 cible=item ? item->data(Qt::UserRole+5).toLongLong() : total;
+                compteur->stop();
+                const qint64 depart=graphique->property("montant_courant").toLongLong();
+                graphique->setProperty("montant_depart",QVariant::fromValue(depart));
+                graphique->setProperty("montant_fin",QVariant::fromValue(cible));
+                if (m_animation_mois->isChecked() || depart==cible) {
+                    graphique->setProperty("montant_courant",QVariant::fromValue(cible)); centre->setText(formater_montant(cible)); placer_centre();
+                } else compteur->start();
+                allongement->stop();
+                if (actif>=0) graphique->setProperty("visuel_categorie",actif);
+                if (m_animation_mois->isChecked()) {
+                    graphique->setProperty("allongement_radial",actif>=0 ? 1.0 : 0.0);
+                    if (actif<0) graphique->setProperty("visuel_categorie",-1);
+                } else {
+                    allongement->setStartValue(actif>=0 ? 0.0 : graphique->property("allongement_radial").toReal());
+                    allongement->setEndValue(actif>=0 ? 1.0 : 0.0); allongement->start();
+                }
+            }
+            anneau->update();
             if (item) m_detail_categories->setText(item->data(Qt::UserRole+1).toString());
             else m_detail_categories->setText(tr("Sélectionnez une catégorie dans la légende."));
         };
-        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [this,graphique,centre,placer_centre,compteur,total,actualiser_selection](int row) {
-            actualiser_selection();
-            QListWidgetItem *item=m_legende_categories->item(row);
-            const qint64 cible=item ? item->data(Qt::UserRole+5).toLongLong() : total;
-            compteur->stop();
-            const qint64 depart=graphique->property("montant_courant").toLongLong();
-            graphique->setProperty("montant_depart",QVariant::fromValue(depart));
-            graphique->setProperty("montant_fin",QVariant::fromValue(cible));
-            if (m_animation_mois->isChecked() || depart==cible) {
-                graphique->setProperty("montant_courant",QVariant::fromValue(cible)); centre->setText(formater_montant(cible)); placer_centre();
-            } else compteur->start();
-        });
+        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [actualiser_selection](int) { actualiser_selection(); });
         const PeriodeBudgetaire periode=m_service->periode_courante(aujourdhui);
         const QString dates=tr("du %1 au %2").arg(periode.debut().toString(QStringLiteral("dd/MM/yyyy")),periode.fin().toString(QStringLiteral("dd/MM/yyyy")));
         for(int i=0;i<parts.size();++i) {
@@ -455,13 +473,23 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
             // Correction d'affichage uniquement ; la couleur enregistrée reste intacte.
             QString couleur=PaletteCategories::teinte_lisible(couleur_initiale, Theme::fondSurface());
             auto distance = [](const QColor &a, const QColor &b) {
-                const int dr=a.red()-b.red(), dv=a.green()-b.green(), db=a.blue()-b.blue();
-                return dr*dr+dv*dv+db*db;
+                qreal ha,sa,va,hb,sb,vb;
+                a.getHsvF(&ha,&sa,&va); b.getHsvF(&hb,&sb,&vb);
+                // Teinte circulaire, pondérée par la saturation ; tenir aussi compte
+                // de la saturation et de la luminosité sans traiter le gris comme une teinte.
+                qreal dh=qAbs(ha-hb); if (ha<0 || hb<0) dh=0; else dh=qMin(dh,1.0-dh);
+                const qreal teinte=dh*2.0*qMin(sa,sb)*255.0;
+                const qreal saturation=(sa-sb)*160.0, valeur=(va-vb)*160.0;
+                return int(teinte*teinte+saturation*saturation+valeur*valeur);
             };
             auto distance_min = [&couleurs_utilisees,&distance](const QColor &c) {
                 int d=3*255*255; for (const QColor &u : couleurs_utilisees) d=qMin(d,distance(c,u)); return d;
             };
-            if (distance_min(QColor(couleur)) < 65*65 && couleurs_utilisees.size() < teintes.size()) {
+            // Une couleur libre hors palette a été choisie explicitement : on la respecte.
+            bool couleur_personnalisee=QColor(part.couleur).isValid();
+            for (const QString &standard : teintes)
+                if (QColor(standard)==QColor(part.couleur)) couleur_personnalisee=false;
+            if (!couleur_personnalisee && distance_min(QColor(couleur)) < 65*65 && couleurs_utilisees.size() < teintes.size()) {
                 int meilleur=-1;
                 for (const QString &teinte : teintes) {
                     const QString candidat=PaletteCategories::teinte_lisible(teinte,Theme::fondSurface());
@@ -516,6 +544,21 @@ int VueGraphiques::mois_a_afficher() const
     return qBound(MOIS_AFFICHES_MIN, possible, MOIS_AFFICHES_MAX);
 }
 
+bool VueGraphiques::eventFilter(QObject *objet, QEvent *evenement)
+{
+    if (m_vue_categories && objet==static_cast<QChartView *>(m_vue_categories)->viewport() &&
+        evenement->type()==QEvent::Leave) {
+        QChart *chart=static_cast<QChartView *>(m_vue_categories)->chart();
+        const int survol=chart->property("survol_categorie").toInt();
+        m_legende_categories->setCurrentRow(-1);
+        if (survol>=0 && !chart->series().isEmpty()) {
+            QPieSeries *serie=qobject_cast<QPieSeries *>(chart->series().first());
+            if (serie && survol<serie->slices().size()) serie->slices().at(survol)->hovered(false);
+        }
+    }
+    return QWidget::eventFilter(objet,evenement);
+}
+
 void VueGraphiques::showEvent(QShowEvent *evenement)
 {
     QWidget::showEvent(evenement);
@@ -568,10 +611,19 @@ void VueGraphiques::ajuster_affichage()
     }
 }
 
-void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
+void VueGraphiques::dessiner_barres(const QDate &aujourdhui, bool animer_changement)
 {
     const QList<ServiceBudget::TotauxMois> mois =
         m_service->totaux_par_mois(aujourdhui, m_mois_a_affiches);
+    QString signature;
+    for (const ServiceBudget::TotauxMois &m : mois) {
+        signature += m.debut.toString(Qt::ISODate) + QLatin1Char(':') + QString::number(m.revenus)
+            + QLatin1Char(':') + QString::number(m.depenses) + QLatin1Char(':')
+            + QString::number(int(m.revenus_debordement)) + QString::number(int(m.depenses_debordement)) + QLatin1Char(';');
+    }
+    const bool donnees_changees = animer_changement && m_signature_barres_connue && signature!=m_signature_barres;
+    m_signature_barres=signature; m_signature_barres_connue=true;
+    const bool animer=(m_rejeu_en_cours || (donnees_changees && isVisible())) && !m_animation_mois->isChecked();
 
     QChart *graphique = new QChart();
     graphique->setBackgroundVisible(false);
@@ -579,7 +631,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     // Aucun mouvement par défaut ; l'activation explicite concerne cette vue seulement.
     graphique->setAnimationDuration(400);
     graphique->setAnimationOptions(QChart::NoAnimation);
-    if (m_rejeu_en_cours && !m_animation_mois->isChecked()) {
+    if (animer) {
         graphique->setProperty("progression_barres",0.0);
         auto *voile = new VoileBarres(graphique);
         auto *apparition = new QVariantAnimation(graphique);
@@ -675,7 +727,8 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     connect(m_liste_mois,&QListWidget::currentRowChanged,graphique,[placer_cadre](int) { placer_cadre(); });
     connect(serie, &QBarSeries::clicked, this, [this,mois,revenus,depenses](int index, QBarSet *ensemble) {
         if (index<0 || index>=mois.size() || (ensemble!=revenus && ensemble!=depenses)) return;
-        m_liste_mois->setCurrentRow(index*2+(ensemble==depenses ? 1 : 0));
+        const int ligne=index*2+(ensemble==depenses ? 1 : 0);
+        m_liste_mois->setCurrentRow(m_liste_mois->currentRow()==ligne ? -1 : ligne);
     });
     connect(serie, &QBarSeries::hovered, graphique, [this,mois,revenus,depenses,graphique,placer_cadre](bool actif, int index, QBarSet *ensemble) {
         if (!actif) {

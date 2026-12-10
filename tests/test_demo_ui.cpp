@@ -83,7 +83,8 @@ private slots:
         QTimer::singleShot(20, [&]() { est_reapparu = fenetre.findChild<DialogueAccueil *>() != nullptr; });
         fenetre.demarrer_accueil(); QTest::qWait(40); QVERIFY(!est_reapparu);
         QVERIFY(s.donnees.reinitialiser_sans_sauvegarde().est_succes());
-        QVERIFY(s.parametres.premier_lancement_fait());
+        // La réinitialisation complète réactive désormais explicitement l'accueil.
+        QVERIFY(!s.parametres.premier_lancement_fait());
         QVERIFY(s.parametres.definir_premier_lancement_fait(false).est_succes());
         Theme::appliquer(Theme::Mode::Sombre);
         QTimer::singleShot(50, [&]() {
@@ -199,7 +200,7 @@ private slots:
         capture(aide, QStringLiteral("05_menu_aide.png")); aide->close();
         QVERIFY(s.donnees.reinitialiser_sans_sauvegarde().est_succes());
         QVERIFY(!fenetre.windowTitle().contains(QStringLiteral("dépensier")));
-        QVERIFY(s.parametres.premier_lancement_fait());
+        QVERIFY(!s.parametres.premier_lancement_fait());
         Theme::appliquer(Theme::Mode::Clair);
     }
 };

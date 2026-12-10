@@ -650,7 +650,7 @@ Resultat GestionnaireBase::inserer_categories_par_defaut()
     return Resultat::ok();
 }
 
-Resultat GestionnaireBase::vider_donnees()
+Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
 {
     if (!commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer la réinitialisation."));
@@ -679,6 +679,13 @@ Resultat GestionnaireBase::vider_donnees()
             annuler();
             return Resultat::erreur(tr("Impossible de réinitialiser les données : %1").arg(detail));
         }
+    }
+    // Le marqueur d'accueil fait partie de la même transaction que l'effacement.
+    // Les autres préférences restent intactes. Un échec annule les deux opérations.
+    if (reactiver_accueil && !requete.exec(QStringLiteral("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('premier_lancement_fait', 'reinitialise')"))) {
+        const QString detail = requete.lastError().text();
+        requete.finish(); annuler();
+        return Resultat::erreur(tr("Impossible de réactiver l'accueil : %1").arg(detail));
     }
     requete.finish();
 

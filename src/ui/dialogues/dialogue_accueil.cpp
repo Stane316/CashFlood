@@ -7,13 +7,36 @@
 #include <QLabel>
 #include <QFrame>
 #include <QPixmap>
+#include <QPainter>
+#include <QPainterPath>
 #include <QListWidget>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QShowEvent>
+#include <QTimer>
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include "ui/theme.h"
+
+namespace {
+// Motifs statiques et sobres inspirés des flux du logo, dessinés sous les enfants.
+class FondAccueil : public QFrame {
+public: explicit FondAccueil(QWidget *parent) : QFrame(parent) {}
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QFrame::paintEvent(event);
+        QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
+        p.setClipRect(rect().adjusted(2,2,-2,-2));
+        for (int i=0;i<3;++i) {
+            QPainterPath chemin; const qreal y=height()*(0.72+i*0.045);
+            chemin.moveTo(width()*0.42,y);
+            chemin.cubicTo(width()*0.61,y-height()*0.20,width()*0.83,y+height()*0.16,width()*1.08,y-height()*0.12);
+            p.setPen(QPen(QColor(150,224,255,20),4+i*2)); p.drawPath(chemin);
+        }
+    }
+};
+}
 
 DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
     : QDialog(parent), m_ui(new Ui::DialogueAccueil)
@@ -83,9 +106,9 @@ void DialogueAccueil::construire_parcours()
         m_choix->setItemWidget(item, tuile);
     }
     // Présentation du produit et liste de profils : pas de panneau de description redondant.
-    auto *presentation = new QFrame(choix);
+    auto *presentation = new FondAccueil(choix);
     presentation->setObjectName(QStringLiteral("presentationCashFlood"));
-    presentation->setStyleSheet(QStringLiteral("QFrame#presentationCashFlood { background:#104b99; border-radius:20px; } QLabel { color:#f1fbff; background:transparent; }"));
+    presentation->setStyleSheet(QStringLiteral("QFrame#presentationCashFlood { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #0b3273,stop:0.58 #104b99,stop:1 #1476a5); border-radius:20px; } QLabel { color:#f1fbff; background:transparent; }"));
     auto *contenu_presentation = new QVBoxLayout(presentation);
     contenu_presentation->setContentsMargins(30, 28, 30, 28); contenu_presentation->setSpacing(14);
     auto *logo = new QLabel(presentation); logo->setObjectName(QStringLiteral("logoPresentationAccueil"));
@@ -94,10 +117,10 @@ void DialogueAccueil::construire_parcours()
     logo->setAccessibleName(tr("Logo Cash Flood"));
     auto *marque = new QLabel(tr("CASH FLOOD"), presentation);
     QFont police_marque=marque->font(); police_marque.setBold(true); police_marque.setPointSize(16); marque->setFont(police_marque);
-    auto *accroche = new QLabel(tr("Votre argent,\nplus clair au quotidien."), presentation);
+    auto *accroche = new QLabel(tr("Reprenez le contrôle\nde votre argent."), presentation);
     QFont police_accroche=accroche->font(); police_accroche.setBold(true); police_accroche.setPointSize(22); accroche->setFont(police_accroche); accroche->setWordWrap(true);
-    auto *promesse = new QLabel(tr("Suivez vos revenus, comprenez vos dépenses et avancez vers vos objectifs, à votre rythme."), presentation); promesse->setWordWrap(true);
-    auto *pont = new QLabel(tr("Découvrez Cash Flood avec un exemple ou commencez avec vos propres données. →"), presentation); pont->setWordWrap(true);
+    auto *promesse = new QLabel(tr("Vos revenus, vos dépenses, vos budgets et votre épargne réunis dans un espace pensé pour mieux comprendre et gérer vos finances."), presentation); promesse->setWordWrap(true);
+    auto *pont = new QLabel(tr("Une meilleure vision de vos finances commence ici. Choisissez votre point de départ. →"), presentation); pont->setWordWrap(true);
     contenu_presentation->addWidget(logo); contenu_presentation->addWidget(marque); contenu_presentation->addStretch(1);
     contenu_presentation->addWidget(accroche); contenu_presentation->addWidget(promesse); contenu_presentation->addSpacing(12); contenu_presentation->addWidget(pont); contenu_presentation->addStretch(1);
     auto *colonne_profils=new QWidget(choix); auto *contenu_profils=new QVBoxLayout(colonne_profils);
@@ -106,19 +129,21 @@ void DialogueAccueil::construire_parcours()
     QFont police_titre=titre_profils->font(); police_titre.setBold(true); police_titre.setPointSize(16); titre_profils->setFont(police_titre); titre_profils->setWordWrap(true);
     auto *explication=new QLabel(tr("Sélectionnez un profil. Aucun exemple n'est ajouté sans votre confirmation."),colonne_profils); explication->setWordWrap(true);
     contenu_profils->addStretch(1); contenu_profils->addWidget(titre_profils); contenu_profils->addWidget(explication); contenu_profils->addSpacing(8); contenu_profils->addWidget(m_choix, 1); contenu_profils->addStretch(1);
-    m_liste_et_detail->addWidget(presentation, 1); m_liste_et_detail->addWidget(colonne_profils, 1);
+    m_liste_et_detail->addWidget(presentation, 11); m_liste_et_detail->addWidget(colonne_profils, 9);
     m_detail = new QLabel(choix); m_detail->hide(); // compatibilité objet, pas de panneau latéral
-    m_opacite = new QGraphicsOpacityEffect(m_etapes); m_opacite->setOpacity(1.0); m_etapes->setGraphicsEffect(m_opacite);
-    m_animation = new QPropertyAnimation(m_opacite, "opacity", this); m_animation->setDuration(160);
     QWidget *reglages = new QWidget(m_etapes); auto *contenu = new QVBoxLayout(reglages);
     contenu->setContentsMargins(0,0,0,0);
     m_resume = new QLabel(reglages); m_resume->setWordWrap(true); m_resume->setObjectName(QStringLiteral("resumeAccueil"));
+    // L'effet de transition ne doit pas englober les effets des tuiles Qt : Qt 5.12
+    // ne supporte pas de façon fiable les effets graphiques imbriqués sur le même painter.
+    m_opacite = new QGraphicsOpacityEffect(m_resume); m_opacite->setOpacity(1.0); m_resume->setGraphicsEffect(m_opacite);
+    m_animation = new QPropertyAnimation(m_opacite, "opacity", this); m_animation->setDuration(160);
     contenu->addWidget(m_resume); contenu->addLayout(m_ui->formLayout); contenu->addStretch(1);
     m_etapes->addWidget(choix); m_etapes->addWidget(reglages);
     m_ui->verticalLayout->insertWidget(2, m_etapes, 1);
-    m_animation_active = new QCheckBox(tr("Animer les transitions"), this);
+    m_animation_active = new QCheckBox(tr("Réduire les mouvements"), this);
     m_animation_active->setObjectName(QStringLiteral("animationAccueil"));
-    m_animation_active->setToolTip(tr("Désactivée par défaut pour limiter les mouvements."));
+    m_animation_active->setToolTip(tr("Désactive les apparitions et transitions animées."));
     m_ui->verticalLayout->insertWidget(3, m_animation_active);
     auto *navigation = new QHBoxLayout;
     m_retour = new QPushButton(tr("Retour"), this); m_retour->setObjectName(QStringLiteral("retourAccueil"));
@@ -137,8 +162,16 @@ void DialogueAccueil::construire_parcours()
         else if (m_choix->currentRow() >= 0) done(Exemple);
     });
     connect(m_retour, &QPushButton::clicked, this, &DialogueAccueil::revenir_choix);
-    connect(m_animation_active, &QCheckBox::toggled, this, [this](bool active) {
-        if (!active) { m_animation->stop(); m_opacite->setOpacity(1.0); }
+    connect(m_animation_active, &QCheckBox::toggled, this, [this](bool reduire) {
+        if (reduire) {
+            m_animation->stop(); m_opacite->setOpacity(1.0);
+            for (int i=0;i<m_choix->count();++i) {
+                QWidget *tuile=m_choix->itemWidget(m_choix->item(i));
+                if (!tuile) continue;
+                for (QPropertyAnimation *a : tuile->findChildren<QPropertyAnimation *>()) a->stop();
+                if (auto *effet=qobject_cast<QGraphicsOpacityEffect *>(tuile->graphicsEffect())) effet->setOpacity(1.0);
+            }
+        }
     });
 }
 
@@ -159,13 +192,31 @@ void DialogueAccueil::aller_reglages()
 {
     if (m_choix->currentRow() < 0) return;
     m_etapes->setCurrentIndex(1); m_retour->show(); m_suivant->setText(tr("Confirmer"));
-    if (m_animation_active->isChecked()) { m_animation->stop(); m_animation->setStartValue(0.72); m_animation->setEndValue(1.0); m_animation->start(); }
+    if (!m_animation_active->isChecked()) { m_animation->stop(); m_animation->setStartValue(0.72); m_animation->setEndValue(1.0); m_animation->start(); }
     m_ui->compteur_jour->setFocus();
 }
 void DialogueAccueil::revenir_choix()
 {
     m_etapes->setCurrentIndex(0); m_retour->hide(); m_suivant->setText(tr("Continuer")); m_choix->setFocus();
 }
+void DialogueAccueil::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    if (!m_premiere_apparition || m_animation_active->isChecked()) return;
+    m_premiere_apparition=false;
+    for (int i=0;i<m_choix->count();++i) {
+        QWidget *tuile=m_choix->itemWidget(m_choix->item(i));
+        if (!tuile) continue;
+        auto *effet=new QGraphicsOpacityEffect(tuile); effet->setOpacity(0.55); tuile->setGraphicsEffect(effet);
+        QTimer::singleShot(i*45,tuile,[this,tuile,effet]() {
+            if (m_animation_active->isChecked()) { effet->setOpacity(1.0); return; }
+            auto *apparition=new QPropertyAnimation(effet,"opacity",tuile);
+            apparition->setDuration(180); apparition->setStartValue(effet->opacity()); apparition->setEndValue(1.0);
+            apparition->start(QAbstractAnimation::DeleteWhenStopped);
+        });
+    }
+}
+
 void DialogueAccueil::resizeEvent(QResizeEvent *event)
 {
     QDialog::resizeEvent(event);

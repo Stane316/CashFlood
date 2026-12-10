@@ -237,7 +237,7 @@ Resultat ServiceDonnees::reinitialiser_sans_sauvegarde()
         return Resultat::erreur(tr("Le service des données n'est pas initialisé."));
     }
 
-    const Resultat resultat = m_gestionnaire->vider_donnees();
+    const Resultat resultat = m_gestionnaire->vider_donnees(true);
     if (!resultat.est_succes()) {
         return resultat;
     }

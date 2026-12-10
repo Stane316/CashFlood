@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QTabWidget>
+#include "core/formatage_montant.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_categorie.h"
@@ -140,6 +141,10 @@ private slots:
         QVERIFY(analyses>=0); onglets->setCurrentIndex(analyses); QTest::qWait(100);
         CalendrierThermique *cal=fenetre.findChild<CalendrierThermique *>(); QVERIFY(cal);
         QVERIFY(cal->rectangle_jour(jour).isValid());
+        const QString info=cal->texte_jour(jour);
+        QVERIFY(info.contains(QStringLiteral("2 opération")));
+        QVERIFY(info.contains(formater_montant(100))); QVERIFY(info.contains(formater_montant(101)));
+        QVERIFY(info.contains(formater_montant(1)));
         QTest::mouseClick(cal,Qt::LeftButton,Qt::NoModifier,cal->rectangle_jour(jour).center());
         PageTransactions *page=fenetre.findChild<PageTransactions *>(); QVERIFY(page); QVERIFY(page->isVisible());
         QCOMPARE(page->transactions_affichees().size(),2);

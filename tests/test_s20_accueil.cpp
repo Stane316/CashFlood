@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
+#include "ui/dialogues/dialogue_reinitialisation.h"
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -13,6 +15,7 @@
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QSqlQuery>
 #include "core/donnees/gestionnaire_base.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_categorie.h"
@@ -82,7 +85,7 @@ private slots:
         d.reject(); QCOMPARE(s.comptes.lister().size(),0);
     }
     void tailles_et_themes() {
-        Services s; DialogueAccueil d(&s.parametres); d.resize(820,510); d.show(); QTest::qWait(40);
+        Services s; DialogueAccueil d(&s.parametres); d.resize(820,510); d.show(); QTest::qWait(450);
         auto *liste=d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); liste->setCurrentRow(1);
         QVERIFY(d.width() <= 960 && d.height() <= 600); capture(&d,QStringLiteral("accueil_clair_820.png"));
         Theme::appliquer(Theme::Mode::Sombre); QTest::qWait(40); capture(&d,QStringLiteral("accueil_sombre_820.png"));
@@ -141,6 +144,52 @@ private slots:
                 if(b) averti=b->text().contains(QStringLiteral("catégories/étiquettes personnalisées"));
                 clic_confirmation(QStringLiteral("Annuler")); }); d->accept(); });
         action->trigger(); QVERIFY(averti); QCOMPARE(s.etiquettes.lister().size(),1); QCOMPARE(s.comptes.lister().size(),0);
+    }
+    void echec_marqueur_ne_duplique_pas_exemple() {
+        Services s; QSqlQuery q(s.base.base());
+        QVERIFY(q.exec(QStringLiteral("CREATE TRIGGER test_refus_marqueur BEFORE INSERT ON parametres WHEN NEW.cle='premier_lancement_fait' BEGIN SELECT RAISE(ABORT, 'refus'); END")));
+        FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); f.demarrer_accueil(); QTest::qWait(40);
+        auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); QVERIFY(d->isVisible());
+        d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
+        auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); QVERIFY(b); b->click();
+        QTimer::singleShot(40,[&](){
+            QTimer::singleShot(40,[&](){ clic_confirmation(QStringLiteral("Compris")); });
+            clic_confirmation(QStringLiteral("Ajouter l'exemple"));
+        });
+        b->click(); QTest::qWait(20); QVERIFY(d->isVisible());
+        QVERIFY(!s.parametres.premier_lancement_fait()); QCOMPARE(s.comptes.lister().size(),2);
+        const int nb=s.transactions.rechercher(FiltreTransactions()).size(); QCOMPARE(nb,90);
+        QVERIFY(q.exec(QStringLiteral("DROP TRIGGER test_refus_marqueur")));
+        b->click(); QTest::qWait(30);
+        QVERIFY(s.parametres.premier_lancement_fait()); QCOMPARE(s.comptes.lister().size(),2);
+        QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),nb);
+    }
+    void reinitialisation_reactive_accueil_apres_confirmation() {
+        Services s; QVERIFY(s.parametres.definir_premier_lancement_fait(true).est_succes());
+        QVERIFY(s.demo.charger(PlanDemo::Profil::Equilibre,QDate::currentDate(),123,false).est_succes());
+        FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show();
+        QTimer::singleShot(40,[&](){ auto *d=qobject_cast<DialogueReinitialisation *>(QApplication::activeModalWidget()); if(d) d->reject(); });
+        QVERIFY(QMetaObject::invokeMethod(&f,"reinitialiser_donnees",Qt::DirectConnection));
+        QVERIFY(s.parametres.premier_lancement_fait()); QVERIFY(!s.comptes.lister().isEmpty());
+        QTimer::singleShot(40,[&](){ auto *d=qobject_cast<DialogueReinitialisation *>(QApplication::activeModalWidget()); if(!d)return;
+            d->findChild<QCheckBox *>(QStringLiteral("case_sauvegarde"))->setChecked(false);
+            d->findChild<QLineEdit *>(QStringLiteral("champ_confirmation"))->setText(QStringLiteral("EFFACER"));
+            d->findChild<QPushButton *>(QStringLiteral("bouton_effacer"))->click(); });
+        QVERIFY(QMetaObject::invokeMethod(&f,"reinitialiser_donnees",Qt::DirectConnection)); QTest::qWait(50);
+        QVERIFY(!s.parametres.premier_lancement_fait()); QVERIFY(s.comptes.lister().isEmpty());
+        auto *accueil=f.findChild<DialogueAccueil *>(); QVERIFY(accueil); QVERIFY(accueil->isVisible());
+    }
+    void reinitialisation_depuis_reglages_ouvre_accueil() {
+        Services s; QVERIFY(s.parametres.definir_premier_lancement_fait(true).est_succes());
+        FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show();
+        auto *bouton=f.findChild<QPushButton *>(QStringLiteral("bouton_reinitialiser")); QVERIFY(bouton);
+        QTimer::singleShot(40,[&](){ auto *d=qobject_cast<DialogueReinitialisation *>(QApplication::activeModalWidget()); if(!d)return;
+            d->findChild<QCheckBox *>(QStringLiteral("case_sauvegarde"))->setChecked(false);
+            d->findChild<QLineEdit *>(QStringLiteral("champ_confirmation"))->setText(QStringLiteral("EFFACER"));
+            d->findChild<QPushButton *>(QStringLiteral("bouton_effacer"))->click(); });
+        bouton->click(); QTest::qWait(80);
+        QVERIFY(!s.parametres.premier_lancement_fait());
+        auto *accueil=f.findChild<DialogueAccueil *>(); QVERIFY(accueil); QVERIFY(accueil->isVisible());
     }
     void metadonnees_personnelles_protegees() {
         for(int choix=0;choix<3;++choix) {
