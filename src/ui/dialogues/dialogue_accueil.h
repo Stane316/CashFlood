@@ -2,11 +2,15 @@
 #ifndef DIALOGUE_ACCUEIL_H
 #define DIALOGUE_ACCUEIL_H
 #include <QDialog>
+#include <QScrollArea>
+#include <QVector>
 #include "core/services/plan_demo.h"
 #include "core/services/service_parametres.h"
 namespace Ui { class DialogueAccueil; }
 class QLabel;
-class QListWidget;
+class QFrame;
+class QKeyEvent;
+class QEvent;
 class QPushButton;
 class QStackedWidget;
 class QBoxLayout;
@@ -15,6 +19,35 @@ class QGraphicsOpacityEffect;
 class QPropertyAnimation;
 class QResizeEvent;
 class QShowEvent;
+// Cartes Qt natives indépendantes ; navigation et sélection accessibles au clavier.
+class ListeProfilsAnimee : public QScrollArea
+{
+    Q_OBJECT
+public:
+    explicit ListeProfilsAnimee(QWidget *parent = nullptr);
+    int count() const { return m_cartes.size(); }
+    int currentRow() const { return m_courant; }
+    QPushButton *carte(int index) const;
+    void setCurrentRow(int index);
+    void definir_reduction(bool reduire);
+    void demarrer_apparition();
+    void appliquer_theme();
+signals:
+    void currentRowChanged(int index);
+    void activated();
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+private:
+    void deplacer_selection(bool animer);
+    QWidget *m_contenu = nullptr;
+    QFrame *m_indicateur = nullptr;
+    QPropertyAnimation *m_glissement = nullptr;
+    QVector<QPushButton *> m_cartes;
+    int m_courant = -1;
+    bool m_reduire = false;
+};
 class DialogueAccueil : public QDialog
 {
     Q_OBJECT
@@ -35,7 +68,7 @@ private:
     void aller_reglages();
     void revenir_choix();
     Ui::DialogueAccueil *m_ui;
-    QListWidget *m_choix = nullptr;
+    ListeProfilsAnimee *m_choix = nullptr;
     QLabel *m_detail = nullptr;
     QLabel *m_resume = nullptr;
     QStackedWidget *m_etapes = nullptr;

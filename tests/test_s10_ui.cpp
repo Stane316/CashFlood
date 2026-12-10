@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QTabWidget>
+#include <QTableView>
 #include "core/formatage_montant.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/donnees/depot_compte.h"
@@ -29,6 +30,7 @@
 #include "core/services/service_demo.h"
 #include "ui/fenetre_principale.h"
 #include "ui/pages/page_transactions.h"
+#include "ui/modeles/modele_transactions.h"
 #include "ui/pages/page_analyses.h"
 #include "ui/widgets/barre_filtres.h"
 #include "ui/widgets/calendrier_thermique.h"
@@ -149,7 +151,17 @@ private slots:
         PageTransactions *page=fenetre.findChild<PageTransactions *>(); QVERIFY(page); QVERIFY(page->isVisible());
         QCOMPARE(page->transactions_affichees().size(),2);
         for (const Transaction &t : page->transactions_affichees()) QCOMPARE(t.date_operation,jour);
+        auto *modele=page->findChild<ModeleTransactions *>(); QVERIFY(modele); QCOMPARE(modele->rowCount(),2);
+        QVERIFY(modele->data(modele->index(0,0),Qt::BackgroundRole).isValid());
+        QVERIFY(modele->data(modele->index(1,0),Qt::BackgroundRole).isValid());
+        QVERIFY(!page->transaction_selectionnee()); // aucune opération choisie arbitrairement
         capture(&fenetre,QStringLiteral("06_transactions_jour_exact.png"));
+        auto *table=page->findChild<QTableView *>(); QVERIFY(table); QVERIFY(!table->styleSheet().isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(table->styleSheet().isEmpty(),7000);
+        for(int i=0;i<modele->rowCount();++i) QVERIFY(!modele->data(modele->index(i,0),Qt::BackgroundRole).isValid());
+        page->filtrer_sur_jour(jour); QVERIFY(!table->styleSheet().isEmpty());
+        page->effacer_filtres(); QVERIFY(table->styleSheet().isEmpty());
+        for(int i=0;i<modele->rowCount();++i) QVERIFY(!modele->data(modele->index(i,0),Qt::BackgroundRole).isValid());
     }
     void cache_erreur_et_performance()
     {

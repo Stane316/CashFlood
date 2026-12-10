@@ -37,6 +37,8 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     bool event(QEvent *event) override;
 private:
@@ -45,6 +47,7 @@ private:
     int largeur_case() const;
     void selectionner(const QDate &date);
     QDate m_debut, m_fin, m_selection;
+    QDate m_jour_survole;
     int m_decalage_mois = 0;
     QMap<QDate, DepenseJour> m_jours;
     QMap<QDate, int> m_niveaux;

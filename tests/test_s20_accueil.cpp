@@ -65,16 +65,16 @@ private slots:
     void initTestCase() { Theme::appliquer(Theme::Mode::Clair); }
     void choix_sans_ecriture_navigation_retour_et_animation() {
         Services s; DialogueAccueil d(&s.parametres); d.show(); QTest::qWait(40);
-        auto *liste=d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); QCOMPARE(liste->count(),5);
+        auto *liste=d.findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); QCOMPARE(liste->count(),5);
         auto *suite=d.findChild<QPushButton *>(QStringLiteral("continuerAccueil")); QVERIFY(suite); QVERIFY(!suite->isEnabled());
         auto *retour=d.findChild<QPushButton *>(QStringLiteral("retourAccueil")); QVERIFY(retour);
         auto *etapes=d.findChild<QStackedWidget *>(QStringLiteral("etapesAccueil")); QVERIFY(etapes);
         auto *anime=d.findChild<QCheckBox *>(QStringLiteral("animationAccueil")); QVERIFY(anime); QVERIFY(!anime->isChecked());
-        QVERIFY(!liste->item(0)->data(Qt::AccessibleTextRole).toString().isEmpty());
-        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(0)).center());
-        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(1)).center()); QCOMPARE(liste->currentRow(),-1);
-        QTest::mouseClick(liste->viewport(), Qt::LeftButton, Qt::NoModifier, liste->visualItemRect(liste->item(2)).center()); QCOMPARE(liste->currentRow(),2);
-        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(3)).center()); QCOMPARE(liste->currentRow(),2);
+        QVERIFY(!liste->carte(0)->accessibleName().isEmpty());
+        anime->setChecked(true);
+        QTest::mouseMove(liste->carte(0)); QTest::mouseMove(liste->carte(1)); QCOMPARE(liste->currentRow(),-1);
+        QTest::mouseClick(liste->carte(2), Qt::LeftButton); QCOMPARE(liste->currentRow(),2);
+        QTest::mouseMove(liste->carte(3)); QCOMPARE(liste->currentRow(),2);
         liste->setFocus(); QTest::keyClick(liste,Qt::Key_Home); QCOMPARE(liste->currentRow(),0);
         QTest::keyClick(liste,Qt::Key_End); QCOMPARE(liste->currentRow(),4);
         QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0);
@@ -84,9 +84,36 @@ private slots:
         QCOMPARE(liste->currentRow(),2); QCOMPARE(s.comptes.lister().size(),0); QVERIFY(!s.parametres.premier_lancement_fait());
         d.reject(); QCOMPARE(s.comptes.lister().size(),0);
     }
+    void reglages_liste_deroulante_synchronisee() {
+        Services s; DialogueAccueil d(&s.parametres); d.resize(820,510); d.show();
+        auto *liste=d.findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); liste->setCurrentRow(0);
+        d.findChild<QPushButton *>(QStringLiteral("continuerAccueil"))->click();
+        auto *jour=d.findChild<QComboBox *>(QStringLiteral("choixJourBudgetAccueil")); QVERIFY(jour); QVERIFY(jour->isVisible());
+        QCOMPARE(jour->count(),28); jour->setCurrentIndex(14); QCOMPARE(d.jour(),15);
+        d.findChild<QSpinBox *>(QStringLiteral("compteur_jour"))->setValue(28); QCOMPARE(jour->currentData().toInt(),28);
+        capture(&d,QStringLiteral("etape_reglages_820.png"));
+    }
+    void cartes_animation_glissement_et_reduction() {
+        Services s; DialogueAccueil d(&s.parametres); d.resize(960,600); d.show(); QTest::qWait(550);
+        auto *cartes=d.findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil")); QVERIFY(cartes);
+        QVERIFY(!d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")));
+        QCOMPARE(cartes->count(),5);
+        cartes->setCurrentRow(1); QTest::qWait(260); capture(&d,QStringLiteral("profils_cartes_960x600.png"));
+        auto *repere=cartes->findChild<QFrame *>(QStringLiteral("indicateurProfil")); QVERIFY(repere);
+        cartes->setCurrentRow(0); QTest::qWait(30); const QRect origine=repere->geometry();
+        cartes->setCurrentRow(1); QTest::qWait(80); const QRect milieu=repere->geometry();
+        QVERIFY(milieu != origine); QVERIFY(milieu != cartes->carte(1)->geometry());
+        QTest::qWait(260); QCOMPARE(repere->geometry(),cartes->carte(1)->geometry());
+        auto *reduction=d.findChild<QCheckBox *>(QStringLiteral("animationAccueil")); QVERIFY(reduction); reduction->setChecked(true);
+        cartes->setCurrentRow(2); QCOMPARE(repere->geometry(),cartes->carte(2)->geometry());
+        cartes->carte(2)->setFocus(); QTest::keyClick(cartes->carte(2),Qt::Key_Down); QCOMPARE(cartes->currentRow(),3);
+        QTest::keyClick(cartes->carte(3),Qt::Key_Return);
+        QCOMPARE(d.findChild<QStackedWidget *>(QStringLiteral("etapesAccueil"))->currentIndex(),1);
+        QTest::qWait(80); capture(&d,QStringLiteral("reglages_960x600.png"));
+    }
     void tailles_et_themes() {
         Services s; DialogueAccueil d(&s.parametres); d.resize(820,510); d.show(); QTest::qWait(450);
-        auto *liste=d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); liste->setCurrentRow(1);
+        auto *liste=d.findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); liste->setCurrentRow(1);
         QVERIFY(d.width() <= 960 && d.height() <= 600); capture(&d,QStringLiteral("accueil_clair_820.png"));
         Theme::appliquer(Theme::Mode::Sombre); QTest::qWait(40); capture(&d,QStringLiteral("accueil_sombre_820.png"));
         d.resize(600,510); QTest::qWait(40); QVERIFY(d.width() <= 960 && d.height() <= 600);
@@ -98,7 +125,7 @@ private slots:
             Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool vu=false, confirmation=false;
             QTimer::singleShot(40,[&](){
                 auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return; vu=true;
-                auto *liste=d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); if(!liste)return;
+                auto *liste=d->findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil")); if(!liste)return;
                 liste->setCurrentRow(i); auto *bouton=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil"));
                 bouton->click(); d->findChild<QSpinBox *>(QStringLiteral("compteur_jour"))->setValue(15);
                 QTimer::singleShot(40,[&](){ confirmation=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()) != nullptr; clic_confirmation(QStringLiteral("Ajouter l'exemple")); });
@@ -115,7 +142,7 @@ private slots:
     void annulation_exemple_ne_charge_rien() {
         Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool annule=false, revenu=false;
         QTimer::singleShot(40,[&](){ auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return;
-            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
+            d->findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
             auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); b->click();
             QTimer::singleShot(40,[&](){ annule=qobject_cast<QMessageBox *>(QApplication::activeModalWidget())!=nullptr;
                 QTimer::singleShot(60,[&](){ auto *a=f.findChild<DialogueAccueil *>(); if(a && a->isVisible()){revenu=true;a->reject();} });
@@ -126,7 +153,7 @@ private slots:
     void parcours_personnel_n_ajoute_aucun_exemple() {
         Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool dialogueCompte=false;
         QTimer::singleShot(40,[&](){ auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return;
-            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(4);
+            d->findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(4);
             auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); b->click();
             QTimer::singleShot(60,[&](){ auto *c=qobject_cast<DialogueCompte *>(QApplication::activeModalWidget()); if(c){dialogueCompte=true;c->reject();} });
             b->click(); });
@@ -150,7 +177,7 @@ private slots:
         QVERIFY(q.exec(QStringLiteral("CREATE TRIGGER test_refus_marqueur BEFORE INSERT ON parametres WHEN NEW.cle='premier_lancement_fait' BEGIN SELECT RAISE(ABORT, 'refus'); END")));
         FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); f.demarrer_accueil(); QTest::qWait(40);
         auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); QVERIFY(d->isVisible());
-        d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
+        d->findChild<ListeProfilsAnimee *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
         auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); QVERIFY(b); b->click();
         QTimer::singleShot(40,[&](){
             QTimer::singleShot(40,[&](){ clic_confirmation(QStringLiteral("Compris")); });

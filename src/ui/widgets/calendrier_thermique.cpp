@@ -233,6 +233,22 @@ void CalendrierThermique::selectionner(const QDate &date)
     QAccessible::updateAccessibility(&annonce);
     update();
 }
+void CalendrierThermique::mouseMoveEvent(QMouseEvent *event)
+{
+    const QDate date = date_en_position(event->pos());
+    if (date != m_jour_survole) {
+        m_jour_survole = date;
+        if (date.isValid()) QToolTip::showText(event->globalPos(), texte_jour(date), this, rectangle_jour(date));
+        else QToolTip::hideText();
+    }
+    QWidget::mouseMoveEvent(event);
+}
+void CalendrierThermique::leaveEvent(QEvent *event)
+{
+    m_jour_survole = QDate();
+    QToolTip::hideText();
+    QWidget::leaveEvent(event);
+}
 void CalendrierThermique::mousePressEvent(QMouseEvent *event)
 {
     const QDate date = date_en_position(event->pos());

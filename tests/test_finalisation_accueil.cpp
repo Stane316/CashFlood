@@ -39,7 +39,7 @@ class TestFinalisationAccueil : public QObject {
 private slots:
  void accueil_integre_avant_affichage() {
   Services s; FenetrePrincipale f(s.contexte()); f.demarrer_accueil(); auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); QVERIFY(!d->isWindow()); auto *pile=qobject_cast<QStackedWidget *>(d->parentWidget()); QVERIFY(pile); QCOMPARE(pile->currentWidget(),static_cast<QWidget *>(d));
-  auto *liste=d->findChild<QListWidget *>("listeChoixAccueil"); QVERIFY(liste); QCOMPARE(liste->count(),5); QCOMPARE(liste->currentRow(),-1); QCOMPARE(s.comptes.lister().size(),0); QVERIFY(!s.parametres.premier_lancement_fait()); QVERIFY(!f.menuBar()->isEnabled());
+  auto *liste=d->findChild<ListeProfilsAnimee *>("listeChoixAccueil"); QVERIFY(liste); QCOMPARE(liste->count(),5); QCOMPARE(liste->currentRow(),-1); QCOMPARE(s.comptes.lister().size(),0); QVERIFY(!s.parametres.premier_lancement_fait()); QVERIFY(!f.menuBar()->isEnabled());
   f.show(); QTest::qWait(50); QVERIFY(d->isVisible());
   const QString capture=qEnvironmentVariable("MISSION_CAPTURE"); if(!capture.isEmpty()) { liste->setCurrentRow(3); f.grab().save(capture); }
   d->reject(); QTest::qWait(20); QVERIFY(s.parametres.premier_lancement_fait()); QVERIFY(f.menuBar()->isEnabled());
@@ -53,7 +53,7 @@ private slots:
   const qint64 depenses[] = {235000,265000,210000,80000};
   for (int i=0;i<4;++i) {
    Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.demarrer_accueil(); f.show(); QTest::qWait(20);
-   auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<QListWidget *>("listeChoixAccueil");
+   auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<ListeProfilsAnimee *>("listeChoixAccueil");
    auto *bouton=d->findChild<QPushButton *>("continuerAccueil"); QVERIFY(liste); QVERIFY(bouton); liste->setCurrentRow(i);
    QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0);
    bouton->click(); d->findChild<QSpinBox *>("compteur_jour")->setValue(15); bool confirme=false;
@@ -63,14 +63,14 @@ private slots:
  }
  void annulation_exemple_reste_sans_ecriture() {
   Services s; FenetrePrincipale f(s.contexte()); f.demarrer_accueil(); f.show(); QTest::qWait(20);
-  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<QListWidget *>("listeChoixAccueil"); auto *bouton=d->findChild<QPushButton *>("continuerAccueil"); QVERIFY(liste); QVERIFY(bouton);
+  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<ListeProfilsAnimee *>("listeChoixAccueil"); auto *bouton=d->findChild<QPushButton *>("continuerAccueil"); QVERIFY(liste); QVERIFY(bouton);
   liste->setCurrentRow(0); bouton->click(); bool annule=false;
   QTimer::singleShot(30,[&](){ auto *boite=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()); if(!boite)return; for(auto *b:boite->buttons()) if(b->text().contains("Annuler")) { annule=true; b->click(); break; } });
   bouton->click(); QVERIFY(annule); QVERIFY(d->isVisible()); QVERIFY(!s.parametres.premier_lancement_fait()); QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0); QCOMPARE(s.etiquettes.lister().size(),0);
  }
  void navigation_et_parcours_personnel() {
   Services s; FenetrePrincipale f(s.contexte()); f.demarrer_accueil(); f.show(); QTest::qWait(20);
-  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<QListWidget *>("listeChoixAccueil"); auto *bouton=d->findChild<QPushButton *>("continuerAccueil"); auto *retour=d->findChild<QPushButton *>("retourAccueil");
+  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<ListeProfilsAnimee *>("listeChoixAccueil"); auto *bouton=d->findChild<QPushButton *>("continuerAccueil"); auto *retour=d->findChild<QPushButton *>("retourAccueil");
   QVERIFY(liste); QVERIFY(bouton); QVERIFY(retour); liste->setFocus(); QTest::keyClick(liste,Qt::Key_End); QCOMPARE(liste->currentRow(),4); QCOMPARE(s.comptes.lister().size(),0);
   bouton->click(); retour->click(); QCOMPARE(liste->currentRow(),4); bouton->click(); bool compte=false;
   QTimer::singleShot(30,[&](){ auto *c=qobject_cast<DialogueCompte *>(QApplication::activeModalWidget()); if(c){compte=true; c->reject();} });
@@ -78,7 +78,7 @@ private slots:
  }
  void raccourcis_ne_contournent_pas_accueil() {
   Services s; FenetrePrincipale f(s.contexte()); f.demarrer_accueil(); f.show(); QTest::qWait(50);
-  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<QListWidget *>("listeChoixAccueil"); QVERIFY(liste); liste->setFocus(); bool modal=false;
+  auto *d=f.findChild<DialogueAccueil *>(); QVERIFY(d); auto *liste=d->findChild<ListeProfilsAnimee *>("listeChoixAccueil"); QVERIFY(liste); liste->setFocus(); bool modal=false;
   QTimer::singleShot(80,[&](){ auto *dlg=qobject_cast<QDialog *>(QApplication::activeModalWidget()); if(dlg){modal=true;dlg->reject();} });
   QTest::keyClick(liste,Qt::Key_K,Qt::ControlModifier); QTest::qWait(120); QVERIFY(!modal); QVERIFY(d->isVisible()); QCOMPARE(s.comptes.lister().size(),0); QVERIFY(!s.parametres.premier_lancement_fait());
  }

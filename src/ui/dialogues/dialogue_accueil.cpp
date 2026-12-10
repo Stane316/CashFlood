@@ -9,10 +9,15 @@
 #include <QPixmap>
 #include <QPainter>
 #include <QPainterPath>
-#include <QListWidget>
+#include <QKeyEvent>
+#include <QVariantAnimation>
+#include <QEasingCurve>
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScrollArea>
+#include <QComboBox>
+#include <QSpinBox>
 #include <QShowEvent>
 #include <QTimer>
 #include <QSignalBlocker>
@@ -36,6 +41,107 @@ protected:
         }
     }
 };
+}
+
+ListeProfilsAnimee::ListeProfilsAnimee(QWidget *parent) : QScrollArea(parent)
+{
+    setObjectName(QStringLiteral("listeChoixAccueil"));
+    setAccessibleName(tr("Choisissez un parcours de démarrage"));
+    setFocusPolicy(Qt::StrongFocus); setFrameShape(QFrame::NoFrame);
+    setWidgetResizable(true); setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setMinimumHeight(190);
+    m_contenu = new QWidget(this); m_contenu->setObjectName(QStringLiteral("contenuCartesProfils"));
+    auto *layout = new QVBoxLayout(m_contenu); layout->setContentsMargins(6,6,6,6); layout->setSpacing(7);
+    m_indicateur = new QFrame(m_contenu); m_indicateur->setObjectName(QStringLiteral("indicateurProfil"));
+    m_indicateur->hide(); m_indicateur->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_glissement = new QPropertyAnimation(m_indicateur,"geometry",this);
+    m_glissement->setDuration(220); m_glissement->setEasingCurve(QEasingCurve::OutCubic);
+    const QStringList titres = QStringList() << tr("Gestion équilibrée") << tr("Dépenses élevées")
+        << tr("Épargne régulière") << tr("Épargne intensive") << tr("Créer mon propre profil");
+    const QStringList sousTitres = QStringList() << tr("Un budget proche de l'équilibre")
+        << tr("Des dépenses supérieures aux revenus") << tr("Mettre de côté chaque mois")
+        << tr("Privilégier fortement l'épargne") << tr("Démarrer avec mes propres données");
+    for (int i=0; i<titres.size(); ++i) {
+        auto *carte = new QPushButton(m_contenu);
+        carte->setObjectName(QStringLiteral("carteProfil%1").arg(i));
+        carte->setAccessibleName(titres[i]); carte->setAccessibleDescription(sousTitres[i]);
+        carte->setFocusPolicy(Qt::StrongFocus); carte->setMinimumHeight(62);
+        auto *ligne = new QHBoxLayout(carte); ligne->setContentsMargins(14,7,14,7); ligne->setSpacing(12);
+        auto *numero = new QLabel(QStringLiteral("%1").arg(i+1,2,10,QLatin1Char('0')),carte);
+        numero->setObjectName(QStringLiteral("numeroProfil")); numero->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *textes = new QVBoxLayout; textes->setSpacing(3);
+        auto *titre = new QLabel(titres[i],carte); titre->setObjectName(QStringLiteral("titreProfil"));
+        QFont gras=titre->font(); gras.setBold(true); titre->setFont(gras);
+        auto *description = new QLabel(sousTitres[i],carte); description->setObjectName(QStringLiteral("descriptionProfil")); description->setWordWrap(true);
+        titre->setAttribute(Qt::WA_TransparentForMouseEvents); description->setAttribute(Qt::WA_TransparentForMouseEvents);
+        textes->addWidget(titre); textes->addWidget(description);
+        auto *fleche = new QLabel(QStringLiteral("›"),carte); fleche->setObjectName(QStringLiteral("flecheProfil")); fleche->setAttribute(Qt::WA_TransparentForMouseEvents);
+        ligne->addWidget(numero); ligne->addLayout(textes,1); ligne->addWidget(fleche);
+        carte->installEventFilter(this); layout->addWidget(carte); m_cartes.append(carte);
+        connect(carte,&QPushButton::clicked,this,[this,i]() { setCurrentRow(i); });
+    }
+    layout->addStretch(1); setWidget(m_contenu); appliquer_theme();
+}
+QPushButton *ListeProfilsAnimee::carte(int index) const { return index>=0 && index<count() ? m_cartes[index] : nullptr; }
+void ListeProfilsAnimee::setCurrentRow(int index)
+{
+    if (index < 0 || index >= count() || index == m_courant) return;
+    m_courant=index; ensureWidgetVisible(m_cartes[index],0,10); deplacer_selection(true); emit currentRowChanged(index);
+}
+void ListeProfilsAnimee::deplacer_selection(bool animer)
+{
+    if (m_courant<0 || m_courant>=count()) return;
+    const QRect cible=m_cartes[m_courant]->geometry();
+    m_glissement->stop();
+    if (!m_indicateur->isVisible() || !animer || m_reduire) { m_indicateur->setGeometry(cible); m_indicateur->show(); }
+    else { m_glissement->setStartValue(m_indicateur->geometry()); m_glissement->setEndValue(cible); m_glissement->start(); }
+    m_indicateur->lower();
+}
+void ListeProfilsAnimee::definir_reduction(bool reduire)
+{
+    m_reduire=reduire;
+    if (reduire) { m_glissement->stop(); for (QPushButton *carte : m_cartes) { for (QPropertyAnimation *a: carte->findChildren<QPropertyAnimation *>()) a->stop(); carte->setMinimumHeight(62); carte->setMaximumHeight(QWIDGETSIZE_MAX); } deplacer_selection(false); }
+}
+void ListeProfilsAnimee::demarrer_apparition()
+{
+    if (m_reduire) return;
+    for (int i=0;i<count();++i) {
+        QPushButton *carte=m_cartes[i]; carte->setMinimumHeight(0); carte->setMaximumHeight(0);
+        QTimer::singleShot(i*55,carte,[this,carte]() {
+            if (m_reduire) { carte->setMinimumHeight(62); carte->setMaximumHeight(QWIDGETSIZE_MAX); return; }
+            auto *a=new QPropertyAnimation(carte,"maximumHeight",carte);
+            a->setDuration(280); a->setStartValue(0); a->setEndValue(70); a->setEasingCurve(QEasingCurve::OutBack);
+            connect(a,&QPropertyAnimation::finished,carte,[this,carte]() { carte->setMinimumHeight(62); carte->setMaximumHeight(QWIDGETSIZE_MAX); deplacer_selection(false); });
+            a->start(QAbstractAnimation::DeleteWhenStopped);
+        });
+    }
+}
+bool ListeProfilsAnimee::eventFilter(QObject *obj,QEvent *event)
+{
+    if (event->type()==QEvent::KeyPress) {
+        auto *key=static_cast<QKeyEvent *>(event);
+        if (key->key()==Qt::Key_Up || key->key()==Qt::Key_Down || key->key()==Qt::Key_Home || key->key()==Qt::Key_End || key->key()==Qt::Key_Return || key->key()==Qt::Key_Enter) { keyPressEvent(key); return key->isAccepted(); }
+    }
+    return QScrollArea::eventFilter(obj,event);
+}
+void ListeProfilsAnimee::keyPressEvent(QKeyEvent *event)
+{
+    int index=m_courant;
+    switch(event->key()) {
+    case Qt::Key_Home: index=0; break; case Qt::Key_End: index=count()-1; break;
+    case Qt::Key_Up: index=qMax(0,m_courant-1); break; case Qt::Key_Down: index=qMin(count()-1,m_courant+1); break;
+    case Qt::Key_Enter: case Qt::Key_Return: if(m_courant>=0) emit activated(); event->accept(); return;
+    default: QScrollArea::keyPressEvent(event); return;
+    }
+    setCurrentRow(index); if (carte(index)) carte(index)->setFocus(Qt::OtherFocusReason); event->accept();
+}
+void ListeProfilsAnimee::resizeEvent(QResizeEvent *event) { QScrollArea::resizeEvent(event); QTimer::singleShot(0,this,[this](){ deplacer_selection(false); }); }
+void ListeProfilsAnimee::appliquer_theme()
+{
+    setStyleSheet(QStringLiteral("QScrollArea { background: transparent; border: 0; } QWidget#contenuCartesProfils { background: transparent; } QPushButton { text-align:left; background:%1; border:1px solid %2; border-radius:14px; } QPushButton:hover { border:2px solid %3; } QPushButton:focus { border:2px solid %3; } QLabel { background:transparent; color:%4; border:0; } QLabel#numeroProfil, QLabel#flecheProfil { color:%3; font-weight:bold; font-size:18px; } QLabel#descriptionProfil { color:%5; } QFrame#indicateurProfil { background:%6; border:2px solid %3; border-radius:14px; }")
+        .arg(Theme::fondSurface(),Theme::bordureInteraction(),Theme::accent(),Theme::textePrincipal(),Theme::texteSecondaire(),Theme::selection()));
+    // Les cartes transparentes laissent voir le repère animé sous la sélection.
+    for (QPushButton *carte : m_cartes) carte->setStyleSheet(QStringLiteral("QPushButton { background: transparent; }"));
 }
 
 DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
@@ -76,35 +182,7 @@ void DialogueAccueil::construire_parcours()
     QWidget *choix = new QWidget(m_etapes);
     m_liste_et_detail = new QBoxLayout(QBoxLayout::LeftToRight, choix);
     m_liste_et_detail->setContentsMargins(0,0,0,0);
-    m_choix = new QListWidget(choix); m_choix->setObjectName(QStringLiteral("listeChoixAccueil"));
-    m_choix->setAccessibleName(tr("Choisissez un parcours de démarrage"));
-    m_choix->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_choix->setMouseTracking(true);
-    m_choix->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
-    m_choix->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_choix->setWordWrap(true);
-    m_choix->setTextElideMode(Qt::ElideNone);
-    m_choix->setMinimumHeight(190);
-    const QStringList lignes = QStringList()
-        << tr("Gestion équilibrée\nUn budget mensuel proche de l'équilibre")
-        << tr("Dépenses élevées\nObserver des dépenses supérieures aux revenus")
-        << tr("Épargne régulière\nDécouvrir une marge d'épargne")
-        << tr("Épargne intensive\nConserver une très forte part des revenus")
-        << tr("Créer mon propre profil\nCommencer avec mon premier compte");
-    for (const QString &ligne : lignes) {
-        auto *item = new QListWidgetItem(QString(), m_choix);
-        item->setData(Qt::AccessibleTextRole, ligne);
-        item->setSizeHint(QSize(200, 68));
-        auto *tuile = new QWidget(m_choix);
-        tuile->setAttribute(Qt::WA_TransparentForMouseEvents);
-        auto *texte = new QVBoxLayout(tuile); texte->setContentsMargins(10, 3, 6, 3); texte->setSpacing(0);
-        const QStringList parties = ligne.split(QLatin1Char('\n'));
-        auto *titre = new QLabel(parties.value(0), tuile);
-        QFont gras = titre->font(); gras.setBold(true); titre->setFont(gras);
-        auto *description = new QLabel(parties.value(1), tuile); description->setWordWrap(true);
-        texte->addWidget(titre); texte->addWidget(description);
-        m_choix->setItemWidget(item, tuile);
-    }
+    m_choix = new ListeProfilsAnimee(choix);
     // Présentation du produit et liste de profils : pas de panneau de description redondant.
     auto *presentation = new FondAccueil(choix);
     presentation->setObjectName(QStringLiteral("presentationCashFlood"));
@@ -128,7 +206,7 @@ void DialogueAccueil::construire_parcours()
     auto *titre_profils=new QLabel(tr("Choisissez votre point de départ"),colonne_profils);
     QFont police_titre=titre_profils->font(); police_titre.setBold(true); police_titre.setPointSize(16); titre_profils->setFont(police_titre); titre_profils->setWordWrap(true);
     auto *explication=new QLabel(tr("Sélectionnez un profil. Aucun exemple n'est ajouté sans votre confirmation."),colonne_profils); explication->setWordWrap(true);
-    contenu_profils->addStretch(1); contenu_profils->addWidget(titre_profils); contenu_profils->addWidget(explication); contenu_profils->addSpacing(8); contenu_profils->addWidget(m_choix, 1); contenu_profils->addStretch(1);
+    contenu_profils->addWidget(titre_profils); contenu_profils->addWidget(explication); contenu_profils->addSpacing(8); contenu_profils->addWidget(m_choix, 1);
     m_liste_et_detail->addWidget(presentation, 11); m_liste_et_detail->addWidget(colonne_profils, 9);
     m_detail = new QLabel(choix); m_detail->hide(); // compatibilité objet, pas de panneau latéral
     QWidget *reglages = new QWidget(m_etapes); auto *contenu = new QVBoxLayout(reglages);
@@ -138,7 +216,38 @@ void DialogueAccueil::construire_parcours()
     // ne supporte pas de façon fiable les effets graphiques imbriqués sur le même painter.
     m_opacite = new QGraphicsOpacityEffect(m_resume); m_opacite->setOpacity(1.0); m_resume->setGraphicsEffect(m_opacite);
     m_animation = new QPropertyAnimation(m_opacite, "opacity", this); m_animation->setDuration(160);
-    contenu->addWidget(m_resume); contenu->addLayout(m_ui->formLayout); contenu->addStretch(1);
+    // Zone défilante pour garder les commandes accessibles même en petite fenêtre.
+    auto *defilement = new QScrollArea(reglages);
+    defilement->setObjectName(QStringLiteral("defilementReglagesAccueil"));
+    defilement->setFrameShape(QFrame::NoFrame); defilement->setWidgetResizable(true);
+    defilement->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto *page = new QWidget(defilement); auto *pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(32, 28, 32, 28); pageLayout->setSpacing(24);
+    auto *entete = new QLabel(tr("Personnalisez votre expérience"), page);
+    QFont policeEntete=entete->font(); policeEntete.setBold(true); policeEntete.setPointSize(22); entete->setFont(policeEntete); entete->setWordWrap(true);
+    auto *description = new QLabel(tr("Définissez le début de votre mois budgétaire et choisissez votre apparence. Vous pourrez les modifier plus tard."), page);
+    description->setWordWrap(true);
+    auto *jour = new QComboBox(page); jour->setObjectName(QStringLiteral("choixJourBudgetAccueil"));
+    jour->setMinimumHeight(50); m_ui->liste_deroulante_theme->setMinimumHeight(50);
+    jour->setAccessibleName(tr("Premier jour du mois budgétaire"));
+    for (int i=1; i<=28; ++i) jour->addItem(tr("Jour %1").arg(i),i);
+    jour->setCurrentIndex(m_ui->compteur_jour->value()-1);
+    connect(jour, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this,jour](int index) {
+        if (index>=0) m_ui->compteur_jour->setValue(jour->itemData(index).toInt());
+    });
+    connect(m_ui->compteur_jour, QOverload<int>::of(&QSpinBox::valueChanged), this, [jour](int valeur) { jour->setCurrentIndex(valeur-1); });
+    m_ui->compteur_jour->hide();
+    // Réutiliser les objets du formulaire initial pour conserver les interfaces existantes.
+    m_ui->formLayout->removeWidget(m_ui->etiquette_jour);
+    m_ui->formLayout->removeWidget(m_ui->etiquette_theme);
+    m_ui->formLayout->removeWidget(m_ui->liste_deroulante_theme);
+    auto *form = new QFormLayout; form->setVerticalSpacing(28); form->setHorizontalSpacing(24);
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    form->addRow(m_ui->etiquette_jour, jour);
+    form->addRow(m_ui->etiquette_theme, m_ui->liste_deroulante_theme);
+    pageLayout->addStretch(1); pageLayout->addWidget(entete); pageLayout->addWidget(description);
+    pageLayout->addWidget(m_resume); pageLayout->addLayout(form); pageLayout->addStretch(1);
+    defilement->setWidget(page); contenu->addWidget(defilement,1);
     m_etapes->addWidget(choix); m_etapes->addWidget(reglages);
     m_ui->verticalLayout->insertWidget(2, m_etapes, 1);
     m_animation_active = new QCheckBox(tr("Réduire les mouvements"), this);
@@ -151,10 +260,10 @@ void DialogueAccueil::construire_parcours()
     m_retour->hide(); m_suivant->setEnabled(false);
     navigation->addWidget(m_retour); navigation->addStretch(1); navigation->addWidget(m_suivant);
     m_ui->verticalLayout->insertLayout(4, navigation);
-    connect(m_choix, &QListWidget::currentRowChanged, this, &DialogueAccueil::choisir);
+    connect(m_choix, &ListeProfilsAnimee::currentRowChanged, this, &DialogueAccueil::choisir);
     // Le survol ne change jamais le choix : clic ou clavier seulement.
-    connect(m_choix, &QListWidget::itemActivated, this, [this](QListWidgetItem *item) {
-        if (item && m_etapes->currentIndex() == 0) aller_reglages();
+    connect(m_choix, &ListeProfilsAnimee::activated, this, [this]() {
+        if (m_etapes->currentIndex() == 0) aller_reglages();
     });
     connect(m_suivant, &QPushButton::clicked, this, [this]() {
         if (m_etapes->currentIndex() == 0) { aller_reglages(); return; }
@@ -163,15 +272,8 @@ void DialogueAccueil::construire_parcours()
     });
     connect(m_retour, &QPushButton::clicked, this, &DialogueAccueil::revenir_choix);
     connect(m_animation_active, &QCheckBox::toggled, this, [this](bool reduire) {
-        if (reduire) {
-            m_animation->stop(); m_opacite->setOpacity(1.0);
-            for (int i=0;i<m_choix->count();++i) {
-                QWidget *tuile=m_choix->itemWidget(m_choix->item(i));
-                if (!tuile) continue;
-                for (QPropertyAnimation *a : tuile->findChildren<QPropertyAnimation *>()) a->stop();
-                if (auto *effet=qobject_cast<QGraphicsOpacityEffect *>(tuile->graphicsEffect())) effet->setOpacity(1.0);
-            }
-        }
+        if (reduire) { m_animation->stop(); m_opacite->setOpacity(1.0); }
+        m_choix->definir_reduction(reduire);
     });
 }
 
@@ -193,7 +295,7 @@ void DialogueAccueil::aller_reglages()
     if (m_choix->currentRow() < 0) return;
     m_etapes->setCurrentIndex(1); m_retour->show(); m_suivant->setText(tr("Confirmer"));
     if (!m_animation_active->isChecked()) { m_animation->stop(); m_animation->setStartValue(0.72); m_animation->setEndValue(1.0); m_animation->start(); }
-    m_ui->compteur_jour->setFocus();
+    if (auto *jour=findChild<QComboBox *>(QStringLiteral("choixJourBudgetAccueil"))) jour->setFocus();
 }
 void DialogueAccueil::revenir_choix()
 {
@@ -204,17 +306,7 @@ void DialogueAccueil::showEvent(QShowEvent *event)
     QDialog::showEvent(event);
     if (!m_premiere_apparition || m_animation_active->isChecked()) return;
     m_premiere_apparition=false;
-    for (int i=0;i<m_choix->count();++i) {
-        QWidget *tuile=m_choix->itemWidget(m_choix->item(i));
-        if (!tuile) continue;
-        auto *effet=new QGraphicsOpacityEffect(tuile); effet->setOpacity(0.55); tuile->setGraphicsEffect(effet);
-        QTimer::singleShot(i*45,tuile,[this,tuile,effet]() {
-            if (m_animation_active->isChecked()) { effet->setOpacity(1.0); return; }
-            auto *apparition=new QPropertyAnimation(effet,"opacity",tuile);
-            apparition->setDuration(180); apparition->setStartValue(effet->opacity()); apparition->setEndValue(1.0);
-            apparition->start(QAbstractAnimation::DeleteWhenStopped);
-        });
-    }
+    m_choix->demarrer_apparition();
 }
 
 void DialogueAccueil::resizeEvent(QResizeEvent *event)
@@ -224,8 +316,7 @@ void DialogueAccueil::resizeEvent(QResizeEvent *event)
 }
 void DialogueAccueil::appliquer_theme()
 {
-    m_choix->setStyleSheet(QStringLiteral("QListWidget { background:%1; color:%2; border:1px solid %3; border-radius:16px; padding:8px; } QListWidget::item { padding:5px; margin:3px; border:1px solid %3; border-radius:10px; } QListWidget::item:hover { background:%4; } QListWidget::item:selected { background:%4; color:%2; border:2px solid %5; } QListWidget:focus { border:2px solid %5; }")
-        .arg(Theme::fondSurface(), Theme::textePrincipal(), Theme::bordureInteraction(), Theme::selection(), Theme::accent()));
+    m_choix->appliquer_theme();
     m_detail->setStyleSheet(QStringLiteral("background:%1; color:%2; border:1px solid %3; border-radius:8px;")
         .arg(Theme::fondSurface(), Theme::textePrincipal(), Theme::bordureInteraction()));
 }

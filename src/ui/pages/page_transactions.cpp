@@ -13,6 +13,7 @@
 #include "core/modele/analyseur_saisie.h"
 #include "ui/widgets/dialogue_saisie_rapide.h"
 #include <QTableView>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
@@ -408,6 +409,8 @@ void PageTransactions::appliquer_filtres()
         m_barre_filtres->afficher_erreur(QString());
     }
 
+    m_modele->mettre_en_evidence_jour(QDate());
+    m_vue->setStyleSheet(QString());
     m_filtre_courant = filtre;
     // rafraichir() relit avec m_filtre_courant, remet le resume et les etats vides a jour,
     // et garde la ligne selectionnee : une seule route de rechargement pour toute la page.
@@ -681,7 +684,23 @@ void PageTransactions::effacer_filtres()
 // S10 : transfert d'une date exacte depuis le calendrier, sans doubler la recherche.
 void PageTransactions::filtrer_sur_jour(const QDate &date)
 {
-    if (m_barre_filtres) {
+    if (m_barre_filtres && date.isValid()) {
         m_barre_filtres->filtrer_sur_jour(date);
+        // Le calendrier transmet un jour, pas l'identité d'une opération. Mettre en
+        // évidence toutes les lignes correspondantes sans en sélectionner arbitrairement une.
+        m_modele->mettre_en_evidence_jour(date);
+        // La feuille de style globale Qt 5.12 prime parfois sur BackgroundRole.
+        // La vue ne contient ici que le jour filtré : teinter ses cellules sans
+        // sélectionner une transaction ni modifier les actions de suppression.
+        m_vue->setStyleSheet(QStringLiteral("QTableView::item { background: %1; } ").arg(Theme::selection()));
+        const int generation = property("generationSurbrillanceJour").toInt() + 1;
+        setProperty("generationSurbrillanceJour", generation);
+        QTimer::singleShot(5000, this, [this,generation]() {
+            if (property("generationSurbrillanceJour").toInt() == generation) {
+                m_modele->mettre_en_evidence_jour(QDate());
+                m_vue->setStyleSheet(QString());
+            }
+        });
+        if (m_proxy->rowCount()>0) m_vue->scrollTo(m_proxy->index(0,0));
     }
 }

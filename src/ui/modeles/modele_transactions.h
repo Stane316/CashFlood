@@ -61,6 +61,7 @@ public:
     // Remplace la liste affichee. Encadre par beginResetModel / endResetModel
     // (fiche M4, piege 12).
     void definir_transactions(const QList<Transaction> &transactions);
+    void mettre_en_evidence_jour(const QDate &date);
 
     // Tables identifiant -> nom. Une transaction ne porte que des identifiants : la vue
     // n'a pas acces aux depots, et c'est heureux.
@@ -93,6 +94,7 @@ private:
     QStringList couleurs_etiquettes(const Transaction &transaction) const;
 
     QList<Transaction> m_transactions;
+    QDate m_jour_mis_en_evidence;
     QHash<int, QString> m_noms_comptes;
     QHash<int, QString> m_noms_categories;
     QHash<int, QString> m_couleurs_categories;

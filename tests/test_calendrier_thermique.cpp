@@ -72,6 +72,16 @@ private slots:
         QVERIFY(!widget.grab().isNull());
         Theme::appliquer(Theme::Mode::Clair);
     }
+    void infobulle_immediate_sur_deplacement()
+    {
+        CalendrierThermique widget; widget.resize(1100,160);
+        widget.definir_donnees(QDate(2026,11,30), QList<DepenseJour>());
+        widget.show(); QTest::qWait(30);
+        const QDate date(2026,11,12); const QPoint point=widget.rectangle_jour(date).center();
+        QMouseEvent mouvement(QEvent::MouseMove, point, widget.mapToGlobal(point), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(&widget,&mouvement);
+        QCOMPARE(QToolTip::text(),widget.texte_jour(date));
+    }
     void navigation_periodes_et_clavier()
     {
         CalendrierThermique widget; widget.resize(850, 160);

@@ -29,6 +29,13 @@ ModeleTransactions::ModeleTransactions(QObject *parent)
 {
 }
 
+void ModeleTransactions::mettre_en_evidence_jour(const QDate &date)
+{
+    m_jour_mis_en_evidence = date;
+    if (!m_transactions.isEmpty())
+        emit dataChanged(index(0,0), index(m_transactions.size()-1, NombreColonnes-1), QVector<int>() << Qt::BackgroundRole);
+}
+
 // Un modele de TABLEAU : avec un parent valide, il n'y a rien a afficher. Sans cette
 // regle, une QTableView invente des lignes fantomes (piege 6 de la fiche M4).
 int ModeleTransactions::rowCount(const QModelIndex &parent) const
@@ -50,6 +57,10 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
 
     const Transaction &transaction = m_transactions.at(index.row());
     const bool depense = transaction.type == TypeTransaction::depense;
+
+    if (role == Qt::BackgroundRole && m_jour_mis_en_evidence.isValid()
+            && transaction.date_operation == m_jour_mis_en_evidence)
+        return QColor(Theme::selection());
 
     switch (role) {
     case Qt::DisplayRole:
