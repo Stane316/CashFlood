@@ -57,7 +57,7 @@ protected:
 
 private:
     QString chemin_copie_automatique() const;
-    bool verifier_tables_v4(const QString &chemin, QString *motif) const;
+    bool verifier_tables_v5(const QString &chemin, QString *motif) const;
     bool copier_atomiquement(const QString &source, const QString &destination,
                              QString *motif) const;
 

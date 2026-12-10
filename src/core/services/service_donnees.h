@@ -21,6 +21,7 @@ class DepotCategorie;
 class DepotCompte;
 class DepotTransaction;
 class GestionnaireBase;
+class DepotObjectifEpargne;
 
 // La sauvegarde de la base et sa réinitialisation (RM-D1, RM-D2). N'affiche rien (pas de
 // QtWidgets) : la confirmation de l'utilisateur est demandée par DialogueReinitialisation.
@@ -40,6 +41,7 @@ public:
         int transactions = 0;
         int budgets = 0;
         int categories = 0;
+        int objectifs_epargne = 0;
     };
 
     ServiceDonnees(GestionnaireBase *gestionnaire,
@@ -52,6 +54,10 @@ public:
     // Remplit le résumé en interrogeant les quatre dépôts. Un service construit avant ses
     // dépendances renvoie un résumé vide, jamais un plantage.
     Resume resume() const;
+
+    // S13 : permet d'inclure les objectifs financiers dans le résumé de réinitialisation.
+    // Facultatif pour préserver les appelants de tests et outils sans page d'épargne.
+    void definir_depot_objectifs(DepotObjectifEpargne *depot);
 
     // Nom de fichier proposé dans la boîte « Enregistrer sous », ex. "cashflood_2026-11-28.db".
     // Une date invalide (QDate nulle) est remplacée par la date du jour : on ne propose jamais
@@ -98,6 +104,7 @@ private:
     DepotTransaction *m_depot_transaction;
     DepotBudget *m_depot_budget;
     DepotCategorie *m_depot_categorie;
+    DepotObjectifEpargne *m_depot_objectifs = nullptr;
 
     Q_DISABLE_COPY(ServiceDonnees)
 };

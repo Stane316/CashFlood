@@ -17,6 +17,7 @@
 
 #include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_categorie.h"
+#include "core/donnees/depot_objectif_epargne.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
@@ -91,6 +92,11 @@ bool ServiceDonnees::est_pret() const
            && m_depot_categorie != nullptr;
 }
 
+void ServiceDonnees::definir_depot_objectifs(DepotObjectifEpargne *depot)
+{
+    m_depot_objectifs = depot;
+}
+
 ServiceDonnees::Resume ServiceDonnees::resume() const
 {
     // Rien à compter sans les dépôts : un résumé vide, pas un plantage.
@@ -105,6 +111,7 @@ ServiceDonnees::Resume ServiceDonnees::resume() const
     resume.budgets = m_depot_budget->lister().size();
     // Toutes les catégories : celles par défaut seront recréées, les autres disparaissent.
     resume.categories = m_depot_categorie->lister().size();
+    resume.objectifs_epargne = m_depot_objectifs == nullptr ? 0 : m_depot_objectifs->compter();
     return resume;
 }
 

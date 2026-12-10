@@ -16,17 +16,30 @@
 #include <QPushButton>
 #include <QStringList>
 #include <QTableWidget>
+#include <QTabWidget>
+#include <QScrollArea>
+#include <QFrame>
+#include <QDateEdit>
+#include <QDialog>
+#include <QMessageBox>
+#include <QVBoxLayout>
+#include <QLayout>
+#include <QLayoutItem>
 
 #include "core/formatage_montant.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_epargne.h"
+#include "core/modele/objectif_epargne.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/jetons.h"
 #include "ui/dialogues/dialogue_budget.h"
+#include "ui/dialogues/dialogue_objectif.h"
+#include "ui/dialogues/dialogue_versement.h"
 #include "ui/dialogues/dialogue_parametres.h"
 #include "ui/icones.h"
 #include "ui/retours.h"
@@ -59,7 +72,8 @@ QString format_date(const QDate &date)
 PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *service_categorie,
                          ServiceParametres *service_parametres,
                          ServiceTransaction *service_transaction, ServiceCompte *service_compte,
-                         ServiceDonnees *service_donnees, QWidget *parent)
+                         ServiceDonnees *service_donnees, ServiceEpargne *service_epargne,
+                         QWidget *parent)
     : QWidget(parent)
     , m_ui(new Ui::PageBudgets)
     , m_service_budget(service_budget)
@@ -68,10 +82,68 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     , m_service_transaction(service_transaction)
     , m_service_compte(service_compte)
     , m_service_donnees(service_donnees)
+    , m_service_epargne(service_epargne)
 {
     m_ui->setupUi(this);
 
-    // La periode est l'information qui commande tout le tableau : elle se lit en premier.
+    // S13 : les deux espaces financiers sont des onglets construits en C++ afin de préserver
+    // la maquette .ui existante et de garder la carte lisible à 960×600.
+    QTabWidget *onglets = new QTabWidget(this);
+    QWidget *onglet_budgets = new QWidget(onglets);
+    m_layout_budgets = new QVBoxLayout(onglet_budgets);
+    m_layout_budgets->setContentsMargins(0, 0, 0, 0);
+    QVBoxLayout *ancienne_disposition = m_ui->disposition_principale;
+    while (ancienne_disposition->count() > 0) {
+        QLayoutItem *item = ancienne_disposition->takeAt(0);
+        if (item->layout() != nullptr) {
+            QLayout *sous_disposition = item->layout();
+            sous_disposition->setParent(nullptr);
+            m_layout_budgets->addLayout(sous_disposition);
+        } else if (item->widget() != nullptr) {
+            QWidget *widget = item->widget();
+            widget->setParent(onglet_budgets);
+            m_layout_budgets->addWidget(widget);
+            delete item;
+        } else {
+            delete item;
+        }
+    }
+    onglets->addTab(onglet_budgets, tr("Budgets"));
+
+    m_tab_objectifs = new QWidget(onglets);
+    auto *disposition_objectifs = new QVBoxLayout(m_tab_objectifs);
+    disposition_objectifs->setContentsMargins(Jetons::Espace::s, Jetons::Espace::s,
+                                                Jetons::Espace::s, Jetons::Espace::s);
+    auto *entete_objectifs = new QHBoxLayout;
+    auto *titre_objectifs = new QLabel(tr("Objectifs d'épargne"), m_tab_objectifs);
+    Theme::appliquer_variante(titre_objectifs, QStringLiteral("titreSection"));
+    entete_objectifs->addWidget(titre_objectifs);
+    entete_objectifs->addStretch(1);
+    auto *bouton_nouvel_objectif = new QPushButton(tr("Nouvel objectif"), m_tab_objectifs);
+    Composants::habiller_bouton(bouton_nouvel_objectif, Composants::Variante::Principal,
+                                Icones::Nom::Ajouter);
+    connect(bouton_nouvel_objectif, &QPushButton::clicked, this, &PageBudgets::ajouter_objectif);
+    entete_objectifs->addWidget(bouton_nouvel_objectif);
+    disposition_objectifs->addLayout(entete_objectifs);
+    m_etat_vide_objectifs = new QLabel(
+        tr("Aucun objectif d'épargne. Créez-en un pour donner un but à votre épargne."),
+        m_tab_objectifs);
+    m_etat_vide_objectifs->setWordWrap(true);
+    disposition_objectifs->addWidget(m_etat_vide_objectifs);
+    auto *defilement_objectifs = new QScrollArea(m_tab_objectifs);
+    defilement_objectifs->setWidgetResizable(true);
+    defilement_objectifs->setFrameShape(QFrame::NoFrame);
+    QWidget *contenu_objectifs = new QWidget(defilement_objectifs);
+    m_liste_objectifs = new QVBoxLayout(contenu_objectifs);
+    m_liste_objectifs->setContentsMargins(0, 0, 0, 0);
+    m_liste_objectifs->setSpacing(Jetons::Espace::s);
+    m_liste_objectifs->addStretch(1);
+    defilement_objectifs->setWidget(contenu_objectifs);
+    disposition_objectifs->addWidget(defilement_objectifs, 1);
+    onglets->addTab(m_tab_objectifs, tr("Objectifs"));
+    ancienne_disposition->addWidget(onglets);
+
+    // La période est l'information qui commande tout le tableau : elle se lit en premier.
     Theme::appliquer_variante(m_ui->etiquette_periode, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->etiquette_vide, QStringLiteral("etiquetteSecondaire"));
 
@@ -116,7 +188,7 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     // C5 : le retour d'action se place sous l'en-tete de periode, la ou l'oeil revient apres
     // un clic. Il s'efface seul : aucun « OK » a cliquer.
     m_message = new MessageAction(this);
-    m_ui->disposition_principale->insertWidget(1, m_message);
+    m_layout_budgets->insertWidget(1, m_message);
     m_message->setVisible(false);
 
     // C2 : les quatre boutons passent par le composant commun, comme sur les autres pages.
@@ -156,8 +228,15 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     connect(m_service_compte, &ServiceCompte::comptes_modifies, this, &PageBudgets::recharger);
     connect(m_service_donnees, &ServiceDonnees::donnees_reinitialisees, this,
             &PageBudgets::recharger);
+    if (m_service_epargne != nullptr) {
+        connect(m_service_epargne, &ServiceEpargne::objectifs_modifies, this,
+                &PageBudgets::recharger_objectifs);
+        connect(m_service_donnees, &ServiceDonnees::donnees_reinitialisees, this,
+                &PageBudgets::recharger_objectifs);
+    }
 
     recharger();
+    recharger_objectifs();
 }
 
 PageBudgets::~PageBudgets()
@@ -377,6 +456,166 @@ void PageBudgets::supprimer()
     m_message->afficher(tr("Le budget « %1 » a été supprimé.").arg(nom));
 }
 
+void PageBudgets::ajouter_objectif()
+{
+    if (m_service_epargne == nullptr) {
+        Composants::informer(this, tr("Service indisponible"),
+                             tr("La gestion des objectifs d’épargne n’est pas initialisée."));
+        return;
+    }
+    DialogueObjectif dialogue(m_service_epargne, m_service_transaction, this);
+    dialogue.exec();
+}
+
+void PageBudgets::modifier_objectif(int id)
+{
+    if (m_service_epargne == nullptr) return;
+    const ObjectifEpargne objectif = m_service_epargne->trouver(id);
+    if (objectif.id == 0) {
+        recharger_objectifs();
+        Composants::informer(this, tr("Objectif introuvable"),
+                             tr("Cet objectif n’existe plus. La liste a été actualisée."));
+        return;
+    }
+    DialogueObjectif dialogue(m_service_epargne, m_service_transaction, objectif, this);
+    dialogue.exec();
+}
+
+void PageBudgets::ajouter_versement_objectif(int id)
+{
+    if (m_service_epargne == nullptr) return;
+    const ObjectifEpargne objectif = m_service_epargne->trouver(id);
+    if (objectif.id == 0) return;
+    DialogueVersement dialogue(m_service_epargne, m_service_transaction, id, objectif.nom, this);
+    dialogue.exec();
+}
+
+void PageBudgets::basculer_cloture_objectif(int id)
+{
+    if (m_service_epargne == nullptr) return;
+    const ObjectifEpargne objectif = m_service_epargne->trouver(id);
+    if (objectif.id == 0) return;
+    const bool rouvrir = objectif.cloture;
+    const QString titre = rouvrir ? tr("Rouvrir l’objectif") : tr("Clôturer l’objectif");
+    const QString texte = rouvrir
+        ? tr("Rouvrir « %1 » ? Les nouveaux versements seront de nouveau autorisés.").arg(objectif.nom)
+        : tr("Clôturer « %1 » ? L’objectif restera consultable, mais les versements seront bloqués.")
+              .arg(objectif.nom);
+    if (!Composants::confirmer(this, titre, texte, rouvrir ? tr("Rouvrir") : tr("Clôturer"))) return;
+    const Resultat resultat = rouvrir ? m_service_epargne->rouvrir(id) : m_service_epargne->cloturer(id);
+    if (!resultat.est_succes()) Composants::informer(this, tr("Action impossible"), resultat.message());
+}
+
+void PageBudgets::supprimer_objectif(int id)
+{
+    if (m_service_epargne == nullptr) return;
+    const ObjectifEpargne objectif = m_service_epargne->trouver(id);
+    if (objectif.id == 0) return;
+    if (!Composants::confirmer(this, tr("Supprimer l’objectif"),
+            tr("Supprimer « %1 » et ses versements ? Les transactions liées resteront intactes.")
+                .arg(objectif.nom), tr("Supprimer"), true)) return;
+    const Resultat resultat = m_service_epargne->supprimer(id);
+    if (!resultat.est_succes()) Composants::informer(this, tr("Suppression impossible"), resultat.message());
+}
+
+void PageBudgets::recharger_objectifs()
+{
+    if (m_liste_objectifs == nullptr) return;
+    while (m_liste_objectifs->count() > 0) {
+        QLayoutItem *item = m_liste_objectifs->takeAt(0);
+        if (item->widget() != nullptr) item->widget()->deleteLater();
+        delete item;
+    }
+    const QList<ObjectifEpargne> objectifs = m_service_epargne == nullptr
+        ? QList<ObjectifEpargne>() : m_service_epargne->lister();
+    m_etat_vide_objectifs->setVisible(objectifs.isEmpty());
+    if (objectifs.isEmpty()) {
+        m_liste_objectifs->addStretch(1);
+        return;
+    }
+
+    for (const ObjectifEpargne &objectif : objectifs) {
+        QFrame *carte = Composants::carte(m_tab_objectifs);
+        carte->setObjectName(QStringLiteral("carte"));
+        auto *colonne = new QVBoxLayout(carte);
+        colonne->setContentsMargins(Jetons::Espace::m, Jetons::Espace::s,
+                                    Jetons::Espace::m, Jetons::Espace::s);
+        colonne->setSpacing(Jetons::Espace::xs);
+
+        auto *entete = new QHBoxLayout;
+        auto *nom = new QLabel(objectif.nom, carte);
+        Theme::appliquer_variante(nom, QStringLiteral("titreSection"));
+        entete->addWidget(nom);
+        entete->addStretch(1);
+        const QString etat = objectif.cloture ? tr("Clôturé")
+            : objectif.est_atteint() ? tr("Objectif atteint")
+            : objectif.progression_pourcent() >= 90 ? tr("Proche de la cible") : tr("En cours");
+        auto *etiquette_etat = new QLabel(etat, carte);
+        Theme::appliquer_variante(etiquette_etat, QStringLiteral("etiquetteSecondaire"));
+        entete->addWidget(etiquette_etat);
+        colonne->addLayout(entete);
+
+        auto *montant = new QLabel(
+            tr("%1 / %2 — %3 %")
+                .arg(formater_montant(objectif.montant_epargne_cents),
+                     formater_montant(objectif.montant_cible_cents))
+                .arg(objectif.progression_pourcent()), carte);
+        montant->setWordWrap(true);
+        colonne->addWidget(montant);
+        auto *barre = new QProgressBar(carte);
+        barre->setRange(0, 100);
+        barre->setValue(objectif.progression_pourcent());
+        barre->setTextVisible(false);
+        barre->setAccessibleName(tr("Progression : %1 pour cent").arg(objectif.progression_pourcent()));
+        barre->setFixedHeight(10);
+        colonne->addWidget(barre);
+
+        if (objectif.date_echeance.isValid()) {
+            colonne->addWidget(new QLabel(tr("Échéance : %1").arg(format_date(objectif.date_echeance)), carte));
+        }
+        if (!objectif.cloture && !objectif.est_atteint()) {
+            const ServiceEpargne::Projection projection = m_service_epargne->projection(
+                objectif.id, QDate::currentDate());
+            if (projection.disponible) {
+                QString ligne = tr("Projection : à ce rythme (%1/mois), le %2")
+                    .arg(formater_montant(projection.moyenne_mensuelle_cents),
+                         format_date(projection.date_estimee));
+                if (projection.apres_echeance) {
+                    ligne += tr(" — après l’échéance prévue");
+                }
+                colonne->addWidget(new QLabel(ligne, carte));
+            } else if (objectif.montant_epargne_cents == 0) {
+                colonne->addWidget(new QLabel(tr("Aucun versement enregistré ; projection indisponible."), carte));
+            } else {
+                colonne->addWidget(new QLabel(tr("Projection disponible après deux versements récents."), carte));
+            }
+        }
+
+        auto *actions = new QHBoxLayout;
+        auto *modifier = new QPushButton(tr("Modifier"), carte);
+        auto *verser = new QPushButton(tr("Versement"), carte);
+        auto *cloturer = new QPushButton(objectif.cloture ? tr("Rouvrir") : tr("Clôturer"), carte);
+        auto *supprimer = new QPushButton(tr("Supprimer"), carte);
+        Composants::habiller_bouton(modifier, Composants::Variante::Secondaire, Icones::Nom::Modifier);
+        Composants::habiller_bouton(verser, Composants::Variante::Principal, Icones::Nom::Ajouter);
+        Composants::habiller_bouton(cloturer, Composants::Variante::Secondaire);
+        Composants::habiller_bouton(supprimer, Composants::Variante::Danger, Icones::Nom::Supprimer);
+        verser->setEnabled(!objectif.cloture);
+        const int objectif_id = objectif.id;
+        connect(modifier, &QPushButton::clicked, this, [this, objectif_id]() { modifier_objectif(objectif_id); });
+        connect(verser, &QPushButton::clicked, this, [this, objectif_id]() { ajouter_versement_objectif(objectif_id); });
+        connect(cloturer, &QPushButton::clicked, this, [this, objectif_id]() { basculer_cloture_objectif(objectif_id); });
+        connect(supprimer, &QPushButton::clicked, this, [this, objectif_id]() { supprimer_objectif(objectif_id); });
+        actions->addWidget(modifier);
+        actions->addWidget(verser);
+        actions->addWidget(cloturer);
+        actions->addWidget(supprimer);
+        colonne->addLayout(actions);
+        m_liste_objectifs->addWidget(carte);
+    }
+    m_liste_objectifs->addStretch(1);
+}
+
 void PageBudgets::ouvrir_reglages()
 {
     DialogueParametres dialogue(m_service_parametres, this);
@@ -400,6 +639,7 @@ void PageBudgets::supprimer_ligne()
 void PageBudgets::rafraichir_affichage()
 {
     recharger();
+    recharger_objectifs();
 }
 
 void PageBudgets::effacer_filtres()

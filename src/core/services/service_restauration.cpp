@@ -21,7 +21,7 @@
 
 namespace
 {
-const int VERSION_SCHEMA_MAX = 4;
+const int VERSION_SCHEMA_MAX = 5;
 
 bool verifier_integrite(const QString &chemin, int *version, QString *motif)
 {
@@ -151,7 +151,7 @@ QList<CopieSauvegarde> ServiceRestauration::lister(const QString &dossier) const
     return copies;
 }
 
-bool ServiceRestauration::verifier_tables_v4(const QString &chemin, QString *motif) const
+bool ServiceRestauration::verifier_tables_v5(const QString &chemin, QString *motif) const
 {
     static quint64 compteur = 0;
     const QString connexion = QStringLiteral("cashflood_restore_tables_%1").arg(++compteur);
@@ -168,7 +168,8 @@ bool ServiceRestauration::verifier_tables_v4(const QString &chemin, QString *mot
                 << QStringLiteral("comptes") << QStringLiteral("categories")
                 << QStringLiteral("transactions") << QStringLiteral("budgets")
                 << QStringLiteral("budget_categories") << QStringLiteral("parametres")
-                << QStringLiteral("etiquettes") << QStringLiteral("transaction_etiquettes");
+                << QStringLiteral("etiquettes") << QStringLiteral("transaction_etiquettes")
+                << QStringLiteral("objectifs_epargne") << QStringLiteral("versements_epargne");
             QSqlQuery q(db);
             for (const QString &table : tables) {
                 q.prepare(QStringLiteral("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?"));
@@ -306,7 +307,7 @@ Resultat ServiceRestauration::restaurer(const QString &chemin, bool autoriser_da
             int version = -1;
             preparation_ok = verifier_integrite(temporaire, &version, &motif)
                              && version == VERSION_SCHEMA_MAX
-                             && verifier_tables_v4(temporaire, &motif);
+                             && verifier_tables_v5(temporaire, &motif);
         }
     }
     if (!preparation_ok) {

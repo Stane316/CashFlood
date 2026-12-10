@@ -37,12 +37,14 @@ DialogueReinitialisation::DialogueReinitialisation(ServiceDonnees *service, QWid
     // S'il changeait pendant qu'il tape, il ne saurait plus ce qu'il confirme.
     const ServiceDonnees::Resume resume = m_service->resume();
     m_ui->etiquette_resume->setText(
-        tr("Vous allez effacer définitivement :<br>• %1<br>• %2<br>• %3<br>• %4"
+        tr("Vous allez effacer définitivement :<br>• %1<br>• %2<br>• %3<br>• %4<br>• %5"
            "<br><br>Les catégories par défaut seront recréées.<br>Vos réglages sont conservés.")
             .arg(avec_pluriel(resume.comptes, tr("compte"), tr("comptes")),
                  avec_pluriel(resume.transactions, tr("transaction"), tr("transactions")),
                  avec_pluriel(resume.budgets, tr("budget"), tr("budgets")),
-                 avec_pluriel(resume.categories, tr("catégorie"), tr("catégories"))));
+                 avec_pluriel(resume.categories, tr("catégorie"), tr("catégories")),
+                 avec_pluriel(resume.objectifs_epargne, tr("objectif d'épargne"),
+                              tr("objectifs d'épargne"))));
 
     m_ui->etiquette_consigne->setText(tr("Pour confirmer, tapez %1 :").arg(mot_confirmation()));
     m_ui->champ_confirmation->setPlaceholderText(mot_confirmation());

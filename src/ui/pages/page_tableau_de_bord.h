@@ -39,6 +39,7 @@ class QResizeEvent;
 class ServiceBudget;
 class ServiceTransaction;
 class ServiceCategorie;
+class ServiceEpargne;
 class PageAnalyses;
 
 class PageTableauDeBord : public QWidget
@@ -52,6 +53,7 @@ public:
     // à zéro) et pour la mesure.
     void rafraichir();
     void installer_analyses(ServiceTransaction *transactions, ServiceCategorie *categories);
+    void installer_epargne(ServiceEpargne *epargne);
     void invalider_analyses();
 
 signals:
@@ -68,6 +70,7 @@ private slots:
 
 private:
     void construire_interface();
+    void rafraichir_objectif_epargne();
 
     // Un bloc = une carte avec un titre. Le contenu est fourni par l'appelant.
     QWidget *bloc(const QString &titre, QWidget *contenu);
@@ -77,7 +80,9 @@ private:
                               QLabel **valeur, QLabel **precision, QLabel **variation);
 
     ServiceBudget *m_service_budget;
+    ServiceEpargne *m_service_epargne = nullptr;
     PageAnalyses *m_analyses = nullptr;
+    QLabel *m_ligne_epargne = nullptr;
 
     // --- les quatre indicateurs (sprint 06) ------------------------------
     QWidget *m_rangee_kpi = nullptr;
