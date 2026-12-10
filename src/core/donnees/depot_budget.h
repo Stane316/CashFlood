@@ -27,7 +27,7 @@ public:
     explicit DepotBudget(GestionnaireBase *gestionnaire);
 
     // Tous les budgets, avec leurs catégories, dans l'ordre de création.
-    QList<Budget> lister() const;
+    QList<Budget> lister(bool *lecture_reussie = nullptr) const;
 
     // Un budget avec ses catégories ; si l'identifiant n'existe pas, le budget renvoyé
     // a id == 0.

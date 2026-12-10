@@ -43,14 +43,11 @@ bool ServiceBudget::est_pret() const
            && m_parametres != nullptr && m_gestionnaire != nullptr;
 }
 
-QList<Budget> ServiceBudget::lister() const
+QList<Budget> ServiceBudget::lister(bool *lecture_reussie) const
 {
-    // Rien à lire sans dépôt : une liste vide, pas un plantage.
-    if (!est_pret()) {
-        return QList<Budget>();
-    }
-
-    return m_depot_budget->lister();
+    if (lecture_reussie) *lecture_reussie = false;
+    if (!est_pret()) return QList<Budget>();
+    return m_depot_budget->lister(lecture_reussie);
 }
 
 Resultat ServiceBudget::creer(const QString &nom, qint64 plafond,
@@ -121,18 +118,11 @@ PeriodeBudgetaire ServiceBudget::periode_courante(const QDate &date_reference) c
     return PeriodeBudgetaire::contenant(date_reference, m_parametres->jour_debut_mois());
 }
 
-QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference) const
+QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference,
+                                                       bool *lecture_reussie) const
 {
-    if (!est_pret()) {
-        return QList<ProgressionBudget>();
-    }
-
-    // Une date invalide ne doit JAMAIS être transmise au dépôt : total_depenses() ignore
-    // alors les bornes et additionnerait toutes les transactions de l'histoire du compte.
-    // On renvoie une liste vide, comme s'il n'y avait rien à suivre pour cette date.
-    if (!date_reference.isValid()) {
-        return QList<ProgressionBudget>();
-    }
+    if (lecture_reussie) *lecture_reussie = false;
+    if (!est_pret() || !date_reference.isValid()) return QList<ProgressionBudget>();
 
     // La période est la MÊME pour tous les budgets (le jour de début est un réglage global,
     // PQ-8) : on la calcule une fois.
@@ -141,16 +131,21 @@ QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference
         return QList<ProgressionBudget>();
     }
 
+    bool lecture_budgets = false;
+    const QList<Budget> budgets = m_depot_budget->lister(&lecture_budgets);
+    if (!lecture_budgets) return QList<ProgressionBudget>();
     QList<ProgressionBudget> resultats;
-    const QList<Budget> budgets = m_depot_budget->lister();
     for (const Budget &budget : budgets) {
         ProgressionBudget progression;
         progression.budget = budget;
         progression.periode = periode;
+        bool lecture_depense = false;
         progression.depense = m_depot_transaction->total_depenses(
-            budget.categories_ids, periode.debut(), periode.fin());
+            budget.categories_ids, periode.debut(), periode.fin(), &lecture_depense);
+        if (!lecture_depense) return QList<ProgressionBudget>();
         resultats.append(progression);
     }
+    if (lecture_reussie) *lecture_reussie = true;
     return resultats;
 }
 
@@ -169,22 +164,25 @@ qint64 ServiceBudget::total_depenses(const QDate &date_reference) const
     return m_depot_transaction->total_depenses_periode(periode.debut(), periode.fin());
 }
 
-qint64 ServiceBudget::reste_a_depenser(const QDate &date_reference) const
+qint64 ServiceBudget::reste_a_depenser(const QDate &date_reference,
+                                         bool *lecture_reussie) const
 {
-    if (!est_pret() || !date_reference.isValid()) {
-        return 0;
-    }
+    if (lecture_reussie) *lecture_reussie = false;
+    if (!est_pret() || !date_reference.isValid()) return 0;
 
     // On repart des progressions : c'est le calcul que la page Budgets affiche deja, ligne par
     // ligne. Le recalculer ici ferait une seconde source de verite.
+    bool lecture = false;
+    const QList<ProgressionBudget> suivis = progressions(date_reference, &lecture);
+    if (!lecture) return 0;
     qint64 reste = 0;
-    const QList<ProgressionBudget> suivis = progressions(date_reference);
     for (const ProgressionBudget &suivi : suivis) {
         // Un depassement compte en negatif : « reste a depenser » de l'ensemble = plafonds
         // moins depenses, depassements compris. Une somme bornee a 0 cacherait un budget
         // rouge derriere un budget vert.
-        reste += suivi.budget.plafond - suivi.depense;
+        reste += suivi.reste();
     }
+    if (lecture_reussie) *lecture_reussie = true;
     return reste;
 }
 
@@ -409,18 +407,21 @@ ServiceBudget::totaux_par_mois(const QDate &date_reference, int nombre_mois) con
     return resultat;
 }
 
-ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode(const QDate &date_reference) const
+ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode(
+    const QDate &date_reference, bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     TotauxPeriode totaux;
     if (!est_pret() || !date_reference.isValid()) {
         return totaux;
     }
-    return totaux_de(periode_courante(date_reference));
+    return totaux_de(periode_courante(date_reference), lecture_reussie);
 }
 
 ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode_precedente(
-    const QDate &date_reference) const
+    const QDate &date_reference, bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     TotauxPeriode totaux;
     if (!est_pret() || !date_reference.isValid()) {
         return totaux;
@@ -429,15 +430,15 @@ ServiceBudget::TotauxPeriode ServiceBudget::totaux_periode_precedente(
     if (!courante.est_valide()) {
         return totaux;
     }
-    return totaux_de(courante.precedente());
+    return totaux_de(courante.precedente(), lecture_reussie);
 }
 
-ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(const PeriodeBudgetaire &periode) const
+ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(
+    const PeriodeBudgetaire &periode, bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     TotauxPeriode totaux;
-    if (!est_pret() || !periode.est_valide()) {
-        return totaux;
-    }
+    if (!est_pret() || !periode.est_valide()) return totaux;
 
     totaux.debut = periode.debut();
     totaux.fin = periode.fin();
@@ -447,7 +448,9 @@ ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(const PeriodeBudgetaire &p
     FiltreTransactions filtre;
     filtre.date_min = totaux.debut;
     filtre.date_max = totaux.fin;
-    const QList<Transaction> operations = m_depot_transaction->lister(filtre);
+    bool lecture = false;
+    const QList<Transaction> operations = m_depot_transaction->lister(filtre, &lecture);
+    if (!lecture) return TotauxPeriode();
 
     for (const Transaction &operation : operations) {
         // Une operation sans date ne peut pas appartenir a une periode : elle est ignoree,
@@ -462,6 +465,7 @@ ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(const PeriodeBudgetaire &p
         }
         ++totaux.nombre_operations;
     }
+    if (lecture_reussie) *lecture_reussie = true;
     return totaux;
 }
 

@@ -1,6 +1,12 @@
 # Liste des fichiers de l'interface graphique (couche "ui").
 # Chaque module ajoute ici ses pages et ses dialogues.
 
+# S16 : PDF optionnel, avec repli HTML autonome si Qt PrintSupport est absent.
+!contains(CONFIG, no_printsupport):qtHaveModule(printsupport) {
+    QT += printsupport
+    DEFINES += CASHFLOOD_AVEC_PRINTSUPPORT
+}
+
 # --- Socle visuel (M8-U) : jetons, composants, icones, retours ---
 # Lot 1, sprint 02 : les icones sont des SVG Lucide embarques (icones_svg.pri pose
 # QT += svg, le drapeau CASHFLOOD_AVEC_ICONES_SVG et la ressource icones.qrc).
@@ -100,6 +106,8 @@ HEADERS += $$PWD/pages/page_budgets.h
 SOURCES += $$PWD/pages/page_budgets.cpp
 HEADERS += $$PWD/dialogues/dialogue_budget.h
 SOURCES += $$PWD/dialogues/dialogue_budget.cpp
+HEADERS += $$PWD/dialogues/dialogue_rapport.h $$PWD/dialogues/generateur_pdf.h
+SOURCES += $$PWD/dialogues/dialogue_rapport.cpp $$PWD/dialogues/generateur_pdf.cpp
 HEADERS += $$PWD/dialogues/dialogue_recurrence.h
 SOURCES += $$PWD/dialogues/dialogue_recurrence.cpp
 HEADERS += $$PWD/dialogues/dialogue_objectif.h

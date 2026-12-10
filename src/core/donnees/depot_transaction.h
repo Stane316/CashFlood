@@ -34,7 +34,8 @@ public:
 
     // Transactions correspondant au filtre, triées par date décroissante puis
     // identifiant décroissant. Le texte est ignoré ici : il sera traité en M6.
-    QList<Transaction> lister(const FiltreTransactions &filtre) const;
+    QList<Transaction> lister(const FiltreTransactions &filtre,
+                              bool *lecture_reussie = nullptr) const;
 
     // La transaction demandée ; si elle n'existe pas, la valeur renvoyée a id == 0.
     Transaction trouver(int id) const;
@@ -82,12 +83,14 @@ public:
     // Une liste vide renvoie 0 sans interroger la base (attendu par M5).
     qint64 total_depenses(const QList<int> &categories_ids,
                           const QDate &debut,
-                          const QDate &fin) const;
+                          const QDate &fin,
+                          bool *lecture_reussie = nullptr) const;
 
     // S9a (tableau de bord) : total des depenses, TOUTES categories confondues, bornes de
     // dates incluses. Meme regle que total_depenses() : une date invalide est une borne
     // absente, et 0 est renvoye s'il n'y a rien. type = depense uniquement.
-    qint64 total_depenses_periode(const QDate &debut, const QDate &fin) const;
+    qint64 total_depenses_periode(const QDate &debut, const QDate &fin,
+                                  bool *lecture_reussie = nullptr) const;
 
     // S9a : les depenses par categorie sur la periode, du plus gros au plus petit. La categorie
     // 0 (aucune) est exclue : elle ne peut pas etre « la plus consommee ». Le service y joint

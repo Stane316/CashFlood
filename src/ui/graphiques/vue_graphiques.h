@@ -19,6 +19,8 @@
 #define VUE_GRAPHIQUES_H
 
 #include <QDate>
+#include <QImage>
+#include <QSize>
 #include <QWidget>
 
 // Sprint 04 : nombre de mois par defaut sur l'axe des barres (un semestre).
@@ -45,6 +47,7 @@ public slots:
     // remise a zero) et pour la mesure, comme PageTableauDeBord::rafraichir(). SLOT depuis le
     // 10/12 (BO-4) : `theme_change()` le declenche pour recolorer les series.
     void rafraichir();
+    QImage capturer_categories(const QDate &date, const QSize &taille);
 
 protected:
     // SPRINT 04 : le nombre de mois dessines depend de la largeur disponible. Six mois dans

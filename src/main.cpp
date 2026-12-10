@@ -32,6 +32,7 @@
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
 #include "core/services/service_restauration.h"
+#include "core/services/service_rapport.h"
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_epargne.h"
@@ -154,6 +155,7 @@ int main(int argc, char *argv[])
     ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
                                   &depot_categories);
     ServiceEpargne service_epargne(&depot_objectifs_epargne, &base);
+    ServiceRapport service_rapport(&service_budgets);
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
     service_donnees.definir_depot_objectifs(&depot_objectifs_epargne);
@@ -192,6 +194,7 @@ int main(int argc, char *argv[])
     contexte.demo = &service_demo;
     contexte.epargne = &service_epargne;
     contexte.recurrences = &service_recurrences;
+    contexte.rapport = &service_rapport;
 
     FenetrePrincipale fenetre(contexte);
     // L’état initial est choisi avant le premier affichage de la fenêtre.

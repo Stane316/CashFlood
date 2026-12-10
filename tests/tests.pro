@@ -162,3 +162,5 @@ SOURCES -= $$PWD/test_mesure_accueil_ux.cpp
 
 # Widget Qt Charts : suite dédiée tests_pastilles.pro.
 SOURCES -= $$PWD/test_reprise_graphiques.cpp
+# S16 : le test de génération nécessite QtGui/Widgets et un QApplication; projet dédié.
+SOURCES -= $$PWD/test_generateur_pdf.cpp

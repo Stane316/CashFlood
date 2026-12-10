@@ -16,6 +16,7 @@
 #include "ui/graphiques/vue_graphiques.h"
 
 #include <QBrush>
+#include <QCoreApplication>
 #include <QCheckBox>
 #include <QPushButton>
 #include <QShowEvent>
@@ -332,6 +333,27 @@ void VueGraphiques::construire_interface()
     rangee->addWidget(carte_categories, 1);
     rangee->addWidget(carte_mois, 1);
     racine->addLayout(rangee, 1);
+}
+
+QImage VueGraphiques::capturer_categories(const QDate &date, const QSize &taille)
+{
+    if (!m_service || !date.isValid() || taille.isEmpty())
+        return QImage();
+    dessiner_camembert(date);
+    auto *vue = static_cast<QChartView *>(m_vue_categories);
+    vue->setFixedSize(taille);
+    vue->ensurePolished();
+    QCoreApplication::processEvents();
+    QPixmap capture = vue->grab();
+    if (capture.isNull()) {
+        QImage image(taille, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::white);
+        QPainter peintre(&image);
+        vue->render(&peintre);
+        peintre.end();
+        return image;
+    }
+    return capture.toImage().scaled(taille, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 }
 
 void VueGraphiques::rafraichir()

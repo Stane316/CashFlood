@@ -18,7 +18,7 @@
 # que l'application fait.
 # ---------------------------------------------------------------------------
 
-qtHaveModule(charts) {
+!contains(CONFIG, no_charts):qtHaveModule(charts) {
     QT += charts
     DEFINES += CASHFLOOD_AVEC_GRAPHIQUES
 

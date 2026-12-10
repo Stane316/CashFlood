@@ -17,6 +17,10 @@
 
 #include <QString>
 
+#include <QDate>
+#include <QImage>
+#include <QSize>
+
 class QWidget;
 class ServiceBudget;
 
@@ -37,6 +41,10 @@ QWidget *creer_vue(ServiceBudget *service, QWidget *parent);
 // tableau de bord appelle ceci a chaque rafraichissement, sans savoir si les graphiques
 // existent — c'est justement ce que cette porte evite de lui faire savoir.
 void rafraichir(QWidget *vue);
+
+// Rend à taille fixe le camembert du cycle demandé dans une vue temporaire, sans dépendre
+// de la taille ou de la visibilité du tableau de bord. Image nulle sans Qt Charts.
+QImage capturer_categories(ServiceBudget *service, const QDate &date, const QSize &taille);
 }
 
 #endif // GRAPHIQUES_H

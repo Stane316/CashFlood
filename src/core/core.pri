@@ -61,6 +61,8 @@ SOURCES += $$PWD/texte_recherche.cpp
 # --- M2-U0 : outil partage, mise en forme des montants (RT-02, E4) ----------
 HEADERS += $$PWD/formatage_montant.h
 SOURCES += $$PWD/formatage_montant.cpp
+HEADERS += $$PWD/variation_periode.h
+SOURCES += $$PWD/variation_periode.cpp
 
 # --- M2 / M3 : comparaison des noms, casse et accents ignores ---------------
 HEADERS += $$PWD/texte.h
@@ -113,6 +115,8 @@ SOURCES += $$PWD/donnees/depot_budget.cpp
 # --- M5-S : service des budgets (etapes S1-S2) ------------------------------
 HEADERS += $$PWD/services/service_budget.h
 SOURCES += $$PWD/services/service_budget.cpp
+HEADERS += $$PWD/services/service_rapport.h
+SOURCES += $$PWD/services/service_rapport.cpp
 
 # --- M7-S : reinitialisation et sauvegarde (etapes S1-S2) -------------------
 HEADERS += $$PWD/services/service_donnees.h
