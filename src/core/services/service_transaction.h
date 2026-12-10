@@ -70,6 +70,10 @@ public:
 
     // Même validation métier que l'ajout, exposée pour l'aperçu sans écriture.
     Resultat valider_pour_import(const Transaction &transaction) const { return valider(transaction); }
+    // S15 : valide une occurrence avec les mêmes règles que toute transaction ordinaire.
+    Resultat valider_pour_generation(const Transaction &transaction) const { return valider(transaction); }
+    // À appeler uniquement après le commit atomique du lot de récurrences.
+    void notifier_transactions_generees() { emit transactions_modifiees(); }
 
     // Après un remplacement/restauration de base, l'annulation en mémoire ne doit pas pouvoir
     // réinsérer une transaction issue de l'ancienne base.

@@ -30,6 +30,10 @@ struct Transaction
     // Liste vide = aucune etiquette : ce n'est pas une erreur (cas limite de la fiche, §7),
     // et le tableau affiche alors une case vide, jamais une pastille grise.
     QList<int> etiquettes_ids;
+    // S15 : provenance de l’occurrence. 0 / date invalide pour une transaction ordinaire.
+    // Ces champs ne sont pas édités par le dialogue transactionnel standard.
+    int recurrence_id = 0;
+    QDate echeance;
 };
 
 #endif // TRANSACTION_H

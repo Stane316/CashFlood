@@ -18,6 +18,7 @@
 #include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_objectif_epargne.h"
+#include "core/donnees/depot_recurrence.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
@@ -97,6 +98,11 @@ void ServiceDonnees::definir_depot_objectifs(DepotObjectifEpargne *depot)
     m_depot_objectifs = depot;
 }
 
+void ServiceDonnees::definir_depot_recurrences(DepotRecurrence *depot)
+{
+    m_depot_recurrences = depot;
+}
+
 ServiceDonnees::Resume ServiceDonnees::resume() const
 {
     // Rien à compter sans les dépôts : un résumé vide, pas un plantage.
@@ -112,6 +118,7 @@ ServiceDonnees::Resume ServiceDonnees::resume() const
     // Toutes les catégories : celles par défaut seront recréées, les autres disparaissent.
     resume.categories = m_depot_categorie->lister().size();
     resume.objectifs_epargne = m_depot_objectifs == nullptr ? 0 : m_depot_objectifs->compter();
+    resume.recurrences = m_depot_recurrences == nullptr ? 0 : m_depot_recurrences->compter();
     return resume;
 }
 

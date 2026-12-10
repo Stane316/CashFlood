@@ -103,7 +103,7 @@ private slots:
         const CopieSauvegarde info = restauration->inspecter(copie);
         QVERIFY(info.integrite_ok);
         QVERIFY(info.compatible);
-        QCOMPARE(info.version_schema, 5);
+        QCOMPARE(info.version_schema, 6);
         QVERIFY(info.taille > 0);
     }
 
@@ -130,7 +130,7 @@ private slots:
             db.setDatabaseName(copie);
             QVERIFY(db.open());
             QSqlQuery q(db);
-            QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 6")));
+            QVERIFY(q.exec(QStringLiteral("PRAGMA user_version = 7")));
             q.finish();
             db.close();
             db = QSqlDatabase();
@@ -166,7 +166,7 @@ private slots:
         const CopieSauvegarde securite = restauration->inspecter(
             dossier->filePath(fichiers.first()));
         QVERIFY(securite.compatible);
-        QCOMPARE(securite.version_schema, 5);
+        QCOMPARE(securite.version_schema, 6);
     }
 
     void echec_force_de_reouverture_retablit_la_base_precedente()
@@ -198,7 +198,7 @@ private slots:
         const CopieSauvegarde securite = restaure_avec_echec.inspecter(
             dossier->filePath(fichiers.first()));
         QVERIFY(securite.compatible);
-        QCOMPARE(securite.version_schema, 5);
+        QCOMPARE(securite.version_schema, 6);
     }
 
     void date_plus_recente_exige_une_declaration_expresse()

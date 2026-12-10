@@ -70,9 +70,11 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
             return transaction.date_operation.isValid()
                        ? transaction.date_operation.toString(QStringLiteral("dd/MM/yyyy"))
                        : tr("date inconnue");
-        case ColonneDescription:
-            return transaction.description.isEmpty() ? tr("(sans description)")
-                                                     : transaction.description;
+        case ColonneDescription: {
+            const QString texte = transaction.description.isEmpty() ? tr("(sans description)")
+                                                                    : transaction.description;
+            return transaction.recurrence_id > 0 ? texte + QStringLiteral("  ↻") : texte;
+        }
         case ColonneCategorie:
             return nom_categorie(transaction.categorie_id);
         case ColonneEtiquettes: {
@@ -145,6 +147,9 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
         return QVariant();
 
     case Qt::ToolTipRole:
+        if (transaction.recurrence_id > 0 && m_noms_recurrences.contains(transaction.recurrence_id)) {
+            return tr("Récurrence : %1").arg(m_noms_recurrences.value(transaction.recurrence_id));
+        }
         // La ligne entiere se lit ici, y compris ce que la colonne ne montre pas.
         // Sprint 08 : l'infobulle de la colonne Etiquettes donne les noms COMPLETS, y compris
         // ceux que le « +2 » cache. C'est la contrepartie du repli : rien n'est perdu.
@@ -222,6 +227,13 @@ void ModeleTransactions::definir_etiquettes_des_transactions(
 {
     beginResetModel();
     m_etiquettes_des_transactions = etiquettes;
+    endResetModel();
+}
+
+void ModeleTransactions::definir_noms_recurrences(const QHash<int, QString> &noms)
+{
+    beginResetModel();
+    m_noms_recurrences = noms;
     endResetModel();
 }
 

@@ -157,6 +157,7 @@ private:
     void construire_barre_navigation();
 
     void afficher_page(int index);
+    void generer_recurrences_dues();
     void rafraichir_barre_etat();
     // Sprint 04 : pose dans l'etiquette le texte complet, coupe au milieu si la place
     // manque. Le texte entier reste dans l'infobulle : rien n'est perdu, rien n'est rogne.

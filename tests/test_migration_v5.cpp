@@ -48,7 +48,7 @@ private slots:
 
         GestionnaireBase base;
         QVERIFY2(base.ouvrir(path).est_succes(), "v4 populated database should migrate");
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
         QCOMPARE(nombre(base.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(1));
         QCOMPARE(nombre(base.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")), qint64(1));
         QCOMPARE(nombre(base.base(), QStringLiteral("SELECT SUM(montant) FROM transactions")), qint64(1250));
@@ -82,7 +82,7 @@ private slots:
         }
         GestionnaireBase reopened;
         QVERIFY(reopened.ouvrir(path).est_succes());
-        QCOMPARE(reopened.version_schema(), 5);
+        QCOMPARE(reopened.version_schema(), 6);
         QCOMPARE(nombre(reopened.base(), QStringLiteral("SELECT COUNT(*) FROM objectifs_epargne")), qint64(1));
         QCOMPARE(nombre(reopened.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")), qint64(1));
     }

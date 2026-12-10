@@ -21,6 +21,7 @@
 #include "core/modele/progression_budget.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
 #include "core/modele/objectif_epargne.h"
 #include "ui/composants.h"
 #include "ui/pages/page_analyses.h"
@@ -216,6 +217,11 @@ void PageTableauDeBord::construire_interface()
     m_ligne_epargne->setWordWrap(true);
     Theme::appliquer_variante(m_ligne_epargne, QStringLiteral("etiquetteSecondaire"));
     page->addWidget(m_ligne_epargne);
+    m_ligne_recurrences = new QLabel(this);
+    m_ligne_recurrences->setObjectName(QStringLiteral("resume_echeances_recurrence"));
+    m_ligne_recurrences->setWordWrap(true);
+    Theme::appliquer_variante(m_ligne_recurrences, QStringLiteral("etiquetteSecondaire"));
+    page->addWidget(m_ligne_recurrences);
 
     // --- L'état vide -----------------------------------------------------------
     // « Aucun compte » n'est pas une erreur : c'est le premier jour. La carte « Pour
@@ -382,6 +388,16 @@ void PageTableauDeBord::installer_epargne(ServiceEpargne *epargne)
     rafraichir_objectif_epargne();
 }
 
+void PageTableauDeBord::installer_recurrences(ServiceRecurrence *recurrences)
+{
+    if (m_service_recurrence != nullptr) disconnect(m_service_recurrence, nullptr, this, nullptr);
+    m_service_recurrence = recurrences;
+    if (m_service_recurrence != nullptr)
+        connect(m_service_recurrence, &ServiceRecurrence::recurrences_modifiees,
+                this, &PageTableauDeBord::rafraichir);
+    rafraichir();
+}
+
 void PageTableauDeBord::rafraichir_objectif_epargne()
 {
     if (m_ligne_epargne == nullptr) return;
@@ -488,6 +504,11 @@ void PageTableauDeBord::rafraichir()
     // veille. Sans le module, cet appel ne fait rien (Graphiques::rafraichir).
     Graphiques::rafraichir(m_vue_graphiques);
     rafraichir_objectif_epargne();
+    if (m_ligne_recurrences != nullptr && m_service_recurrence != nullptr) {
+        const int n = m_service_recurrence->compter_dans_les_jours(QDate::currentDate(), 7);
+        m_ligne_recurrences->setText(tr("%1 échéance(s) dans les 7 prochains jours").arg(n));
+        m_ligne_recurrences->show();
+    }
 
     // Une page sans service (fenêtre construite sans base) affiche des tirets, jamais un
     // plantage.

@@ -118,7 +118,7 @@ private slots:
     {
         GestionnaireBase base;
         QVERIFY(base.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
         // Les deux tables et leur index existent, et rien d'autre n'a ete cree en plus.
         QCOMPARE(compter(base.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' "
@@ -139,7 +139,7 @@ private slots:
 
         GestionnaireBase base;
         QVERIFY(base.ouvrir(chemin).est_succes());
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM etiquettes")), qint64(0));
         // Les neuf categories par defaut sont toujours la : la migration n'a rien recree.
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
@@ -155,7 +155,7 @@ private slots:
 
         GestionnaireBase base;
         QVERIFY(base.ouvrir(chemin).est_succes());
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
 
         // Les nombres, d'abord : rien n'a disparu.
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM comptes")), qint64(2));
@@ -207,7 +207,7 @@ private slots:
         {
             GestionnaireBase premiere;
             QVERIFY(premiere.ouvrir(chemin).est_succes());
-            QCOMPARE(premiere.version_schema(), 5);
+            QCOMPARE(premiere.version_schema(), 6);
             QSqlQuery requete(premiere.base());
             QVERIFY(requete.exec(QStringLiteral(
                 "INSERT INTO etiquettes (nom, couleur, ordre) VALUES ('Projet', '#0a84ff', 1)")));
@@ -217,7 +217,7 @@ private slots:
         // et l'etiquette ecrite entre les deux doit etre toujours la.
         GestionnaireBase seconde;
         QVERIFY(seconde.ouvrir(chemin).est_succes());
-        QCOMPARE(seconde.version_schema(), 5);
+        QCOMPARE(seconde.version_schema(), 6);
         QCOMPARE(compter(seconde.base(), QStringLiteral("SELECT COUNT(*) FROM etiquettes")),
                  qint64(1));
         QCOMPARE(compter(seconde.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
@@ -228,13 +228,13 @@ private slots:
     {
         QTemporaryDir dossier;
         QVERIFY(dossier.isValid());
-        const QString chemin = dossier.filePath(QStringLiteral("v6.db"));
+        const QString chemin = dossier.filePath(QStringLiteral("v7.db"));
         QVERIFY(creer_base_v3(chemin, 1));
         {
             GestionnaireBase provisoire;
             QVERIFY(provisoire.ouvrir(chemin).est_succes());
             QSqlQuery requete(provisoire.base());
-            QVERIFY(requete.exec(QStringLiteral("PRAGMA user_version = 6")));
+            QVERIFY(requete.exec(QStringLiteral("PRAGMA user_version = 7")));
         }
 
         GestionnaireBase base;
@@ -315,7 +315,7 @@ private slots:
         GestionnaireBase base;
         QVERIFY(base.ouvrir(chemin).est_succes());
         // v1 -> v2 -> v3 -> v4 : la version finale est celle du code.
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(1));
         QCOMPARE(texte(base.base(), QStringLiteral(
@@ -344,7 +344,7 @@ private slots:
                                   .arg(millisecondes)));
 
         QVERIFY(resultat.est_succes());
-        QCOMPARE(base.version_schema(), 5);
+        QCOMPARE(base.version_schema(), 6);
         // Aucune transaction perdue, et la somme est exactement celle d'avant.
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(5000));

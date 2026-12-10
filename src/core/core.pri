@@ -25,6 +25,8 @@ HEADERS += $$PWD/modele/type_transaction.h
 HEADERS += $$PWD/modele/compte.h
 HEADERS += $$PWD/modele/categorie.h
 HEADERS += $$PWD/modele/transaction.h
+HEADERS += $$PWD/modele/recurrence.h
+SOURCES += $$PWD/modele/recurrence.cpp
 HEADERS += $$PWD/modele/budget.h
 HEADERS += $$PWD/modele/filtre_transactions.h
 HEADERS += $$PWD/modele/periode_budgetaire.h
@@ -79,6 +81,8 @@ SOURCES += $$PWD/donnees/depot_categorie.cpp
 # --- M4-D : depot des transactions -----------------------------------------
 HEADERS += $$PWD/donnees/depot_transaction.h
 SOURCES += $$PWD/donnees/depot_transaction.cpp
+HEADERS += $$PWD/donnees/depot_recurrence.h
+SOURCES += $$PWD/donnees/depot_recurrence.cpp
 
 # --- M5-R : depot des reglages ---------------------------------------------
 HEADERS += $$PWD/donnees/depot_parametre.h
@@ -95,6 +99,8 @@ SOURCES += $$PWD/services/service_categorie.cpp
   # --- M4-S : service des transactions ----------------------------------------
   HEADERS += $$PWD/services/service_transaction.h
   SOURCES += $$PWD/services/service_transaction.cpp
+HEADERS += $$PWD/services/service_recurrence.h
+SOURCES += $$PWD/services/service_recurrence.cpp
 
 # --- M5-R : service des reglages -------------------------------------------
 HEADERS += $$PWD/services/service_parametres.h
