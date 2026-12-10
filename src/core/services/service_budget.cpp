@@ -310,8 +310,9 @@ Resultat ServiceBudget::enregistrer_en_transaction(const Budget &budget, bool es
 // ----------------------------------------------------------------------------
 
 QList<ServiceBudget::DepenseCategorie>
-ServiceBudget::depenses_par_categorie(const QDate &date_reference) const
+ServiceBudget::depenses_par_categorie(const QDate &date_reference, bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     QList<DepenseCategorie> resultat;
     if (!est_pret() || !date_reference.isValid()) {
         return resultat;
@@ -323,8 +324,11 @@ ServiceBudget::depenses_par_categorie(const QDate &date_reference) const
 
     // La meme lecture que categorie_la_plus_consommee(), et la meme exclusion de la
     // categorie 0 : le camember est la version « toutes les parts » de ce chiffre-la.
+    bool lecture_sql_reussie = false;
     const QList<QPair<int, qint64> > totaux =
-        m_depot_transaction->totaux_par_categorie(periode.debut(), periode.fin());
+        m_depot_transaction->totaux_par_categorie(periode.debut(), periode.fin(), &lecture_sql_reussie);
+    if (!lecture_sql_reussie) return resultat;
+    if (lecture_reussie) *lecture_reussie = true;
 
     // Les noms, une seule fois pour toutes les parts (le depot ne connait que des ids).
     QHash<int, Categorie> categories_par_id;

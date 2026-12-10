@@ -631,8 +631,10 @@ qint64 DepotTransaction::total_depenses_periode(const QDate &debut, const QDate 
 }
 
 QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &debut,
-                                                                 const QDate &fin) const
+                                                                 const QDate &fin,
+                                                                 bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     QList<QPair<int, qint64> > totaux;
     if (m_base == nullptr) {
         return totaux;
@@ -668,6 +670,12 @@ QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &d
     while (requete.next()) {
         totaux.append(qMakePair(requete.value(0).toInt(), requete.value(1).toLongLong()));
     }
+    // SQLite peut échouer pendant next() après avoir déjà renvoyé des lignes : ne jamais
+    // présenter ce résultat partiel comme complet.
+    if (requete.lastError().isValid()) {
+        return QList<QPair<int, qint64> >();
+    }
+    if (lecture_reussie) *lecture_reussie = true;
     return totaux;
 }
 

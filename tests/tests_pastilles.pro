@@ -86,3 +86,6 @@ SOURCES += $$PWD/test_s23_barres.cpp
 SOURCES += $$PWD/test_stabilisation_pie.cpp
 
 SOURCES += $$PWD/test_finalisation_barres.cpp
+
+# Suivi UX : erreur SQLite distinguée d’une période vide.
+SOURCES += $$PWD/test_suivi_pie_sql.cpp

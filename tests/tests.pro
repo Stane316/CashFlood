@@ -149,3 +149,9 @@ SOURCES -= $$PWD/test_finalisation_accueil.cpp
 
 # Test graphique Widgets exécuté dans tests_pastilles.pro.
 SOURCES -= $$PWD/test_finalisation_barres.cpp
+
+# Test graphique exécuté avec QApplication dans tests_pastilles.pro.
+SOURCES -= $$PWD/test_suivi_pie_sql.cpp
+
+# Mesure UX autonome, nécessite QApplication.
+SOURCES -= $$PWD/test_mesure_accueil_ux.cpp

@@ -92,7 +92,9 @@ public:
     // S9a : les depenses par categorie sur la periode, du plus gros au plus petit. La categorie
     // 0 (aucune) est exclue : elle ne peut pas etre « la plus consommee ». Le service y joint
     // les noms ; le depot ne connait que des identifiants.
-    QList<QPair<int, qint64> > totaux_par_categorie(const QDate &debut, const QDate &fin) const;
+    // lecture_reussie distingue une période vide d'une erreur SQL (dont SUM hors qint64).
+    QList<QPair<int, qint64> > totaux_par_categorie(const QDate &debut, const QDate &fin,
+                                                  bool *lecture_reussie = nullptr) const;
 
     // S10 : une requête bornée, une ligne par date ayant au moins une dépense.
     // Échec distingué d'une période vide ; bornes inclusives et obligatoires.

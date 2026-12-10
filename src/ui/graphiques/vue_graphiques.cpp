@@ -283,7 +283,8 @@ void VueGraphiques::rafraichir()
 void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
 {
     QChartView *vue = static_cast<QChartView *>(m_vue_categories);
-    const QList<ServiceBudget::DepenseCategorie> parts = m_service->depenses_par_categorie(aujourdhui);
+    bool lecture_reussie = false;
+    const QList<ServiceBudget::DepenseCategorie> parts = m_service->depenses_par_categorie(aujourdhui, &lecture_reussie);
     QChart *graphique = new QChart(); graphique->setBackgroundVisible(false);
     graphique->setMargins(QMargins(0,0,0,0)); graphique->legend()->hide();
     graphique->setAnimationDuration(400);
@@ -294,9 +295,9 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
         total+=part.montant;
     }
     QSignalBlocker bloque(m_legende_categories); m_legende_categories->clear();
-    if (parts.isEmpty() || total==0 || debordement) {
-        graphique->setTitle(debordement ? tr("Montant total trop élevé pour être affiché") : tr("Aucune dépense sur la période"));
-        m_detail_categories->setText(debordement ? tr("Total indisponible : dépassement de capacité.") : tr("Aucune dépense sur la période budgétaire."));
+    if (!lecture_reussie || parts.isEmpty() || total==0 || debordement) {
+        graphique->setTitle(!lecture_reussie ? tr("Dépenses indisponibles") : debordement ? tr("Montant total trop élevé pour être affiché") : tr("Aucune dépense sur la période"));
+        m_detail_categories->setText(!lecture_reussie ? tr("Lecture impossible ou dépassement de capacité du total par catégorie. Vérifiez la base de données.") : debordement ? tr("Total indisponible : dépassement de capacité.") : tr("Aucune dépense sur la période budgétaire."));
         m_titre_categories->setText(tr("Dépenses par catégorie — période en cours"));
         m_legende_categories->setVisible(false);
     } else {
@@ -552,6 +553,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     // Un plafond a zero (aucun mouvement) laisse Qt dessiner un axe 0..1 : on impose une
     // borne utile pour que la figure reste lisible quand tout est vide.
     axe_y->setRange(0.0, maximum > 0.0 ? maximum * 1.1 : 1.0);
+    if (maximum <= 0.0) axe_y->setTickCount(2);
     graphique->addAxis(axe_y, Qt::AlignLeft);
 
     // Rattachement EXPLICITE. Mesure du 08/12 : sans ces deux lignes, Qt dessine les axes
@@ -567,7 +569,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     for (const ServiceBudget::TotauxMois &m : mois)
         depassement = depassement || m.revenus_debordement || m.depenses_debordement;
     if (depassement) {
-        graphique->setTitle(tr("Total indisponible : dépassement (voir la liste)"));
+        graphique->setTitle(tr("Total : dépassement"));
     } else if (maximum <= 0.0) {
         graphique->setTitle(tr("Aucun mouvement sur les mois affichés"));
     }
