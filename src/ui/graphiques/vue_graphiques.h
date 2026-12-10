@@ -25,6 +25,7 @@
 const int MOIS_AFFICHES_MAX = 6;
 
 class QLabel;
+class QCheckBox;
 class QListWidget;
 class QResizeEvent;
 class ServiceBudget;
@@ -64,6 +65,11 @@ private:
     QLabel *m_texte_etat = nullptr;
     QLabel *m_titre_categories = nullptr;
     QLabel *m_titre_mois = nullptr;
+    QLabel *m_detail_mois = nullptr;
+    QListWidget *m_liste_mois = nullptr;
+    QCheckBox *m_animation_mois = nullptr;
+    QDate m_mois_selectionne;
+    int m_serie_selectionnee = -1;
     QLabel *m_detail_categories = nullptr;
     QListWidget *m_legende_categories = nullptr;
     int m_categorie_selectionnee = -1;

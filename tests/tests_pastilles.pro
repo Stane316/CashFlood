@@ -78,3 +78,6 @@ SOURCES += $$PWD/test_pastilles.cpp
 
 # S22 : calcul et légende interactive.
 SOURCES += $$PWD/test_s22_pie.cpp
+
+# S23 : interaction et exactitude des barres.
+SOURCES += $$PWD/test_s23_barres.cpp

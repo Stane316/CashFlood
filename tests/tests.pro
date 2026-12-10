@@ -137,3 +137,6 @@ SOURCES -= $$PWD/test_s20_accueil.cpp
 
 # S22 : Qt Widgets dans tests_pastilles.
 SOURCES -= $$PWD/test_s22_pie.cpp
+
+# S23 : tests Qt Widgets dans tests_pastilles.
+SOURCES -= $$PWD/test_s23_barres.cpp

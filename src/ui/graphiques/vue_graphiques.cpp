@@ -16,6 +16,9 @@
 #include "ui/graphiques/vue_graphiques.h"
 
 #include <QBrush>
+#include <QCheckBox>
+#include <QCursor>
+#include <QToolTip>
 #include <QColor>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -224,6 +227,29 @@ void VueGraphiques::construire_interface()
     m_vue_mois->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);   // cause n° 4
     m_vue_mois->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);                    // cause n° 6
     colonne_mois->addWidget(m_vue_mois, 1);
+    m_detail_mois = new QLabel(tr("Sélectionnez un mois et une série."), carte_mois);
+    m_detail_mois->setObjectName(QStringLiteral("detail_barres"));
+    m_detail_mois->setWordWrap(true);
+    colonne_mois->addWidget(m_detail_mois);
+    m_liste_mois = new QListWidget(carte_mois);
+    m_liste_mois->setObjectName(QStringLiteral("liste_barres"));
+    m_liste_mois->setAccessibleName(tr("Mois calendaires, revenus et dépenses"));
+    m_liste_mois->setMinimumHeight(58); m_liste_mois->setMaximumHeight(105);
+    colonne_mois->addWidget(m_liste_mois);
+    m_animation_mois = new QCheckBox(tr("Animer les barres"), carte_mois);
+    m_animation_mois->setObjectName(QStringLiteral("animation_barres"));
+    m_animation_mois->setToolTip(tr("Désactivée par défaut pour limiter les mouvements."));
+    colonne_mois->addWidget(m_animation_mois);
+    connect(m_liste_mois, &QListWidget::currentRowChanged, this, [this](int row) {
+        QListWidgetItem *item = m_liste_mois->item(row);
+        m_mois_selectionne = item ? item->data(Qt::UserRole).toDate() : QDate();
+        m_serie_selectionnee = item ? item->data(Qt::UserRole+1).toInt() : -1;
+        m_detail_mois->setText(item ? item->text() : tr("Sélectionnez un mois et une série."));
+    });
+    connect(m_animation_mois, &QCheckBox::toggled, this, [this](bool) {
+        if (m_service) dessiner_barres(QDate::currentDate());
+    });
+
 
     rangee->addWidget(carte_categories, 1);
     rangee->addWidget(carte_mois, 1);
@@ -240,6 +266,8 @@ void VueGraphiques::rafraichir()
         m_vue_categories->setVisible(false);
         m_vue_mois->setVisible(false);
         m_legende_categories->setVisible(false);
+        m_liste_mois->setVisible(false); m_animation_mois->setEnabled(false);
+        m_detail_mois->setText(tr("Aucune donnée : base indisponible."));
         m_detail_categories->setText(tr("Aucune donnée : la base n’a pas pu être ouverte."));
         return;
     }
@@ -374,10 +402,11 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     QChart *graphique = new QChart();
     graphique->setBackgroundVisible(false);
     graphique->setMargins(QMargins(0, 0, 0, 0));
-    // Pas d'animation : mesure du 08/12, les barres « poussaient » pendant une seconde
-    // et la capture du banc, prise aussitot, montrait un graphique vide. Un tableau de
-    // bord n'a pas besoin de faire joli au premier dixieme de seconde.
-    graphique->setAnimationOptions(QChart::NoAnimation);
+    // Aucun mouvement par défaut ; l'activation explicite concerne cette vue seulement.
+    graphique->setAnimationDuration(400);
+    graphique->setAnimationOptions(m_animation_mois->isChecked()
+        ? QChart::SeriesAnimations : QChart::NoAnimation);
+    m_animation_mois->setEnabled(true);
 
     QBarSet *revenus = new QBarSet(tr("Revenus"));
     QBarSet *depenses = new QBarSet(tr("Dépenses"));
@@ -406,6 +435,41 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     serie->append(revenus);
     serie->append(depenses);
     graphique->addSeries(serie);
+
+    // L'index des signaux Qt est un index de mois ; le pointeur identifie la série.
+    // Les textes proviennent des qint64 du service, jamais des qreal du graphique.
+    QSignalBlocker bloque(m_liste_mois);
+    m_liste_mois->clear(); int ligne_selectionnee = -1;
+    for (int i=0; i<mois.size(); ++i) {
+        const auto &m=mois.at(i);
+        const QString dates=tr("du %1 au %2").arg(m.debut.toString(QStringLiteral("dd/MM/yyyy")),m.debut.addMonths(1).addDays(-1).toString(QStringLiteral("dd/MM/yyyy")));
+        for (int type=0; type<2; ++type) {
+            const QString nom=type==0 ? tr("Revenus") : tr("Dépenses");
+            const qint64 valeur=type==0 ? m.revenus : m.depenses;
+            QListWidgetItem *item=new QListWidgetItem(tr("%1 · %2 %3 · %4 · %5").arg(nom,nom_du_mois(m.mois),QString::number(m.annee),formater_montant(valeur),dates),m_liste_mois);
+            item->setData(Qt::UserRole,m.debut); item->setData(Qt::UserRole+1,type); item->setToolTip(item->text());
+            if (m.debut==m_mois_selectionne && type==m_serie_selectionnee) ligne_selectionnee=2*i+type;
+        }
+    }
+    if (ligne_selectionnee>=0) m_liste_mois->setCurrentRow(ligne_selectionnee);
+    else { m_mois_selectionne=QDate(); m_serie_selectionnee=-1; }
+    m_liste_mois->setVisible(!mois.isEmpty());
+    m_detail_mois->setText(ligne_selectionnee>=0 ? m_liste_mois->item(ligne_selectionnee)->text() : tr("Mois calendaires : sélectionnez un mois et une série."));
+    connect(serie, &QBarSeries::clicked, this, [this,mois,revenus,depenses](int index, QBarSet *ensemble) {
+        if (index<0 || index>=mois.size() || (ensemble!=revenus && ensemble!=depenses)) return;
+        m_liste_mois->setCurrentRow(index*2+(ensemble==depenses ? 1 : 0));
+    });
+    connect(serie, &QBarSeries::hovered, this, [this,mois,revenus,depenses](bool actif, int index, QBarSet *ensemble) {
+        if (!actif) {
+            QToolTip::hideText();
+            QListWidgetItem *item=m_liste_mois->currentItem();
+            m_detail_mois->setText(item ? item->text() : tr("Mois calendaires : sélectionnez un mois et une série."));
+            return;
+        }
+        if (index<0 || index>=mois.size() || (ensemble!=revenus && ensemble!=depenses)) return;
+        QListWidgetItem *item=m_liste_mois->item(index*2+(ensemble==depenses ? 1 : 0));
+        if (item) { m_detail_mois->setText(item->text()); QToolTip::showText(QCursor::pos(),item->text(),m_vue_mois); }
+    });
 
     QBarCategoryAxis *axe_x = new QBarCategoryAxis(graphique);
     axe_x->append(etiquettes);
@@ -437,7 +501,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     graphique->legend()->setAlignment(Qt::AlignBottom);
 
     if (maximum <= 0.0) {
-        graphique->setTitle(tr("Aucun mouvement sur les six derniers mois"));
+        graphique->setTitle(tr("Aucun mouvement sur les mois affichés"));
     }
 
     appliquer_couleurs_du_theme(graphique);
