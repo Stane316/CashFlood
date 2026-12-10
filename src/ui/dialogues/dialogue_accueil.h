@@ -14,6 +14,7 @@ class QCheckBox;
 class QGraphicsOpacityEffect;
 class QPropertyAnimation;
 class QResizeEvent;
+class QShowEvent;
 class DialogueAccueil : public QDialog
 {
     Q_OBJECT
@@ -26,6 +27,7 @@ public:
     PlanDemo::Profil profil() const;
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 private:
     void construire_parcours();
     void choisir(int index);
@@ -43,5 +45,6 @@ private:
     QCheckBox *m_animation_active = nullptr;
     QGraphicsOpacityEffect *m_opacite = nullptr;
     QPropertyAnimation *m_animation = nullptr;
+    bool m_premiere_apparition = true;
 };
 #endif

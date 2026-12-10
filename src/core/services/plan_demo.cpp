@@ -23,6 +23,7 @@ quint32 PlanDemo::graine_par_defaut(Profil profil)
     case Profil::Equilibre: return 0xA1;
     case Profil::Depensier: return 0xB2;
     case Profil::Epargnant: return 0xC3;
+    case Profil::EpargneIntensive: return 0xD4;
     }
     return 0;
 }
@@ -38,6 +39,7 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
     case Profil::Equilibre: jeu.revenus_mensuels = 250000; jeu.depenses_mensuelles = 235000; break;
     case Profil::Depensier: jeu.revenus_mensuels = 180000; jeu.depenses_mensuelles = 265000; break;
     case Profil::Epargnant: jeu.revenus_mensuels = 400000; jeu.depenses_mensuelles = 210000; break;
+    case Profil::EpargneIntensive: jeu.revenus_mensuels = 400000; jeu.depenses_mensuelles = 80000; break;
     default: return Jeu();
     }
     quint32 etat = graine;

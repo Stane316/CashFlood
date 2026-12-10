@@ -53,8 +53,10 @@ void CalendrierThermique::definir_donnees(const QDate &reference, const QList<De
     m_jours.clear(); m_niveaux.clear();
     QList<DepenseJour> periode;
     for (const DepenseJour &j : jours) {
-        if (j.date >= m_debut && j.date <= m_fin && j.montant > 0 && j.nombre > 0) {
-            m_jours.insert(j.date, j); periode.append(j);
+        if (j.date >= m_debut && j.date <= m_fin &&
+            ((j.montant > 0 && j.nombre > 0) || (j.revenus > 0 && j.nombre_revenus > 0))) {
+            m_jours.insert(j.date, j);
+            if (j.montant > 0 && j.nombre > 0) periode.append(j);
         }
     }
     for (const DepenseJour &j : periode) {
@@ -101,7 +103,8 @@ int CalendrierThermique::largeur_case() const
     const int colonnes = debut_grille().daysTo(fin_visible()) / 7 + 1;
     const int largeur = (width() - MARGE_GAUCHE - 4) / qMax(1, colonnes) - ESPACE_CASE;
     const int hauteur = (height() - HAUTEUR_ENTETE) / 7 - ESPACE_CASE;
-    return qMax(1, qMin(12, qMin(largeur, hauteur)));
+    Q_UNUSED(hauteur);
+    return qMax(1, largeur);
 }
 QRect CalendrierThermique::rectangle_jour(const QDate &date) const
 {
@@ -109,10 +112,11 @@ QRect CalendrierThermique::rectangle_jour(const QDate &date) const
         return QRect();
     }
     const int pas = largeur_case() + ESPACE_CASE;
+    const int hauteur = qMax(1, (height() - HAUTEUR_ENTETE) / 7 - ESPACE_CASE);
     const int offset = debut_grille().daysTo(date);
     return QRect(MARGE_GAUCHE + (offset / 7) * pas,
-                 HAUTEUR_ENTETE + (date.dayOfWeek() - 1) * pas,
-                 largeur_case(), largeur_case());
+                 HAUTEUR_ENTETE + (date.dayOfWeek() - 1) * (hauteur + ESPACE_CASE),
+                 largeur_case(), hauteur);
 }
 int CalendrierThermique::niveau_jour(const QDate &date) const { return m_niveaux.value(date, 0); }
 QString CalendrierThermique::texte_jour(const QDate &date) const
@@ -121,15 +125,20 @@ QString CalendrierThermique::texte_jour(const QDate &date) const
         return QString();
     }
     const DepenseJour jour = m_jours.value(date);
-    return tr("%1 — %2, %3 opération(s)")
-        .arg(QLocale(QLocale::French).toString(date, QLocale::LongFormat), formater_montant(jour.montant))
-        .arg(jour.nombre) + tr(" · intensité %1 sur 4").arg(niveau_jour(date));
+    const QString date_texte=QLocale(QLocale::French).toString(date, QLocale::LongFormat);
+    if (jour.nombre == 0 && jour.nombre_revenus == 0)
+        return tr("%1 — Aucune opération. Cliquez pour voir cette date dans Transactions.").arg(date_texte);
+    const qint64 nombre=qint64(jour.nombre)+qint64(jour.nombre_revenus);
+    // Les deux totaux sont non négatifs : leur différence est toujours représentable.
+    const qint64 flux=jour.revenus-jour.montant;
+    return tr("%1 — %2 opération(s) · Dépenses : %3 · Revenus : %4 · Flux net : %5 · intensité des dépenses %6 sur 4. Cliquez pour voir les transactions de cette date.")
+        .arg(date_texte).arg(nombre).arg(formater_montant(jour.montant),formater_montant(jour.revenus),formater_montant(flux)).arg(niveau_jour(date));
 }
 QString CalendrierThermique::synthese() const
 {
     bool une_depense_visible = false;
     for (auto it = m_jours.cbegin(); it != m_jours.cend(); ++it) {
-        if (it.key() >= debut_visible() && it.key() <= fin_visible()) { une_depense_visible = true; break; }
+        if (it.key() >= debut_visible() && it.key() <= fin_visible() && it.value().montant > 0) { une_depense_visible = true; break; }
     }
     if (!une_depense_visible) {
         return tr("Aucune dépense sur la période affichée.");
@@ -138,7 +147,7 @@ QString CalendrierThermique::synthese() const
     const QDate premier(fin.year(), fin.month(), 1);
     int sans_depense = 0;
     for (QDate jour = premier; jour <= fin; jour = jour.addDays(1)) {
-        if (!m_jours.contains(jour)) {
+        if (m_jours.value(jour).montant <= 0) {
             ++sans_depense;
         }
     }
@@ -165,9 +174,10 @@ void CalendrierThermique::paintEvent(QPaintEvent *)
     QFont police = p.font();
     police.setPixelSize(qMin(10, largeur_case()));
     p.setFont(police);
-    const int pas = largeur_case() + ESPACE_CASE;
+    const int hauteur = qMax(1, (height() - HAUTEUR_ENTETE) / 7 - ESPACE_CASE);
+    const int pas = hauteur + ESPACE_CASE;
     for (int jour = 1; jour <= 7; ++jour) {
-        p.drawText(0, HAUTEUR_ENTETE + (jour - 1) * pas + largeur_case(),
+        p.drawText(0, HAUTEUR_ENTETE + (jour - 1) * pas + hauteur,
                    francais.standaloneDayName(jour, QLocale::ShortFormat).left(2));
     }
     QDate mois = debut_visible();

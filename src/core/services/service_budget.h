@@ -146,7 +146,9 @@ public:
         QString couleur;   // celle de la categorie (BO-3) ; vide si elle n'en a pas
         qint64 montant = 0;
     };
-    QList<DepenseCategorie> depenses_par_categorie(const QDate &date_reference) const;
+    // Le statut facultatif permet de distinguer une période vide d'une erreur de lecture.
+    QList<DepenseCategorie> depenses_par_categorie(const QDate &date_reference,
+                                                   bool *lecture_reussie = nullptr) const;
 
     // Les revenus et les depenses des `nombre_mois` derniers mois, du plus ancien au plus
     // recent — l'ordre dans lequel un graphique en barres se lit. Une seule lecture pour
@@ -158,6 +160,9 @@ public:
         int mois = 0;
         qint64 revenus = 0;
         qint64 depenses = 0;
+        // Une valeur invalide ne doit jamais être présentée comme un total exact.
+        bool revenus_debordement = false;
+        bool depenses_debordement = false;
     };
     QList<TotauxMois> totaux_par_mois(const QDate &date_reference, int nombre_mois = 6) const;
 

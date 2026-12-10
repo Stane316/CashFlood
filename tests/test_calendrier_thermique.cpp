@@ -5,7 +5,11 @@
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>
+#include <QHelpEvent>
+#include <QToolTip>
+#include <QDir>
 #include <cmath>
+#include "core/formatage_montant.h"
 #include "ui/theme.h"
 #include "ui/widgets/calendrier_thermique.h"
 
@@ -80,6 +84,48 @@ private slots:
         widget.periode_suivante(); QCOMPARE(widget.fin_visible(), widget.fin());
         widget.resize(1100, 160); QCOMPARE(widget.mois_visibles(), 12);
         QCOMPARE(widget.debut_visible(), widget.debut());
+    }
+    void infobulle_avant_clic_et_largeur_utilisee()
+    {
+        CalendrierThermique widget; widget.resize(1440,160);
+        DepenseJour jour; jour.date=QDate(2026,11,12); jour.montant=8500; jour.nombre=3;
+        widget.definir_donnees(QDate(2026,11,30), QList<DepenseJour>() << jour);
+        widget.show(); QTest::qWait(30);
+        const QRect r=widget.rectangle_jour(jour.date); QVERIFY(r.width()>12);
+        QSignalSpy clic(&widget, &CalendrierThermique::jour_choisi);
+        QHelpEvent aide(QEvent::ToolTip,r.center(),widget.mapToGlobal(r.center()));
+        QApplication::sendEvent(&widget,&aide);
+        QCOMPARE(QToolTip::text(), widget.texte_jour(jour.date));
+        QVERIFY(QToolTip::text().contains(formater_montant(8500)));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("3 opération")));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("novembre")));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("Cliquez")));
+        QCOMPARE(clic.count(),0);
+        const QString dossier=qEnvironmentVariable("CAL_PREUVES");
+        if (!dossier.isEmpty()) {
+            QDir().mkpath(dossier); bool capture=false;
+            for (QWidget *w : QApplication::topLevelWidgets()) {
+                if (w->isVisible() && (w->windowFlags() & Qt::WindowType_Mask)==Qt::ToolTip) {
+                    capture=w->grab().save(dossier+QStringLiteral("/analyse_tooltip.png")); if(capture) break;
+                }
+            }
+            QVERIFY(capture);
+        }
+        QToolTip::hideText();
+    }
+    void tooltip_revenus_depenses_et_jour_sans_operation()
+    {
+        CalendrierThermique c; c.resize(1100,160);
+        DepenseJour jour; jour.date=QDate(2026,11,12); jour.montant=8500; jour.nombre=3; jour.revenus=12000; jour.nombre_revenus=2;
+        DepenseJour seul; seul.date=QDate(2026,11,13); seul.revenus=700; seul.nombre_revenus=1;
+        c.definir_donnees(QDate(2026,11,30),QList<DepenseJour>() << jour << seul);
+        const QString texte=c.texte_jour(jour.date);
+        QVERIFY(texte.contains(QStringLiteral("5 opération")));
+        QVERIFY(texte.contains(formater_montant(8500))); QVERIFY(texte.contains(formater_montant(12000)));
+        QVERIFY(texte.contains(formater_montant(3500))); QVERIFY(texte.contains(QStringLiteral("Flux net")));
+        QVERIFY(c.texte_jour(seul.date).contains(formater_montant(700)));
+        QCOMPARE(c.niveau_jour(seul.date),0);
+        QVERIFY(c.texte_jour(QDate(2026,11,14)).contains(QStringLiteral("Aucune opération")));
     }
     void periode_vide()
     {

@@ -11,6 +11,8 @@ struct DepenseJour
 {
     QDate date;
     qint64 montant = 0;
-    int nombre = 0;
+    int nombre = 0; // nombre de dépenses
+    qint64 revenus = 0;
+    int nombre_revenus = 0;
 };
 #endif // DEPENSE_JOUR_H

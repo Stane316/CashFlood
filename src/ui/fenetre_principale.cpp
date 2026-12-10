@@ -19,6 +19,7 @@
 #include <QLabel>
 #include <QInputDialog>
 #include <QMessageBox>
+#include <QMenuBar>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
@@ -266,6 +267,11 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     }
     if (m_contexte.donnees) {
         connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees, this, &FenetrePrincipale::actualiser_indicateur_demo);
+        // Le signal est émis depuis le dialogue avant sa fermeture : différer le basculement
+        // pour couvrir aussi la réinitialisation lancée depuis Réglages.
+        connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees, this, [this]() {
+            QTimer::singleShot(0, this, &FenetrePrincipale::demarrer_accueil);
+        });
     }
     actualiser_indicateur_demo();
 }
@@ -550,7 +556,7 @@ void FenetrePrincipale::rafraichir_pastilles()
 
 void FenetrePrincipale::afficher_page(int index)
 {
-    if (index < 0 || index >= m_pages->count()) {
+    if (m_accueil_integre || index < 0 || index >= m_pages->count()) {
         return;
     }
 
@@ -833,6 +839,8 @@ void FenetrePrincipale::reinitialiser_donnees()
         m_contexte.budgets->oublier_alertes();
     }
     notifier(tr("Données effacées"), Toast::Type::succes);
+    // La préférence a déjà été réinitialisée atomiquement dans vider_donnees().
+    demarrer_accueil();
 }
 
 void FenetrePrincipale::notifier(const QString &texte, Toast::Type type, const QString &action,
@@ -1026,42 +1034,57 @@ void FenetrePrincipale::closeEvent(QCloseEvent *evenement)
     QMainWindow::closeEvent(evenement);
 }
 
-// S09 : la fenêtre est déjà montrée quand main programme cet appel.
+// L'accueil est un état de la pile centrale existante.
 void FenetrePrincipale::demarrer_accueil()
 {
-    if (!m_contexte.est_base_ouverte || !m_contexte.parametres || !m_contexte.comptes || !m_contexte.demo
-        || m_contexte.parametres->premier_lancement_fait() || m_contexte.demo->contient_donnees_financieres()
-        || metadonnees_personnelles(m_contexte)) return;
-    for (;;) {
-        DialogueAccueil accueil(m_contexte.parametres, this);
-        const int parcours = accueil.exec();
-        if (parcours == DialogueAccueil::Exemple && !charger_exemple(accueil.profil(), accueil.jour())) {
-            continue;
+    if (m_accueil_integre || !m_pages || !m_contexte.est_base_ouverte || !m_contexte.parametres
+        || !m_contexte.comptes || !m_contexte.demo || m_contexte.parametres->premier_lancement_fait()
+        || m_contexte.demo->contient_donnees_financieres() || metadonnees_personnelles(m_contexte)) return;
+    DialogueAccueil *accueil = new DialogueAccueil(m_contexte.parametres, m_pages);
+    accueil->setWindowFlags(Qt::Widget);
+    accueil->setModal(false);
+    m_accueil_integre=accueil;
+    m_pages->addWidget(accueil);
+    m_pages->setCurrentWidget(accueil);
+    if (m_barre_navigation) m_barre_navigation->setVisible(false);
+    menuBar()->setEnabled(false);
+    m_titre_page->setText(tr("Bienvenue dans Cash Flood"));
+    m_sous_titre_page->setText(tr("Choisissez comment commencer."));
+    connect(accueil, &QDialog::finished, this, [this,accueil](int parcours) {
+        const bool exemple_deja_charge=accueil->property("exempleChargePourAccueil").toBool();
+        if (exemple_deja_charge && parcours != DialogueAccueil::Exemple) {
+            Composants::informer(this,tr("Premier lancement"),tr("L'exemple a déjà été chargé. Terminez son initialisation sans le charger à nouveau."));
+            accueil->show(); m_pages->setCurrentWidget(accueil); return;
         }
-        const Resultat jour = m_contexte.parametres->definir_jour_debut_mois(accueil.jour());
+        if (parcours == DialogueAccueil::Exemple && !exemple_deja_charge) {
+            if (!charger_exemple(accueil->profil(), accueil->jour())) {
+                accueil->show(); m_pages->setCurrentWidget(accueil); return;
+            }
+            // Un échec d'écriture des réglages ne doit jamais ajouter deux fois l'exemple.
+            accueil->setProperty("exempleChargePourAccueil",true);
+        }
+        const Resultat jour=m_contexte.parametres->definir_jour_debut_mois(accueil->jour());
         if (!jour.est_succes()) {
-            Composants::informer(this, tr("Réglage"), jour.message());
+            Composants::informer(this,tr("Réglage"),jour.message());
+            accueil->show(); m_pages->setCurrentWidget(accueil); return;
         }
-        const auto pref = accueil.preference();
+        const auto pref=accueil->preference();
         choisir_apparence(pref == ServiceParametres::PreferenceTheme::Sombre ? Apparence::Sombre :
                           pref == ServiceParametres::PreferenceTheme::Systeme ? Apparence::Systeme : Apparence::Clair);
-        const Resultat marque = m_contexte.parametres->definir_premier_lancement_fait(true);
+        const Resultat marque=m_contexte.parametres->definir_premier_lancement_fait(true);
         if (!marque.est_succes()) {
-            Composants::informer(this, tr("Premier lancement"), marque.message());
+            Composants::informer(this,tr("Premier lancement"),marque.message());
+            accueil->show(); m_pages->setCurrentWidget(accueil); return;
         }
+        m_pages->removeWidget(accueil); m_accueil_integre.clear(); accueil->deleteLater();
+        if (m_barre_navigation) m_barre_navigation->setVisible(true);
+        menuBar()->setEnabled(true);
         if (parcours == DialogueAccueil::Creer) {
             afficher_page(PagesFenetre::Comptes);
-            if (m_page_comptes) {
-                m_page_comptes->action_principale();
-            }
-        } else if (parcours == DialogueAccueil::Passer) {
-            afficher_page(PagesFenetre::Comptes);
-        } else {
-            afficher_page(PagesFenetre::TableauDeBord);
-            signaler_budgets_demo();
-        }
-        break;
-    }
+            if (m_page_comptes) m_page_comptes->action_principale();
+        } else if (parcours == DialogueAccueil::Passer) afficher_page(PagesFenetre::Comptes);
+        else { afficher_page(PagesFenetre::TableauDeBord); signaler_budgets_demo(); }
+    });
 }
 
 void FenetrePrincipale::charger_exemple_menu()
@@ -1069,7 +1092,7 @@ void FenetrePrincipale::charger_exemple_menu()
     if (!m_contexte.demo) {
         return;
     }
-    const QStringList choix = QStringList() << tr("Équilibré") << tr("Dépensier") << tr("Épargnant");
+    const QStringList choix = QStringList() << tr("Équilibré") << tr("Dépensier") << tr("Épargnant") << tr("Épargne intensive");
     bool ok = false;
     const QString nom = QInputDialog::getItem(this, tr("Charger un exemple"), tr("Profil :"), choix, 0, false, &ok);
     if (!ok) {
@@ -1077,7 +1100,8 @@ void FenetrePrincipale::charger_exemple_menu()
     }
     const int index = choix.indexOf(nom);
     if (charger_exemple(index == 1 ? PlanDemo::Profil::Depensier :
-                        index == 2 ? PlanDemo::Profil::Epargnant : PlanDemo::Profil::Equilibre)) {
+                        index == 2 ? PlanDemo::Profil::Epargnant :
+                        index == 3 ? PlanDemo::Profil::EpargneIntensive : PlanDemo::Profil::Equilibre)) {
         signaler_budgets_demo();
     }
 }

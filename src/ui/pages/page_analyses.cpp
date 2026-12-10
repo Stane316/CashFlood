@@ -39,6 +39,8 @@ PageAnalyses::PageAnalyses(ServiceTransaction *transactions, ServiceCategorie *c
     precedent->setObjectName(QStringLiteral("calendrier_precedent"));
     suivant->setObjectName(QStringLiteral("calendrier_suivant"));
     periode->setObjectName(QStringLiteral("calendrier_periode"));
+    precedent->setToolTip(tr("Afficher la période précédente du calendrier des dépenses."));
+    suivant->setToolTip(tr("Afficher la période suivante du calendrier des dépenses."));
     navigation->addWidget(precedent); navigation->addWidget(periode, 1); navigation->addWidget(suivant);
     layout->addLayout(navigation);
     connect(precedent, &QPushButton::clicked, m_calendrier, &CalendrierThermique::periode_precedente);
@@ -127,6 +129,19 @@ void PageAnalyses::rafraichir_si_necessaire()
     QList<Transaction> operations;
     for (const ActiviteJour &groupe : groupes) {
         noms.insert(groupe.categorie_id, groupe.categorie_nom);
+        if (groupe.type == TypeTransaction::revenu) {
+            DepenseJour &jour = par_date[groupe.date];
+            if (groupe.montant > std::numeric_limits<qint64>::max() - jour.revenus ||
+                groupe.nombre > std::numeric_limits<int>::max() - jour.nombre_revenus) {
+                m_calendrier->definir_donnees(date, QList<DepenseJour>());
+                m_synthese->setText(tr("Données indisponibles."));
+                m_explication->setText(tr("Montants trop élevés pour calculer cette journée."));
+                m_explication->show(); m_complement->hide();
+                for (int i=0;i<3;++i) m_cartes[i]->hide();
+                return;
+            }
+            jour.date = groupe.date; jour.revenus += groupe.montant; jour.nombre_revenus += groupe.nombre;
+        }
         if (groupe.type == TypeTransaction::depense) {
             DepenseJour &jour = par_date[groupe.date];
             if (groupe.montant > std::numeric_limits<qint64>::max() - jour.montant ||

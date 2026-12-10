@@ -28,6 +28,8 @@ class QLabel;
 class QCheckBox;
 class QListWidget;
 class QResizeEvent;
+class QShowEvent;
+class QPushButton;
 class ServiceBudget;
 
 class VueGraphiques : public QWidget
@@ -49,6 +51,8 @@ protected:
     // 250 px, Qt coupe les etiquettes ; quatre y tiennent entiers. Le changement ne se fait
     // qu'au franchissement d'un seuil, jamais a chaque pixel.
     void resizeEvent(QResizeEvent *evenement) override;
+    void showEvent(QShowEvent *evenement) override;
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
 
 private:
     void construire_interface();
@@ -58,7 +62,7 @@ private:
     // de l'axe, et la place de la legende du camembert.
     void ajuster_affichage();
     void dessiner_camembert(const QDate &aujourdhui);
-    void dessiner_barres(const QDate &aujourdhui);
+    void dessiner_barres(const QDate &aujourdhui, bool animer_changement = false);
 
     ServiceBudget *m_service;
 
@@ -68,6 +72,12 @@ private:
     QLabel *m_detail_mois = nullptr;
     QListWidget *m_liste_mois = nullptr;
     QCheckBox *m_animation_mois = nullptr;
+    QCheckBox *m_compat_animation = nullptr;
+    QPushButton *m_rejouer = nullptr;
+    bool m_premiere_entree = true;
+    bool m_rejeu_en_cours = false;
+    QString m_signature_barres;
+    bool m_signature_barres_connue = false;
     QDate m_mois_selectionne;
     int m_serie_selectionnee = -1;
     QLabel *m_detail_categories = nullptr;

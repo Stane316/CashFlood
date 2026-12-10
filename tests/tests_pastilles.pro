@@ -81,3 +81,14 @@ SOURCES += $$PWD/test_s22_pie.cpp
 
 # S23 : interaction et exactitude des barres.
 SOURCES += $$PWD/test_s23_barres.cpp
+
+# Correction UX : stabilité géométrique du pie.
+SOURCES += $$PWD/test_stabilisation_pie.cpp
+
+SOURCES += $$PWD/test_finalisation_barres.cpp
+
+# Suivi UX : erreur SQLite distinguée d’une période vide.
+SOURCES += $$PWD/test_suivi_pie_sql.cpp
+
+# Regressions de la reprise graphique.
+SOURCES += $$PWD/test_reprise_graphiques.cpp

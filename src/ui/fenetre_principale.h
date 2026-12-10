@@ -179,6 +179,7 @@ private:
     PageReglages *m_page_reglages = nullptr;
     PageTableauDeBord *m_page_tableau_de_bord = nullptr;
     QStackedWidget *m_pages = nullptr;
+    QPointer<QWidget> m_accueil_integre;
     QLabel *m_titre_page = nullptr;
     QLabel *m_sous_titre_page = nullptr;
     QLabel *m_etiquette_etat = nullptr;

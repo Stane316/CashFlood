@@ -25,3 +25,7 @@ include($$PWD/src/ui/ui.pri)
 include($$PWD/src/bonus/bonus.pri)
 
 SOURCES += $$PWD/src/main.cpp
+
+# Identité applicative : PNG embarqué pour Qt même sans module SVG ; ICO natif Windows.
+RESOURCES += $$PWD/resources/cashflood.qrc
+win32: RC_ICONS = $$PWD/resources/cashflood.ico

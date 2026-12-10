@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QTabWidget>
+#include "core/formatage_montant.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_categorie.h"
@@ -120,6 +121,35 @@ private slots:
         page->effacer_filtres(); QCOMPARE(barre->nombre_criteres_avances(), 0);
         QCOMPARE(page->transactions_affichees().size(), 90);
         Theme::appliquer(Theme::Mode::Clair);
+    }
+    void plusieurs_transactions_date_exacte()
+    {
+        Services s; const QDate maintenant=QDate::currentDate();
+        QVERIFY(s.demo.charger(PlanDemo::Profil::Depensier, maintenant, 0xB2, false).est_succes());
+        QSqlQuery q(s.base.base()); QVERIFY(q.exec(QStringLiteral("DELETE FROM transactions")));
+        QVERIFY(q.exec(QStringLiteral("SELECT id FROM comptes ORDER BY id LIMIT 1"))); QVERIFY(q.next()); const int compte=q.value(0).toInt();
+        QVERIFY(q.exec(QStringLiteral("SELECT id FROM categories ORDER BY id LIMIT 1"))); QVERIFY(q.next()); const int cat=q.value(0).toInt();
+        const QDate jour=maintenant.addDays(-2);
+        for (int i=0;i<3;++i) {
+            QVERIFY(q.prepare(QStringLiteral("INSERT INTO transactions (compte_id,categorie_id,type,montant,date_operation,description) VALUES (?,?,?,?,?,?)")));
+            q.addBindValue(compte); q.addBindValue(cat); q.addBindValue(i==1 ? QStringLiteral("revenu") : QStringLiteral("depense"));
+            q.addBindValue(100+i); q.addBindValue((i==2 ? jour.addDays(1) : jour).toString(Qt::ISODate)); q.addBindValue(QStringLiteral("date-test")); QVERIFY(q.exec());
+        }
+        FenetrePrincipale fenetre(s.contexte()); fenetre.resize(960,600); fenetre.show(); QTest::qWait(100);
+        QTabWidget *onglets=fenetre.findChild<QTabWidget *>(QStringLiteral("onglets_tableau_de_bord")); QVERIFY(onglets);
+        int analyses=-1; for(int i=0;i<onglets->count();++i) if(onglets->tabText(i)==QStringLiteral("Analyses")) analyses=i;
+        QVERIFY(analyses>=0); onglets->setCurrentIndex(analyses); QTest::qWait(100);
+        CalendrierThermique *cal=fenetre.findChild<CalendrierThermique *>(); QVERIFY(cal);
+        QVERIFY(cal->rectangle_jour(jour).isValid());
+        const QString info=cal->texte_jour(jour);
+        QVERIFY(info.contains(QStringLiteral("2 opération")));
+        QVERIFY(info.contains(formater_montant(100))); QVERIFY(info.contains(formater_montant(101)));
+        QVERIFY(info.contains(formater_montant(1)));
+        QTest::mouseClick(cal,Qt::LeftButton,Qt::NoModifier,cal->rectangle_jour(jour).center());
+        PageTransactions *page=fenetre.findChild<PageTransactions *>(); QVERIFY(page); QVERIFY(page->isVisible());
+        QCOMPARE(page->transactions_affichees().size(),2);
+        for (const Transaction &t : page->transactions_affichees()) QCOMPARE(t.date_operation,jour);
+        capture(&fenetre,QStringLiteral("06_transactions_jour_exact.png"));
     }
     void cache_erreur_et_performance()
     {

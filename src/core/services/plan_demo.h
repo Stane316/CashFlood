@@ -19,7 +19,7 @@
 class PlanDemo
 {
 public:
-    enum class Profil { Equilibre, Depensier, Epargnant };
+    enum class Profil { Equilibre, Depensier, Epargnant, EpargneIntensive };
     struct Operation {
         int compte = 0;
         int categorie = 0; // 0 alimentation, 1 transport, 2 loisirs, 3 revenu

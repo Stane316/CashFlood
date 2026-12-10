@@ -130,7 +130,9 @@ Resultat ServiceParametres::definir_preference_theme(PreferenceTheme preference)
     return Resultat::ok();
 }
 
-// S09 : une cle absente ou non reconnue ne signifie pas que l'accueil a ete termine.
+// Valeurs : clé absente ou « 0 » = jamais terminé ; « 1 » = terminé ;
+// « reinitialise » = parcours explicitement réactivé par l'effacement transactionnel.
+// Toute valeur autre que « 1 » laisse l'accueil disponible sous les gardes de données.
 bool ServiceParametres::premier_lancement_fait() const
 {
     return m_depot && m_depot->valeur(CLE_PREMIER_LANCEMENT_FAIT) == QStringLiteral("1");

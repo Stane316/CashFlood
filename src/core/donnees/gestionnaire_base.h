@@ -54,7 +54,7 @@ public:
 
     // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
     // Les parametres sont conserves : ce sont des preferences, pas des donnees financieres.
-    Resultat vider_donnees();
+    Resultat vider_donnees(bool reactiver_accueil = false);
 
 private:
     // Prepare une base fraichement ouverte : cles etrangeres puis schema si la base est

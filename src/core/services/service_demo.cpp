@@ -112,7 +112,7 @@ Resultat ServiceDemo::charger(PlanDemo::Profil profil, const QDate &date, quint3
             const qint64 plafonds_standard[] = {105000, 78000, 78000};
             const qint64 plafonds_epargnant[] = {135000, 100000, 100000};
             for (int i = 0; i < 3; ++i) {
-                const qint64 plafond = profil == PlanDemo::Profil::Epargnant
+                const qint64 plafond = (profil == PlanDemo::Profil::Epargnant || profil == PlanDemo::Profil::EpargneIntensive)
                                            ? plafonds_epargnant[i] : plafonds_standard[i];
                 resultat = m_budgets->creer(noms[i], plafond, QList<int>() << categories[i]);
                 if (!resultat.est_succes()) {
@@ -151,6 +151,7 @@ Resultat ServiceDemo::charger(PlanDemo::Profil profil, const QDate &date, quint3
             case PlanDemo::Profil::Equilibre: libelle = QStringLiteral("équilibré"); break;
             case PlanDemo::Profil::Depensier: libelle = QStringLiteral("dépensier"); break;
             case PlanDemo::Profil::Epargnant: libelle = QStringLiteral("épargnant"); break;
+            case PlanDemo::Profil::EpargneIntensive: libelle = QStringLiteral("épargne intensive"); break;
             }
             resultat = m_parametres->definir_profil_demo(libelle);
             if (resultat.est_succes()) {

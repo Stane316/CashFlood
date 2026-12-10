@@ -9,6 +9,7 @@
 //            pretes et n'en sait pas plus (RT-13, COUCHE-02).
 // ----------------------------------------------------------------------------
 #include <QApplication>
+#include <QIcon>
 #include <QStyleFactory>
 #include <QCoreApplication>
 #include <QDir>
@@ -57,6 +58,7 @@ QString chemin_par_defaut()
 int main(int argc, char *argv[])
 {
     QApplication application(argc, argv);
+    application.setWindowIcon(QIcon(QStringLiteral(":/identite/cashflood.png")));
 
     // Ces deux noms doivent etre fixes AVANT toute ouverture de base : Qt s'en sert pour
     // choisir le dossier de donnees (QStandardPaths). Sans eux, ce dossier porte le nom
@@ -171,8 +173,9 @@ int main(int argc, char *argv[])
     contexte.demo = &service_demo;
 
     FenetrePrincipale fenetre(contexte);
+    // L’état initial est choisi avant le premier affichage de la fenêtre.
+    fenetre.demarrer_accueil();
     fenetre.show();
-    QTimer::singleShot(0, &fenetre, &FenetrePrincipale::demarrer_accueil);
 
     return application.exec();
 }
