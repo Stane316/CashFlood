@@ -45,6 +45,7 @@
 #include "core/services/service_restauration.h"
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
+#include "core/services/service_epargne.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
@@ -185,7 +186,8 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // zero) — c'est l'etape U6 de la fiche M5, faite ici en une seule fois.
         m_page_budgets = new PageBudgets(m_contexte.budgets, m_contexte.categories,
                                          m_contexte.parametres, m_contexte.transactions,
-                                         m_contexte.comptes, m_contexte.donnees);
+                                         m_contexte.comptes, m_contexte.donnees,
+                                         m_contexte.epargne);
         // L9 (M5-U-2) : la page des reglages REMPLACE l'entree qui n'existait pas encore.
         // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
         // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
@@ -204,6 +206,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // gardent leur numero : rien de ce qui les nomme ne change.
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
         m_page_tableau_de_bord->installer_analyses(m_contexte.transactions, m_contexte.categories);
+        m_page_tableau_de_bord->installer_epargne(m_contexte.epargne);
         connect(m_page_tableau_de_bord, &PageTableauDeBord::jour_choisi, this,
                 [this](const QDate &date) {
                     if (m_page_transactions) {
@@ -269,7 +272,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
                 m_page_budgets->rafraichir_affichage();
                 m_page_categories->rafraichir();
                 m_page_tableau_de_bord->rafraichir();
-                m_page_reglages->set_informations_base(m_contexte.chemin_base, 4);
+                m_page_reglages->set_informations_base(m_contexte.chemin_base, 5);
                 m_page_reglages->rafraichir_affichage();
                 rafraichir_pastilles();
                 actualiser_indicateur_demo();

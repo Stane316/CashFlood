@@ -17,8 +17,9 @@
 namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
-// Sprint 08 : 3 -> 4 (etiquettes libres, BO-3).
-const int VERSION_SCHEMA_ACTUELLE = 4;
+// S13 : 4 -> 5 (objectifs et versements explicites d'epargne).
+const int VERSION_SCHEMA_ACTUELLE = 5;
+const int VERSION_SCHEMA_V4 = 4;
 
 // Version intermediaire : une migration ecrit la version qu'elle PRODUIT, jamais la version
 // courante. Sans cela, une base v1 serait annotee « 3 » des la premiere etape alors que la
@@ -27,9 +28,8 @@ const int VERSION_SCHEMA_ACTUELLE = 4;
 const int VERSION_SCHEMA_V2 = 2;
 
 // Meme raison que VERSION_SCHEMA_V2, et c'est un piege qui a failli etre pose au sprint 08 :
-// la migration v2 -> v3 ecrivait VERSION_SCHEMA_ACTUELLE, qui vaut desormais 4. Une base v2
-// aurait donc ete annotee « 4 » alors que les tables d'etiquettes manqueraient encore, et
-// l'ouverture suivante n'aurait plus rien migre du tout. Chaque migration ecrit la version
+// chaque migration doit ecrire la version qu'elle produit (v2 -> v3 = 3, v3 -> v4 = 4),
+// jamais la version actuelle. Une base intermediaire serait sinon annotee trop recente. Chaque migration ecrit la version
 // qu'elle PRODUIT.
 const int VERSION_SCHEMA_V3 = 3;
 
@@ -67,6 +67,7 @@ QString ordre_creation_transactions(const QString &nom_table)
 // Une entree par ordre SQL : QSqlQuery refuse plusieurs ordres dans un seul exec().
 QStringList ordres_schema();
 QStringList ordres_schema_v4();
+QStringList ordres_schema_v5();
 
 QStringList ordres_schema()
 {
@@ -135,7 +136,40 @@ QStringList ordres_schema()
            // etiquette » est celle du filtre, donc celle qu'on pose tout le temps.
            << QStringLiteral(
                   "CREATE INDEX idx_transaction_etiquettes_etiquette ON "
-                      "transaction_etiquettes(etiquette_id)");
+                      "transaction_etiquettes(etiquette_id)")
+           // --- Schema v5 (S13, N-8) : objectifs et versements explicites -------------
+           // Le total est une projection materialisee maintenue dans la transaction du depot;
+           // les lignes de versement restent la seule source de verite. Le lien de transaction
+           // est declaratif et ON DELETE SET NULL preserve le versement si sa reference disparait.
+           << QStringLiteral("CREATE TABLE objectifs_epargne ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  nom TEXT NOT NULL CHECK (length(trim(nom)) BETWEEN 1 AND 80),"
+                             "  montant_cible_cents INTEGER NOT NULL CHECK (montant_cible_cents > 0),"
+                             "  montant_epargne_cents INTEGER NOT NULL DEFAULT 0 "
+                             "      CHECK (montant_epargne_cents >= 0),"
+                             "  date_echeance TEXT NULL CHECK (date_echeance IS NULL OR "
+                             "      (date_echeance GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+                             "       AND date(date_echeance) IS NOT NULL)),"
+                             "  date_creation TEXT NOT NULL CHECK ("
+                             "      date_creation GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+                             "      AND date(date_creation) IS NOT NULL),"
+                             "  cloture INTEGER NOT NULL DEFAULT 0 CHECK (cloture IN (0, 1)),"
+                             "  note TEXT NOT NULL DEFAULT '')")
+           << QStringLiteral("CREATE TABLE versements_epargne ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  objectif_id INTEGER NOT NULL REFERENCES objectifs_epargne(id) "
+                             "      ON DELETE CASCADE,"
+                             "  montant_cents INTEGER NOT NULL CHECK (montant_cents > 0),"
+                             "  date TEXT NOT NULL CHECK ("
+                             "      date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' "
+                             "      AND date(date) IS NOT NULL),"
+                             "  note TEXT NOT NULL DEFAULT '',"
+                             "  transaction_id INTEGER NULL REFERENCES transactions(id) "
+                             "      ON DELETE SET NULL)")
+           << QStringLiteral("CREATE INDEX idx_objectifs_epargne_echeance ON "
+                             "objectifs_epargne(cloture, date_echeance)")
+           << QStringLiteral("CREATE INDEX idx_versements_epargne_objectif_date ON "
+                             "versements_epargne(objectif_id, date, id)");
 }
 
 // Les ordres SQL de la v4, dans l'ordre. Une seule definition, lue par le schema neuf ET par
@@ -153,6 +187,23 @@ QStringList ordres_schema_v4()
         }
     }
     return v4;
+}
+
+// Les objets v5 sont ajoutes a part pour que la migration v3 -> v4 continue a creer
+// exactement la v4 et ecrive explicitement user_version=4.
+QStringList ordres_schema_v5()
+{
+    QStringList v5;
+    const QStringList tous = ordres_schema();
+    for (const QString &ordre : tous) {
+        if (ordre.startsWith(QStringLiteral("CREATE TABLE objectifs_epargne"))
+            || ordre.startsWith(QStringLiteral("CREATE TABLE versements_epargne"))
+            || ordre.startsWith(QStringLiteral("CREATE INDEX idx_objectifs_epargne"))
+            || ordre.startsWith(QStringLiteral("CREATE INDEX idx_versements_epargne"))) {
+            v5.append(ordre);
+        }
+    }
+    return v5;
 }
 
 // Noms des categories creees au premier lancement (decision PQ-5). "Divers" est la derniere.
@@ -244,7 +295,7 @@ Resultat GestionnaireBase::preparer_base()
     // l'utilisateur sont dedans).
     if (version == 1) {
         // Chaine : chaque etape met a niveau d'UNE version, et la suivante reprend la main.
-        // Une base v1 traverse donc v1 -> v2 -> v3 -> v4 dans la meme ouverture.
+        // Une base v1 traverse donc v1 -> v2 -> v3 -> v4 -> v5 dans la meme ouverture.
         const Resultat vers_v2 = migrer_v1_vers_v2();
         if (!vers_v2.est_succes()) {
             return vers_v2;
@@ -253,7 +304,11 @@ Resultat GestionnaireBase::preparer_base()
         if (!vers_v3.est_succes()) {
             return vers_v3;
         }
-        return migrer_v3_vers_v4();
+        const Resultat vers_v4 = migrer_v3_vers_v4();
+        if (!vers_v4.est_succes()) {
+            return vers_v4;
+        }
+        return migrer_v4_vers_v5();
     }
 
     if (version == 2) {
@@ -261,12 +316,22 @@ Resultat GestionnaireBase::preparer_base()
         if (!vers_v3.est_succes()) {
             return vers_v3;
         }
-        return migrer_v3_vers_v4();
+        const Resultat vers_v4 = migrer_v3_vers_v4();
+        if (!vers_v4.est_succes()) {
+            return vers_v4;
+        }
+        return migrer_v4_vers_v5();
     }
 
-    // Base v3 : celle de tous les postes avant le sprint 08. On ajoute les etiquettes.
+    // Base v3 : elle reçoit d'abord les étiquettes v4, puis les tables v5.
     if (version == 3) {
-        return migrer_v3_vers_v4();
+        const Resultat vers_v4 = migrer_v3_vers_v4();
+        return vers_v4.est_succes() ? migrer_v4_vers_v5() : vers_v4;
+    }
+
+    // Base v4 : migration additive d'objectifs et de versements.
+    if (version == VERSION_SCHEMA_V4) {
+        return migrer_v4_vers_v5();
     }
 
     // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
@@ -590,7 +655,7 @@ Resultat GestionnaireBase::migrer_v3_vers_v4()
     QSqlQuery requete(m_base);
     const QStringList ordres = ordres_schema_v4()
                                << QStringLiteral("PRAGMA user_version = %1")
-                                      .arg(VERSION_SCHEMA_ACTUELLE);
+                                      .arg(VERSION_SCHEMA_V4);
 
     for (const QString &ordre : ordres) {
         if (!requete.exec(ordre)) {
@@ -608,6 +673,34 @@ Resultat GestionnaireBase::migrer_v3_vers_v4()
         return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
     }
 
+    return Resultat::ok();
+}
+
+Resultat GestionnaireBase::migrer_v4_vers_v5()
+{
+    // Migration strictement additive : aucune table v4 n'est reconstruite ou re-ecrite.
+    if (!commencer()) {
+        return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
+    }
+
+    QSqlQuery requete(m_base);
+    const QStringList ordres = ordres_schema_v5()
+                               << QStringLiteral("PRAGMA user_version = %1")
+                                      .arg(VERSION_SCHEMA_ACTUELLE);
+    for (const QString &ordre : ordres) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Mise a niveau v4 -> v5 impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+    requete.finish();
+    if (!valider()) {
+        annuler();
+        return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
+    }
     return Resultat::ok();
 }
 
@@ -662,6 +755,7 @@ Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
     // Les liaisons partent avant les etiquettes (la cascade s'en chargerait, mais l'ordre
     // explicite ne depend d'aucun PRAGMA).
     const QStringList ordres = QStringList()
+        << QStringLiteral("DELETE FROM objectifs_epargne")
         << QStringLiteral("DELETE FROM transaction_etiquettes")
         << QStringLiteral("DELETE FROM etiquettes")
         << QStringLiteral("DELETE FROM transactions")

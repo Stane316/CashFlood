@@ -65,19 +65,18 @@ private:
 private slots:
     // --- A a F : ce que ouvrir() prepare ---
 
-    void ouverture_cree_huit_tables()
+    void ouverture_cree_dix_tables()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")),
-                 // Sprint 08 : six tables + les deux de la v4 (etiquettes,
-                 // transaction_etiquettes).
-                 qint64(8));
+                 // S13 : les huit tables précédentes + deux tables v5 (objectifs, versements).
+                 qint64(10));
     }
 
-    void ouverture_cree_cinq_index()
+    void ouverture_cree_sept_index()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
@@ -86,16 +85,16 @@ private slots:
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'index' AND name NOT LIKE 'sqlite_%'")),
-                 // Sprint 08 : quatre index + celui de transaction_etiquettes(etiquette_id).
-                 qint64(5));
+                 // S13 : cinq index v4 + deux index de suivi des objectifs/versements.
+                 qint64(7));
     }
 
-    void version_schema_vaut_quatre()
+    void version_schema_vaut_cinq()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        // Sprint 08 : le schema courant est la v4 (etiquettes libres, BO-3).
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        // S13 : le schéma courant est la v5 (objectifs et versements explicites).
+        QCOMPARE(gestionnaire.version_schema(), 5);
     }
 
     void categories_par_defaut_presentes()
@@ -147,7 +146,7 @@ private slots:
         QVERIFY(second.ouvrir(chemin).est_succes());
         QCOMPARE(compter(second.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
                  qint64(9));
-        QCOMPARE(second.version_schema(), 4);
+        QCOMPARE(second.version_schema(), 5);
     }
 
     void cles_etrangeres_actives()
@@ -295,7 +294,7 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        QCOMPARE(gestionnaire.version_schema(), 5);
     }
 
     void ouvrir_un_dossier_inexistant_renvoie_une_erreur()
@@ -366,7 +365,7 @@ private slots:
             qint64(1));
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")),
                  qint64(1));
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        QCOMPARE(gestionnaire.version_schema(), 5);
     }
 
     // Fabrique un fichier de base au schema v1 (celui d'avant la contrainte CHECK), avec un
@@ -512,7 +511,7 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
         // v2 -> v3 -> v4 : la version finale est celle du code.
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        QCOMPARE(gestionnaire.version_schema(), 5);
 
         // Les rangs reprennent les identifiants : l'ordre affiche jusque-la est conserve.
         {
@@ -569,7 +568,7 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
         // v1 -> v2 -> v3 -> v4 : la version finale est celle du code, pas celle de l'etape.
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        QCOMPARE(gestionnaire.version_schema(), 5);
 
         // La transaction de la v1 est toujours la, avec sa date et sa description.
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
@@ -620,7 +619,7 @@ private slots:
         // Et une reouverture ne refait rien.
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 4);
+        QCOMPARE(gestionnaire.version_schema(), 5);
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(2));
     }

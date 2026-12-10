@@ -20,6 +20,8 @@
 #include "core/formatage_montant.h"
 #include "core/modele/progression_budget.h"
 #include "core/services/service_budget.h"
+#include "core/services/service_epargne.h"
+#include "core/modele/objectif_epargne.h"
 #include "ui/composants.h"
 #include "ui/pages/page_analyses.h"
 #include "ui/graphiques/graphiques.h"
@@ -207,6 +209,14 @@ void PageTableauDeBord::construire_interface()
     m_grille_kpi->addWidget(m_carte_budget, 0, 3);
     page->addWidget(m_rangee_kpi);
 
+    // S13 : un résumé d'objectif visible sur l'accueil, alimenté exclusivement par les
+    // versements déclarés (aucune lecture de solde ni de transaction).
+    m_ligne_epargne = new QLabel(this);
+    m_ligne_epargne->setObjectName(QStringLiteral("resume_objectif_epargne"));
+    m_ligne_epargne->setWordWrap(true);
+    Theme::appliquer_variante(m_ligne_epargne, QStringLiteral("etiquetteSecondaire"));
+    page->addWidget(m_ligne_epargne);
+
     // --- L'état vide -----------------------------------------------------------
     // « Aucun compte » n'est pas une erreur : c'est le premier jour. La carte « Pour
     // commencer » n'est pas une carte au sens du produit — c'est un écran d'accueil, centré
@@ -359,6 +369,39 @@ void PageTableauDeBord::construire_interface()
     }
 }
 
+void PageTableauDeBord::installer_epargne(ServiceEpargne *epargne)
+{
+    if (m_service_epargne != nullptr) {
+        disconnect(m_service_epargne, nullptr, this, nullptr);
+    }
+    m_service_epargne = epargne;
+    if (m_service_epargne != nullptr) {
+        connect(m_service_epargne, &ServiceEpargne::objectifs_modifies, this,
+                &PageTableauDeBord::rafraichir_objectif_epargne);
+    }
+    rafraichir_objectif_epargne();
+}
+
+void PageTableauDeBord::rafraichir_objectif_epargne()
+{
+    if (m_ligne_epargne == nullptr) return;
+    if (m_service_epargne == nullptr) {
+        m_ligne_epargne->hide();
+        return;
+    }
+    const QList<ObjectifEpargne> objectifs = m_service_epargne->lister();
+    for (const ObjectifEpargne &objectif : objectifs) {
+        if (objectif.cloture || objectif.est_atteint()) continue;
+        m_ligne_epargne->setText(tr("Objectif d’épargne : %1 — %2 sur %3 (%4 %%)")
+            .arg(objectif.nom, formater_montant(objectif.montant_epargne_cents),
+                 formater_montant(objectif.montant_cible_cents))
+            .arg(objectif.progression_pourcent()));
+        m_ligne_epargne->show();
+        return;
+    }
+    m_ligne_epargne->hide();
+}
+
 void PageTableauDeBord::resizeEvent(QResizeEvent *evenement)
 {
     QWidget::resizeEvent(evenement);
@@ -444,6 +487,7 @@ void PageTableauDeBord::rafraichir()
     // tableau de bord qui vient de voir une dépense ne montre jamais un camembert de la
     // veille. Sans le module, cet appel ne fait rien (Graphiques::rafraichir).
     Graphiques::rafraichir(m_vue_graphiques);
+    rafraichir_objectif_epargne();
 
     // Une page sans service (fenêtre construite sans base) affiche des tirets, jamais un
     // plantage.

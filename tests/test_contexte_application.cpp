@@ -142,8 +142,8 @@ void TestContexteApplication::la_base_est_ouverte_et_le_chemin_est_garde()
 
     QVERIFY2(contexte.base != nullptr, "connexion absente du contexte");
     QVERIFY2(contexte.base->base().isOpen(), "la base du contexte doit etre ouverte");
-    // Sprint 08 : schema v4 (etiquettes libres, BO-3).
-    QCOMPARE(contexte.base->version_schema(), 4);
+    // Sprint 08 : schema v5 (etiquettes et objectifs d’épargne).
+    QCOMPARE(contexte.base->version_schema(), 5);
     QCOMPARE(contexte.chemin_base, QStringLiteral(":memory:"));
 }
 

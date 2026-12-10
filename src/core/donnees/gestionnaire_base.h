@@ -47,9 +47,8 @@ public:
 
 
     // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture
-    // impossible. Version actuelle : 4 (v2 controle le format de la date des transactions ;
-    // v3 ajoute l'ordre d'affichage des categories, lot L5 ; v4 ajoute les etiquettes et
-    // leur table de liaison, sprint 08 / BO-3).
+    // impossible. Version actuelle : 5 (v2 date valide, v3 ordre des categories, v4 etiquettes,
+    // v5 objectifs et versements explicites d'epargne).
     int version_schema() const;
 
     // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
@@ -70,9 +69,10 @@ private:
     // (le depot triait par identifiant) ; « Divers » prend le rang reserve.
     Resultat migrer_v2_vers_v3();
     // Sprint 08 (schema v4) : deux tables neuves, « etiquettes » et « transaction_etiquettes ».
-    // Aucune table existante n'est touchee : c'est la premiere migration PUREMENT ADDITIVE du
-    // projet, et c'est pour cela la moins risquee de la chaine.
+    // Aucune table existante n'est touchee : migration additive.
     Resultat migrer_v3_vers_v4();
+    // S13 (schema v5) : tables neuves d'objectifs et de versements; v4 reste intacte.
+    Resultat migrer_v4_vers_v5();
     Resultat inserer_categories_par_defaut();
 
     QString m_nom_connexion;

@@ -19,6 +19,10 @@ class ServiceCompte;
 class ServiceDonnees;
 class ServiceParametres;
 class ServiceTransaction;
+class ServiceEpargne;
+class QVBoxLayout;
+class QWidget;
+class QLabel;
 
 namespace Ui { class PageBudgets; }
 
@@ -33,7 +37,7 @@ public:
     PageBudgets(ServiceBudget *service_budget, ServiceCategorie *service_categorie,
                 ServiceParametres *service_parametres, ServiceTransaction *service_transaction,
                 ServiceCompte *service_compte, ServiceDonnees *service_donnees,
-                QWidget *parent = nullptr);
+                ServiceEpargne *service_epargne = nullptr, QWidget *parent = nullptr);
     ~PageBudgets() override;
 
 public:
@@ -59,6 +63,14 @@ private slots:
     void supprimer();
     void ouvrir_reglages();
     void mettre_a_jour_boutons();
+    void ajouter_objectif();
+    void recharger_objectifs();
+
+private:
+    void modifier_objectif(int id);
+    void ajouter_versement_objectif(int id);
+    void basculer_cloture_objectif(int id);
+    void supprimer_objectif(int id);
 
 private:
     int id_selectionne() const; // 0 si aucune ligne n'est selectionnee
@@ -71,6 +83,11 @@ private:
     ServiceTransaction *m_service_transaction;
     ServiceCompte *m_service_compte;
     ServiceDonnees *m_service_donnees;
+    ServiceEpargne *m_service_epargne;
+    QVBoxLayout *m_layout_budgets = nullptr;
+    QVBoxLayout *m_liste_objectifs = nullptr;
+    QWidget *m_tab_objectifs = nullptr;
+    QLabel *m_etat_vide_objectifs = nullptr;
     MessageAction *m_message = nullptr;
 };
 

@@ -77,7 +77,7 @@ private slots:
     {
         GestionnaireBase base;
         QVERIFY(base.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(base.version_schema(), 4);
+        QCOMPARE(base.version_schema(), 5);
 
         DepotEtiquette depot(&base);
         QVERIFY(depot.tables_presentes());

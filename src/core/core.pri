@@ -30,6 +30,13 @@ HEADERS += $$PWD/modele/filtre_transactions.h
 HEADERS += $$PWD/modele/periode_budgetaire.h
 HEADERS += $$PWD/modele/alerte_budget.h
 HEADERS += $$PWD/modele/progression_budget.h
+# --- S13 : objectifs et versements explicites d'épargne ----------------------
+HEADERS += $$PWD/modele/objectif_epargne.h
+HEADERS += $$PWD/modele/versement_epargne.h
+HEADERS += $$PWD/donnees/depot_objectif_epargne.h
+SOURCES += $$PWD/donnees/depot_objectif_epargne.cpp
+HEADERS += $$PWD/services/service_epargne.h
+SOURCES += $$PWD/services/service_epargne.cpp
 # --- BO-3 : palette des couleurs de categories (noyau, sans interface) ----
 HEADERS += $$PWD/modele/palette_categories.h
 SOURCES += $$PWD/modele/palette_categories.cpp
