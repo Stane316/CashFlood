@@ -36,14 +36,20 @@ QList<Recurrence> DepotRecurrence::lister() const
     QList<Recurrence> out; if (!m_base) return out;
     QSqlQuery q(m_base->base());
     if (!q.exec(QStringLiteral("SELECT ") + COLS + QStringLiteral(" FROM recurrences ORDER BY actif DESC, nom COLLATE NOCASE, id"))) { qWarning() << q.lastError().text(); return out; }
-    while (q.next()) out.append(lire(q)); return out;
+    while (q.next()) {
+        out.append(lire(q));
+    }
+    return out;
 }
 
 Recurrence DepotRecurrence::trouver(int id) const
 {
     Recurrence out; if (!m_base || id <= 0) return out;
     QSqlQuery q(m_base->base()); q.prepare(QStringLiteral("SELECT ") + COLS + QStringLiteral(" FROM recurrences WHERE id = ?")); q.addBindValue(id);
-    if (q.exec() && q.next()) out = lire(q); return out;
+    if (q.exec() && q.next()) {
+        out = lire(q);
+    }
+    return out;
 }
 
 int DepotRecurrence::inserer(const Recurrence &r)
@@ -101,6 +107,9 @@ bool DepotRecurrence::reaffecter_categorie(int ancienne, int nouvelle)
 
 int DepotRecurrence::compter() const
 {
-    if (!m_base) return 0; QSqlQuery q(m_base->base());
+    if (!m_base) {
+        return 0;
+    }
+    QSqlQuery q(m_base->base());
     return q.exec(QStringLiteral("SELECT COUNT(*) FROM recurrences")) && q.next() ? q.value(0).toInt() : 0;
 }
