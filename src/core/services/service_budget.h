@@ -47,7 +47,7 @@ public:
                   ServiceParametres *parametres, GestionnaireBase *gestionnaire,
                   DepotCategorie *depot_categorie = nullptr, QObject *parent = nullptr);
 
-    QList<Budget> lister() const;
+    QList<Budget> lister(bool *lecture_reussie = nullptr) const;
 
     // Crée un budget ; en cas de succès, id_cree() du Résultat donne son identifiant.
     Resultat creer(const QString &nom, qint64 plafond, const QList<int> &categories_ids);
@@ -68,7 +68,8 @@ public:
     // pour N budgets. C'est le prix de « rien n'est stocké », et un utilisateur a quelques
     // budgets, pas des milliers. Si cela pesait un jour, la requête groupée appartiendrait
     // à DepotTransaction, pas à ce service.
-    QList<ProgressionBudget> progressions(const QDate &date_reference) const;
+    QList<ProgressionBudget> progressions(const QDate &date_reference,
+                                           bool *lecture_reussie = nullptr) const;
 
     // ------------------------------------------------------------------------
     // Sprint 07 (N-6) — les alertes de budget au moment de la depense
@@ -116,7 +117,8 @@ public:
     // Somme des restes de TOUS les budgets de la periode. Un budget depasse compte pour un
     // reste NEGATIF : la somme dit donc la verite d'ensemble, sans masquer un depassement par
     // un autre budget encore disponible.
-    qint64 reste_a_depenser(const QDate &date_reference) const;
+    qint64 reste_a_depenser(const QDate &date_reference,
+                            bool *lecture_reussie = nullptr) const;
 
     // La categorie la plus consommee de la periode. id = 0 et nom vide quand il n'y a aucune
     // depense rattachee a une categorie : l'appelant affiche alors « Aucune depense ».
@@ -189,12 +191,14 @@ public:
         // Flux net et non « solde » : ce n'est pas un solde bancaire (D-SOLDE, sprint 03).
         qint64 flux_net() const { return revenus - depenses; }
     };
-    TotauxPeriode totaux_periode(const QDate &date_reference) const;
+    TotauxPeriode totaux_periode(const QDate &date_reference,
+                                 bool *lecture_reussie = nullptr) const;
 
     // La meme chose sur la periode PRECEDENTE, pour la variation « par rapport au mois
     // dernier ». L'appelant decide de ne rien afficher quand elle est vide : un pourcentage
     // calcule sur zero n'existe pas (voir la page du tableau de bord).
-    TotauxPeriode totaux_periode_precedente(const QDate &date_reference) const;
+    TotauxPeriode totaux_periode_precedente(const QDate &date_reference,
+                                             bool *lecture_reussie = nullptr) const;
 
 signals:
     // Émis après chaque création, modification ou suppression réussie, jamais après un
@@ -225,7 +229,8 @@ private:
     Resultat enregistrer_en_transaction(const Budget &budget, bool est_creation);
     // S06 : le corps commun des deux totaux de periode. Prend la periode en parametre pour
     // que la periode courante et la precedente ne puissent pas diverger dans leur calcul.
-    TotauxPeriode totaux_de(const PeriodeBudgetaire &periode) const;
+    TotauxPeriode totaux_de(const PeriodeBudgetaire &periode,
+                             bool *lecture_reussie = nullptr) const;
 
     DepotBudget *m_depot_budget;
     DepotTransaction *m_depot_transaction;

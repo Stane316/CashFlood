@@ -10,6 +10,7 @@
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDate>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QDir>
 #include <QFileDialog>
@@ -26,6 +27,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 // S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
@@ -48,16 +50,20 @@
 #include "core/services/service_epargne.h"
 #include "core/services/service_recurrence.h"
 #include "core/services/service_parametres.h"
+#include "core/services/service_rapport.h"
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
 #include "ui/composants.h"
 #include "ui/widgets/palette_commandes.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
 #include "ui/dialogues/dialogue_import_csv.h"
+#include "ui/dialogues/dialogue_rapport.h"
+#include "ui/dialogues/generateur_pdf.h"
 #include "ui/dialogues/dialogue_restauration.h"
 #include "ui/dialogues/dialogue_accueil.h"
 #include "ui/dialogues/sauvegarde_base.h"
 #include "ui/icones.h"
+#include "ui/graphiques/graphiques.h"
 #include "ui/jetons.h"
 #include "ui/menu.h"
 #include "ui/pages/page_budgets.h"
@@ -211,6 +217,8 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_page_tableau_de_bord->installer_analyses(m_contexte.transactions, m_contexte.categories);
         m_page_tableau_de_bord->installer_epargne(m_contexte.epargne);
         m_page_tableau_de_bord->installer_recurrences(m_contexte.recurrences);
+        connect(m_page_tableau_de_bord, &PageTableauDeBord::rapport_mensuel_demande,
+                this, &FenetrePrincipale::generer_rapport_mensuel);
         connect(m_page_tableau_de_bord, &PageTableauDeBord::jour_choisi, this,
                 [this](const QDate &date) {
                     if (m_page_transactions) {
@@ -730,6 +738,8 @@ void FenetrePrincipale::construire_menu()
             &FenetrePrincipale::exporter_transactions);
     connect(m_actions.importer_csv, &QAction::triggered, this,
             &FenetrePrincipale::importer_transactions_csv);
+    connect(m_actions.rapport_mensuel, &QAction::triggered, this,
+            &FenetrePrincipale::generer_rapport_mensuel);
     connect(m_actions.reinitialiser, &QAction::triggered, this,
             &FenetrePrincipale::reinitialiser_donnees);
     connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
@@ -762,6 +772,9 @@ void FenetrePrincipale::construire_menu()
     }
     if (m_actions.importer_csv != nullptr) {
         m_actions.importer_csv->setEnabled(base_disponible);
+    }
+    if (m_actions.rapport_mensuel != nullptr) {
+        m_actions.rapport_mensuel->setEnabled(base_disponible && m_contexte.rapport != nullptr);
     }
     m_actions.reinitialiser->setEnabled(base_disponible);
 }
@@ -878,6 +891,57 @@ void FenetrePrincipale::importer_transactions_csv()
         return;
     }
     DialogueImportCsv::executer(m_contexte, this);
+}
+
+void FenetrePrincipale::generer_rapport_mensuel()
+{
+    if (!m_contexte.rapport || !m_contexte.budgets) return;
+    DialogueRapport dialogue(m_contexte.budgets, this);
+    if (dialogue.exec() != QDialog::Accepted) return;
+
+    const QDate reference = dialogue.date_reference();
+    DonneesRapport donnees;
+    QString erreur;
+    if (!m_contexte.rapport->construire(reference, &donnees, &erreur)) {
+        QMessageBox::warning(this, tr("Rapport indisponible"), erreur);
+        return;
+    }
+
+    const QImage graphique = Graphiques::capturer_categories(
+        m_contexte.budgets, reference, QSize(1200, 600));
+    QString dossier = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (dossier.isEmpty()) dossier = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+    const QString nom = QStringLiteral("rapport_CashFlood_%1.%2")
+        .arg(donnees.periode.debut().toString(QStringLiteral("yyyy-MM")),
+             GenerateurPdf::extension());
+    QString chemin = QFileDialog::getSaveFileName(
+        this, tr("Enregistrer le rapport (%1)").arg(GenerateurPdf::type_sortie()),
+        QDir(dossier).filePath(nom), GenerateurPdf::filtre_fichier());
+    if (chemin.isEmpty()) return;
+
+    QFileInfo selection(chemin);
+    if (selection.suffix().compare(GenerateurPdf::extension(), Qt::CaseInsensitive) != 0) {
+        chemin = selection.dir().filePath(selection.completeBaseName() + QLatin1Char('.')
+                                          + GenerateurPdf::extension());
+    }
+    if (QFileInfo::exists(chemin)
+        && QMessageBox::question(this, tr("Remplacer le fichier ?"),
+            tr("Le fichier existe déjà :\n%1\n\nLe remplacer ?").arg(chemin),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+        return;
+    }
+    if (!GenerateurPdf::generer(donnees, graphique, chemin, &erreur)) {
+        QMessageBox::warning(this, tr("Génération impossible"), erreur);
+        return;
+    }
+
+    const QMessageBox::StandardButton ouvrir = QMessageBox::question(
+        this, tr("Rapport créé"),
+        tr("Le rapport %1 a été créé.\n\nVoulez-vous l’ouvrir maintenant ?").arg(chemin),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    if (ouvrir == QMessageBox::Yes && !QDesktopServices::openUrl(QUrl::fromLocalFile(chemin)))
+        QMessageBox::information(this, tr("Ouverture impossible"),
+            tr("Le fichier a bien été créé, mais aucun lecteur compatible n’a pu l’ouvrir."));
 }
 
 void FenetrePrincipale::restaurer_sauvegarde()

@@ -18,6 +18,7 @@
 #include <QVBoxLayout>
 
 #include "core/formatage_montant.h"
+#include "core/variation_periode.h"
 #include "core/modele/progression_budget.h"
 #include "core/services/service_budget.h"
 #include "core/services/service_epargne.h"
@@ -49,23 +50,6 @@ QString en_operations(int nombre)
     return nombre == 1 ? QObject::tr("1 opération") : QObject::tr("%1 opérations").arg(nombre);
 }
 
-// La variation d'une valeur par rapport à la période précédente, en toutes lettres.
-// Rend une chaîne vide quand la comparaison n'a pas de sens : c'est l'appelant qui décide
-// de cacher la ligne, jamais de deviner un pourcentage sur zéro.
-QString texte_variation(qint64 courant, qint64 precedent)
-{
-    if (precedent <= 0) {
-        return QString();
-    }
-    const double pourcentage = 100.0 * static_cast<double>(courant - precedent)
-                               / static_cast<double>(precedent);
-    const int arrondi = static_cast<int>(pourcentage < 0 ? pourcentage - 0.5 : pourcentage + 0.5);
-    if (arrondi == 0) {
-        return QObject::tr("identique à la période précédente");
-    }
-    return arrondi > 0 ? QObject::tr("%1 % de plus que la période précédente").arg(arrondi)
-                       : QObject::tr("%1 % de moins que la période précédente").arg(-arrondi);
-}
 } // namespace
 
 PageTableauDeBord::PageTableauDeBord(ServiceBudget *service_budget, QWidget *parent)
@@ -209,6 +193,17 @@ void PageTableauDeBord::construire_interface()
     m_grille_kpi->addWidget(m_carte_flux, 0, 2);
     m_grille_kpi->addWidget(m_carte_budget, 0, 3);
     page->addWidget(m_rangee_kpi);
+
+    // S16 : accès discret au rapport, à côté des indicateurs dont il reprend les valeurs.
+    auto *ligne_rapport = new QHBoxLayout;
+    ligne_rapport->addStretch(1);
+    auto *bouton_rapport = new QPushButton(tr("Rapport mensuel…"), this);
+    bouton_rapport->setObjectName(QStringLiteral("bouton_rapport_mensuel"));
+    bouton_rapport->setToolTip(tr("Créer un document pour une période budgétaire"));
+    connect(bouton_rapport, &QPushButton::clicked, this,
+            &PageTableauDeBord::rapport_mensuel_demande);
+    ligne_rapport->addWidget(bouton_rapport);
+    page->addLayout(ligne_rapport);
 
     // S13 : un résumé d'objectif visible sur l'accueil, alimenté exclusivement par les
     // versements déclarés (aucune lecture de solde ni de transaction).
@@ -582,12 +577,12 @@ void PageTableauDeBord::rafraichir()
 
     m_variation_revenus->setVisible(comparaison_possible && precedents.revenus > 0);
     m_variation_revenus->setText(comparaison_possible
-                                     ? texte_variation(totaux.revenus, precedents.revenus)
+                                     ? texte_variation_periode(totaux.revenus, precedents.revenus)
                                      : QString());
 
     m_variation_depenses->setVisible(comparaison_possible && precedents.depenses > 0);
     m_variation_depenses->setText(comparaison_possible
-                                      ? texte_variation(totaux.depenses, precedents.depenses)
+                                      ? texte_variation_periode(totaux.depenses, precedents.depenses)
                                       : QString());
 
     // Pour le flux net, un pourcentage n'aurait pas de sens (le flux peut changer de signe).

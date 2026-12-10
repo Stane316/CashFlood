@@ -63,6 +63,7 @@ signals:
     // elle-même (elle ne connaît pas le dock). La fenêtre décide où aller.
     void aller_aux_comptes();
     void jour_choisi(const QDate &date);
+    void rapport_mensuel_demande();
 
 protected:
     void resizeEvent(QResizeEvent *evenement) override;

@@ -64,6 +64,14 @@ Actions construire(QMainWindow *fenetre)
     actions.importer_csv->setStatusTip(
         QObject::tr("Vérifie un fichier CSV puis importe ses transactions"));
 
+#ifdef CASHFLOOD_AVEC_PRINTSUPPORT
+    actions.rapport_mensuel = new QAction(QObject::tr("Rapport mensuel (PDF)…"), fenetre);
+#else
+    actions.rapport_mensuel = new QAction(QObject::tr("Rapport mensuel imprimable (HTML)…"), fenetre);
+#endif
+    actions.rapport_mensuel->setObjectName(QStringLiteral("action_rapport_mensuel"));
+    actions.rapport_mensuel->setStatusTip(QObject::tr("Crée un rapport de la période budgétaire"));
+
     actions.quitter = new QAction(QObject::tr("&Quitter"), fenetre);
     actions.quitter->setShortcut(QKeySequence::Quit);
 
@@ -96,6 +104,7 @@ Actions construire(QMainWindow *fenetre)
     fichier->addAction(actions.sauvegarder);
     fichier->addAction(actions.exporter);
     fichier->addAction(actions.importer_csv);
+    fichier->addAction(actions.rapport_mensuel);
     fichier->addAction(actions.reinitialiser);
     fichier->addSeparator();
     fichier->addAction(actions.quitter);

@@ -36,11 +36,15 @@ QWidget *creer_vue(ServiceBudget *service, QWidget *parent)
 
 void rafraichir(QWidget *vue)
 {
-    // qobject_cast : si l'appelant confie autre chose qu'une VueGraphiques, on ne fait
-    // rien plutot que de casser. Le type n'est connu que dans cette branche du #ifdef.
-    if (VueGraphiques *graphiques = qobject_cast<VueGraphiques *>(vue)) {
+    if (VueGraphiques *graphiques = qobject_cast<VueGraphiques *>(vue))
         graphiques->rafraichir();
-    }
+}
+
+QImage capturer_categories(ServiceBudget *service, const QDate &date, const QSize &taille)
+{
+    if (!service || !date.isValid() || taille.isEmpty()) return QImage();
+    VueGraphiques temporaire(service);
+    return temporaire.capturer_categories(date, taille);
 }
 } // namespace Graphiques
 
@@ -74,8 +78,15 @@ QWidget *creer_vue(ServiceBudget *service, QWidget *parent)
 
 void rafraichir(QWidget *vue)
 {
-    // Sans le module, aucune vue n'existe : il n'y a rien a rafraichir.
     Q_UNUSED(vue)
+}
+
+QImage capturer_categories(ServiceBudget *service, const QDate &date, const QSize &taille)
+{
+    Q_UNUSED(service)
+    Q_UNUSED(date)
+    Q_UNUSED(taille)
+    return QImage();
 }
 } // namespace Graphiques
 

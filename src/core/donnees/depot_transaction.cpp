@@ -91,8 +91,10 @@ DepotTransaction::DepotTransaction(GestionnaireBase *base)
     }
 }
 
-QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre) const
+QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre,
+                                             bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     QList<Transaction> transactions;
     if (m_base == nullptr) {
         return transactions;
@@ -165,9 +167,14 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre) co
     while (requete.next()) {
         transactions.append(lire_transaction(requete));
     }
+    if (requete.lastError().isValid()) {
+        qWarning() << "Lecture partielle des transactions :" << requete.lastError().text();
+        return QList<Transaction>();
+    }
 
     // Sprint 08 : une seule requete pour toutes les liaisons de la liste lue.
     charger_etiquettes(transactions);
+    if (lecture_reussie) *lecture_reussie = true;
 
     return transactions;
 }
@@ -553,12 +560,16 @@ qint64 DepotTransaction::somme(int compte_id, TypeTransaction type) const
 
 qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
                                         const QDate &debut,
-                                        const QDate &fin) const
+                                        const QDate &fin,
+                                        bool *lecture_reussie) const
 {
-    // Attendu par M5 : une liste vide vaut 0, sans requête inutile.
-    if (m_base == nullptr || categories_ids.isEmpty()) {
+    if (lecture_reussie) *lecture_reussie = false;
+    // Attendu par M5 : une liste vide vaut 0 sans requête; cette lecture est valide.
+    if (categories_ids.isEmpty()) {
+        if (lecture_reussie) *lecture_reussie = true;
         return 0;
     }
+    if (m_base == nullptr) return 0;
 
     QStringList placeholders;
     QList<QVariant> valeurs;
@@ -601,11 +612,15 @@ qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
         return 0;
     }
 
+    if (requete.lastError().isValid()) return 0;
+    if (lecture_reussie) *lecture_reussie = true;
     return requete.value(0).toLongLong();
 }
 
-qint64 DepotTransaction::total_depenses_periode(const QDate &debut, const QDate &fin) const
+qint64 DepotTransaction::total_depenses_periode(const QDate &debut, const QDate &fin,
+                                                  bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
     if (m_base == nullptr) {
         return 0;
     }
@@ -633,6 +648,8 @@ qint64 DepotTransaction::total_depenses_periode(const QDate &debut, const QDate 
     if (!requete.exec() || !requete.next()) {
         return 0;
     }
+    if (requete.lastError().isValid()) return 0;
+    if (lecture_reussie) *lecture_reussie = true;
     return requete.value(0).toLongLong();
 }
 

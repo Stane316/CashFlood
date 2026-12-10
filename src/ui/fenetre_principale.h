@@ -105,6 +105,7 @@ private slots:
     // BO-2 (S10) : export CSV des operations affichees.
     void exporter_transactions();
     void importer_transactions_csv();
+    void generer_rapport_mensuel();
     void restaurer_sauvegarde();
     void reinitialiser_donnees();
     void a_propos();

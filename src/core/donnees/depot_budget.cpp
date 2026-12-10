@@ -19,8 +19,10 @@ DepotBudget::DepotBudget(GestionnaireBase *gestionnaire)
 {
 }
 
-QList<Budget> DepotBudget::lister() const
+QList<Budget> DepotBudget::lister(bool *lecture_reussie) const
 {
+    if (lecture_reussie) *lecture_reussie = false;
+    if (!m_gestionnaire) return QList<Budget>();
     // Deux requêtes (budgets, puis liaisons) au lieu d'une requête par budget : le nombre
     // de requêtes ne grandit pas avec le nombre de budgets.
     QHash<int, QList<int>> categories_par_budget;
@@ -38,6 +40,7 @@ QList<Budget> DepotBudget::lister() const
         while (liaisons.next()) {
             categories_par_budget[liaisons.value(0).toInt()].append(liaisons.value(1).toInt());
         }
+        if (liaisons.lastError().isValid()) return QList<Budget>();
     }
 
     QList<Budget> budgets;
@@ -54,6 +57,8 @@ QList<Budget> DepotBudget::lister() const
         budget.categories_ids = categories_par_budget.value(budget.id);
         budgets.append(budget);
     }
+    if (requete.lastError().isValid()) return QList<Budget>();
+    if (lecture_reussie) *lecture_reussie = true;
     return budgets;
 }
 

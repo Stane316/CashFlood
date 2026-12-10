@@ -42,6 +42,7 @@ class ServiceEtiquette;
 class ServiceDemo;
 class ServiceEpargne;
 class ServiceRecurrence;
+class ServiceRapport;
 
 // Ce que l'application assemble une seule fois. Elle ne fait rien d'autre : pas de
 // méthode, pas de règle metier, pas de vérification. Le jour où elle en aurait, ce
@@ -90,6 +91,7 @@ struct ContexteApplication
     ServiceDemo *demo = nullptr;
     ServiceEpargne *epargne = nullptr;
     ServiceRecurrence *recurrences = nullptr;
+    ServiceRapport *rapport = nullptr;
 };
 
 #endif // CONTEXTE_APPLICATION_H
