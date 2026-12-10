@@ -130,6 +130,8 @@ SOURCES -= $$PWD/test_s12_ui.cpp
 
 # S19 : executable QApplication autonome.
 SOURCES -= $$PWD/test_toast_lecture.cpp
+# S14 : le parcours de dialogues importe Widgets et s'exécute dans tests_s14_ui.pro.
+SOURCES -= $$PWD/test_s14_ui.cpp
 # S19 : integration QApplication, executable autonome.
 SOURCES -= $$PWD/test_s19_undo.cpp
 # S20 : tests QApplication et fenetre dans un executable separe.

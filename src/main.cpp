@@ -29,6 +29,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_restauration.h"
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_parametres.h"
@@ -104,7 +105,8 @@ int main(int argc, char *argv[])
     // 3. Les six services : tout ce que l'interface a le droit d'appeler.
     ServiceCompte service_comptes(&depot_comptes, &depot_transactions, &base);
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
-    ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
+    ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories,
+                                            nullptr, &base);
     ServiceParametres service_parametres(&depot_parametres);
     ServiceEtiquette service_etiquettes(&depot_etiquettes, &base);
 
@@ -144,6 +146,8 @@ int main(int argc, char *argv[])
                                   &depot_categories);
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
+    ServiceRestauration service_restauration(&base, &service_donnees, &service_transactions,
+                                              &service_budgets);
 
     ServiceDemo service_demo(&base, &service_comptes, &service_categories,
                              &service_transactions, &service_budgets, &service_etiquettes,
@@ -168,6 +172,7 @@ int main(int argc, char *argv[])
     contexte.transactions = &service_transactions;
     contexte.budgets = &service_budgets;
     contexte.donnees = &service_donnees;
+    contexte.restauration = &service_restauration;
     contexte.parametres = &service_parametres;
     contexte.etiquettes = &service_etiquettes;
     contexte.demo = &service_demo;

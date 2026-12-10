@@ -60,6 +60,10 @@ Actions construire(QMainWindow *fenetre)
     actions.exporter->setStatusTip(
         QObject::tr("Enregistre les opérations affichées dans un fichier CSV"));
 
+    actions.importer_csv = new QAction(QObject::tr("&Importer des transactions CSV…"), fenetre);
+    actions.importer_csv->setStatusTip(
+        QObject::tr("Vérifie un fichier CSV puis importe ses transactions"));
+
     actions.quitter = new QAction(QObject::tr("&Quitter"), fenetre);
     actions.quitter->setShortcut(QKeySequence::Quit);
 
@@ -91,6 +95,7 @@ Actions construire(QMainWindow *fenetre)
     QMenu *fichier = fenetre->menuBar()->addMenu(QObject::tr("&Fichier"));
     fichier->addAction(actions.sauvegarder);
     fichier->addAction(actions.exporter);
+    fichier->addAction(actions.importer_csv);
     fichier->addAction(actions.reinitialiser);
     fichier->addSeparator();
     fichier->addAction(actions.quitter);

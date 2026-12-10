@@ -28,6 +28,7 @@ struct Actions
     QAction *sauvegarder = nullptr;    // Ctrl+S  : sauvegarde la base
     QAction *reinitialiser = nullptr;  //         : remise a zero, double confirmation
     QAction *exporter = nullptr;       // Ctrl+E  : exporte les operations filtrees (BO-2)
+    QAction *importer_csv = nullptr;   // S14 : importe un fichier CSV de transactions
     QAction *quitter = nullptr;        // Ctrl+Q
     QAction *charger_exemple = nullptr; // S09 : Aide > Charger un exemple
     QAction *a_propos = nullptr;       //         : Aide > A propos

@@ -31,6 +31,7 @@
 // S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
 // docs/ARCHITECTURE_ARBORESCENCE.md). Son dossier est dans le chemin de recherche par son .pri.
 #include "export_csv.h"
+#include "importateur_csv.h"
 #include "core/formatage_montant.h"
 #include "core/modele/alerte_budget.h"
 #include "core/modele/compte.h"
@@ -41,6 +42,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
+#include "core/services/service_restauration.h"
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_parametres.h"
@@ -49,6 +51,8 @@
 #include "ui/composants.h"
 #include "ui/widgets/palette_commandes.h"
 #include "ui/dialogues/dialogue_reinitialisation.h"
+#include "ui/dialogues/dialogue_import_csv.h"
+#include "ui/dialogues/dialogue_restauration.h"
 #include "ui/dialogues/dialogue_accueil.h"
 #include "ui/dialogues/sauvegarde_base.h"
 #include "ui/icones.h"
@@ -222,6 +226,10 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // commande (celle du menu Fichier).
         connect(m_page_reglages, &PageReglages::export_demande, this,
                 &FenetrePrincipale::exporter_transactions);
+        connect(m_page_reglages, &PageReglages::import_demande, this,
+                &FenetrePrincipale::importer_transactions_csv);
+        connect(m_page_reglages, &PageReglages::restauration_demande, this,
+                &FenetrePrincipale::restaurer_sauvegarde);
         // Ces deux informations appartiennent a la fenetre (RT-13) : la page ne fait que
         // les afficher.
         m_page_reglages->set_informations_base(m_contexte.chemin_base,
@@ -253,6 +261,20 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         if (m_contexte.donnees != nullptr) {
             connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees,
                     m_page_tableau_de_bord, &PageTableauDeBord::rafraichir);
+        }
+        if (m_contexte.restauration != nullptr) {
+            connect(m_contexte.restauration, &ServiceRestauration::donnees_restaurees, this, [this]() {
+                m_page_comptes->rafraichir();
+                m_page_transactions->rafraichir();
+                m_page_budgets->rafraichir_affichage();
+                m_page_categories->rafraichir();
+                m_page_tableau_de_bord->rafraichir();
+                m_page_reglages->set_informations_base(m_contexte.chemin_base, 4);
+                m_page_reglages->rafraichir_affichage();
+                rafraichir_pastilles();
+                actualiser_indicateur_demo();
+                rafraichir_barre_etat();
+            });
         }
         m_pages->setCurrentIndex(0);
     }
@@ -668,6 +690,8 @@ void FenetrePrincipale::construire_menu()
             &FenetrePrincipale::sauvegarder_base);
     connect(m_actions.exporter, &QAction::triggered, this,
             &FenetrePrincipale::exporter_transactions);
+    connect(m_actions.importer_csv, &QAction::triggered, this,
+            &FenetrePrincipale::importer_transactions_csv);
     connect(m_actions.reinitialiser, &QAction::triggered, this,
             &FenetrePrincipale::reinitialiser_donnees);
     connect(m_actions.quitter, &QAction::triggered, this, &FenetrePrincipale::close);
@@ -697,6 +721,9 @@ void FenetrePrincipale::construire_menu()
     // que la page existe ; l'action, elle, obeit a la seule condition qui la concerne.
     if (m_actions.exporter != nullptr) {
         m_actions.exporter->setEnabled(base_disponible);
+    }
+    if (m_actions.importer_csv != nullptr) {
+        m_actions.importer_csv->setEnabled(base_disponible);
     }
     m_actions.reinitialiser->setEnabled(base_disponible);
 }
@@ -805,6 +832,22 @@ void FenetrePrincipale::exporter_transactions()
     } else {
         Composants::informer(this, tr("Export impossible"), resultat.message());
     }
+}
+
+void FenetrePrincipale::importer_transactions_csv()
+{
+    if (!m_contexte.est_base_ouverte || m_contexte.transactions == nullptr) {
+        return;
+    }
+    DialogueImportCsv::executer(m_contexte, this);
+}
+
+void FenetrePrincipale::restaurer_sauvegarde()
+{
+    if (!m_contexte.est_base_ouverte || m_contexte.restauration == nullptr) {
+        return;
+    }
+    DialogueRestauration::executer(m_contexte.restauration, this);
 }
 
 void FenetrePrincipale::sauvegarder_base()

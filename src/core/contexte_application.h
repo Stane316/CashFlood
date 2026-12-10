@@ -34,6 +34,7 @@ class ServiceCategorie;
 class ServiceTransaction;
 class ServiceBudget;
 class ServiceDonnees;
+class ServiceRestauration;
 class ServiceParametres;
 class ServiceEtiquette;
 class ServiceDemo;
@@ -76,6 +77,7 @@ struct ContexteApplication
     ServiceTransaction *transactions = nullptr;
     ServiceBudget *budgets = nullptr;
     ServiceDonnees *donnees = nullptr;
+    ServiceRestauration *restauration = nullptr;
     ServiceParametres *parametres = nullptr;
     // Sprint 08 : le septieme service.
     ServiceEtiquette *etiquettes = nullptr;
