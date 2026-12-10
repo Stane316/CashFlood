@@ -20,6 +20,11 @@ class ServiceDonnees;
 class ServiceParametres;
 class ServiceTransaction;
 class ServiceEpargne;
+class ServiceRecurrence;
+class QTabWidget;
+class QTableWidget;
+class QLabel;
+class QPushButton;
 class QVBoxLayout;
 class QWidget;
 class QLabel;
@@ -39,6 +44,7 @@ public:
                 ServiceCompte *service_compte, ServiceDonnees *service_donnees,
                 ServiceEpargne *service_epargne = nullptr, QWidget *parent = nullptr);
     ~PageBudgets() override;
+    void installer_recurrences(ServiceRecurrence *service);
 
 public:
     bool selection_active() const { return id_selectionne() > 0; }
@@ -71,6 +77,12 @@ private:
     void ajouter_versement_objectif(int id);
     void basculer_cloture_objectif(int id);
     void supprimer_objectif(int id);
+    void recharger_recurrences();
+    void creer_recurrence();
+    void modifier_recurrence();
+    void basculer_recurrence();
+    void supprimer_recurrence();
+    void generer_recurrences();
 
 private:
     int id_selectionne() const; // 0 si aucune ligne n'est selectionnee
@@ -88,6 +100,11 @@ private:
     QVBoxLayout *m_liste_objectifs = nullptr;
     QWidget *m_tab_objectifs = nullptr;
     QLabel *m_etat_vide_objectifs = nullptr;
+    ServiceRecurrence *m_service_recurrence = nullptr;
+    QTableWidget *m_tableau_recurrences = nullptr;
+    QLabel *m_etat_vide_recurrences = nullptr;
+    QWidget *m_tab_recurrences = nullptr;
+    QTabWidget *m_onglets = nullptr;
     MessageAction *m_message = nullptr;
 };
 

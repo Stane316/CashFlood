@@ -32,12 +32,15 @@
 #include "core/services/service_compte.h"
 #include "core/services/service_donnees.h"
 #include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
+#include "core/modele/recurrence.h"
 #include "core/modele/objectif_epargne.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/jetons.h"
 #include "ui/dialogues/dialogue_budget.h"
+#include "ui/dialogues/dialogue_recurrence.h"
 #include "ui/dialogues/dialogue_objectif.h"
 #include "ui/dialogues/dialogue_versement.h"
 #include "ui/dialogues/dialogue_parametres.h"
@@ -89,6 +92,7 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     // S13 : les deux espaces financiers sont des onglets construits en C++ afin de préserver
     // la maquette .ui existante et de garder la carte lisible à 960×600.
     QTabWidget *onglets = new QTabWidget(this);
+    m_onglets = onglets;
     QWidget *onglet_budgets = new QWidget(onglets);
     m_layout_budgets = new QVBoxLayout(onglet_budgets);
     m_layout_budgets->setContentsMargins(0, 0, 0, 0);
@@ -141,6 +145,51 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     defilement_objectifs->setWidget(contenu_objectifs);
     disposition_objectifs->addWidget(defilement_objectifs, 1);
     onglets->addTab(m_tab_objectifs, tr("Objectifs"));
+
+    // S15 : gestion des modèles dans la même destination Budgets, sans nouvelle entrée Dock.
+    m_tab_recurrences = new QWidget(onglets);
+    auto *disposition_recurrences = new QVBoxLayout(m_tab_recurrences);
+    disposition_recurrences->setContentsMargins(Jetons::Espace::s, Jetons::Espace::s,
+                                                 Jetons::Espace::s, Jetons::Espace::s);
+    auto *entete_recurrences = new QHBoxLayout;
+    auto *titre_recurrences = new QLabel(tr("Récurrences et échéances"), m_tab_recurrences);
+    Theme::appliquer_variante(titre_recurrences, QStringLiteral("titreSection"));
+    entete_recurrences->addWidget(titre_recurrences); entete_recurrences->addStretch(1);
+    auto *bouton_nouvelle_recurrence = new QPushButton(tr("Nouvelle récurrence"), m_tab_recurrences);
+    bouton_nouvelle_recurrence->setObjectName(QStringLiteral("bouton_nouvelle_recurrence"));
+    Composants::habiller_bouton(bouton_nouvelle_recurrence, Composants::Variante::Principal,
+                                Icones::Nom::Ajouter);
+    connect(bouton_nouvelle_recurrence, &QPushButton::clicked, this, &PageBudgets::creer_recurrence);
+    entete_recurrences->addWidget(bouton_nouvelle_recurrence);
+    disposition_recurrences->addLayout(entete_recurrences);
+    m_etat_vide_recurrences = new QLabel(
+        tr("Aucune récurrence. Ajoutez votre loyer ou votre salaire pour ne plus les ressaisir."),
+        m_tab_recurrences);
+    m_etat_vide_recurrences->setWordWrap(true);
+    disposition_recurrences->addWidget(m_etat_vide_recurrences);
+    m_tableau_recurrences = new QTableWidget(0, 3, m_tab_recurrences);
+    m_tableau_recurrences->setObjectName(QStringLiteral("tableau_recurrences"));
+    m_tableau_recurrences->setHorizontalHeaderLabels(QStringList() << tr("Modèle") << tr("Prochaine échéance") << tr("État"));
+    m_tableau_recurrences->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_tableau_recurrences->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    m_tableau_recurrences->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    m_tableau_recurrences->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tableau_recurrences->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tableau_recurrences->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    disposition_recurrences->addWidget(m_tableau_recurrences, 1);
+    auto *actions_recurrences = new QHBoxLayout;
+    const auto ajouter_action = [this, actions_recurrences](const QString &texte, const QString &nom,
+                                                            void (PageBudgets::*slot)()) {
+        auto *b = new QPushButton(texte, m_tab_recurrences); b->setObjectName(nom);
+        Composants::habiller_bouton(b, Composants::Variante::Secondaire);
+        connect(b, &QPushButton::clicked, this, slot); actions_recurrences->addWidget(b);
+    };
+    ajouter_action(tr("Générer maintenant"), QStringLiteral("bouton_generer_recurrences"), &PageBudgets::generer_recurrences);
+    ajouter_action(tr("Modifier"), QStringLiteral("bouton_modifier_recurrence"), &PageBudgets::modifier_recurrence);
+    ajouter_action(tr("Suspendre / reprendre"), QStringLiteral("bouton_basculer_recurrence"), &PageBudgets::basculer_recurrence);
+    ajouter_action(tr("Supprimer"), QStringLiteral("bouton_supprimer_recurrence"), &PageBudgets::supprimer_recurrence);
+    disposition_recurrences->addLayout(actions_recurrences);
+    onglets->addTab(m_tab_recurrences, tr("Récurrences"));
     ancienne_disposition->addWidget(onglets);
 
     // La période est l'information qui commande tout le tableau : elle se lit en premier.
@@ -237,6 +286,95 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
 
     recharger();
     recharger_objectifs();
+    recharger_recurrences();
+}
+
+void PageBudgets::installer_recurrences(ServiceRecurrence *service)
+{
+    m_service_recurrence = service;
+    if (service != nullptr) {
+        connect(service, &ServiceRecurrence::recurrences_modifiees, this, &PageBudgets::recharger_recurrences);
+        connect(m_service_donnees, &ServiceDonnees::donnees_reinitialisees, this, &PageBudgets::recharger_recurrences);
+        connect(m_service_compte, &ServiceCompte::comptes_modifies, this, &PageBudgets::recharger_recurrences);
+        connect(m_service_categorie, &ServiceCategorie::categories_modifiees, this, &PageBudgets::recharger_recurrences);
+    }
+    recharger_recurrences();
+}
+
+void PageBudgets::recharger_recurrences()
+{
+    if (!m_tableau_recurrences) return;
+    m_tableau_recurrences->setRowCount(0);
+    const QList<Recurrence> modeles = m_service_recurrence ? m_service_recurrence->lister() : QList<Recurrence>();
+    m_etat_vide_recurrences->setVisible(modeles.isEmpty());
+    m_tableau_recurrences->setVisible(!modeles.isEmpty());
+    for (const Recurrence &r : modeles) {
+        const int ligne = m_tableau_recurrences->rowCount(); m_tableau_recurrences->insertRow(ligne);
+        auto *nom = new QTableWidgetItem(r.nom + (r.periode == PeriodeRecurrence::Mensuelle
+            ? tr(" · mensuel") : tr(" · hebdomadaire")));
+        nom->setData(Qt::UserRole, r.id); m_tableau_recurrences->setItem(ligne, 0, nom);
+        const QDate prochaine = m_service_recurrence->prochaine_echeance(r.id);
+        m_tableau_recurrences->setItem(ligne, 1, new QTableWidgetItem(prochaine.isValid()
+            ? prochaine.toString(QStringLiteral("dd/MM/yyyy")) : tr("Terminée")));
+        m_tableau_recurrences->setItem(ligne, 2, new QTableWidgetItem(r.actif ? tr("Active") : tr("Suspendue")));
+    }
+}
+
+void PageBudgets::creer_recurrence()
+{
+    if (!m_service_recurrence) return;
+    DialogueRecurrence d(m_service_compte, m_service_categorie, Recurrence(), this);
+    if (d.exec() != QDialog::Accepted) return;
+    const Resultat r = m_service_recurrence->creer(d.recurrence());
+    if (!r.est_succes()) QMessageBox::warning(this, tr("Récurrence non enregistrée"), r.message());
+}
+
+void PageBudgets::modifier_recurrence()
+{
+    if (!m_service_recurrence || !m_tableau_recurrences->currentItem()) return;
+    const int id = m_tableau_recurrences->item(m_tableau_recurrences->currentRow(), 0)->data(Qt::UserRole).toInt();
+    Recurrence r = m_service_recurrence->trouver(id); if (r.id == 0) return;
+    DialogueRecurrence d(m_service_compte, m_service_categorie, r, this);
+    if (d.exec() != QDialog::Accepted) return;
+    Recurrence modifiee = d.recurrence(); modifiee.id = id;
+    const Resultat resultat = m_service_recurrence->modifier(modifiee);
+    if (!resultat.est_succes()) QMessageBox::warning(this, tr("Modification impossible"), resultat.message());
+}
+
+void PageBudgets::basculer_recurrence()
+{
+    if (!m_service_recurrence || !m_tableau_recurrences->currentItem()) return;
+    const int id = m_tableau_recurrences->item(m_tableau_recurrences->currentRow(), 0)->data(Qt::UserRole).toInt();
+    const Recurrence r = m_service_recurrence->trouver(id);
+    const Resultat resultat = m_service_recurrence->definir_active(id, !r.actif);
+    if (!resultat.est_succes()) QMessageBox::warning(this, tr("État inchangé"), resultat.message());
+}
+
+void PageBudgets::supprimer_recurrence()
+{
+    if (!m_service_recurrence || !m_tableau_recurrences->currentItem()) return;
+    const int id = m_tableau_recurrences->item(m_tableau_recurrences->currentRow(), 0)->data(Qt::UserRole).toInt();
+    const Recurrence r = m_service_recurrence->trouver(id);
+    if (QMessageBox::question(this, tr("Supprimer la récurrence"),
+            tr("Supprimer « %1 » ? Les transactions déjà générées seront conservées.").arg(r.nom)) != QMessageBox::Yes) return;
+    const Resultat resultat = m_service_recurrence->supprimer(id);
+    if (!resultat.est_succes()) QMessageBox::warning(this, tr("Suppression impossible"), resultat.message());
+}
+
+void PageBudgets::generer_recurrences()
+{
+    if (!m_service_recurrence) return;
+    const int dues = m_service_recurrence->compter_dues();
+    bool confirme = false;
+    if (dues > 3) {
+        confirme = QMessageBox::question(this, tr("Rattrapage des échéances"),
+            tr("%1 échéances sont dues. Les générer toutes en une fois ?").arg(dues)) == QMessageBox::Yes;
+        if (!confirme) return;
+    }
+    const Resultat resultat = m_service_recurrence->generer_echeances(QDate::currentDate(), confirme);
+    if (!resultat.est_succes()) QMessageBox::warning(this, tr("Génération impossible"), resultat.message());
+    else if (resultat.id_cree() > 0) QMessageBox::information(this, tr("Échéances générées"),
+        tr("%1 transaction(s) créée(s).").arg(resultat.id_cree()));
 }
 
 PageBudgets::~PageBudgets()

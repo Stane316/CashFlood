@@ -47,8 +47,7 @@ public:
 
 
     // Numero de version du schema (PRAGMA user_version) : 0 = base neuve, -1 = lecture
-    // impossible. Version actuelle : 5 (v2 date valide, v3 ordre des categories, v4 etiquettes,
-    // v5 objectifs et versements explicites d'epargne).
+    // impossible. Version actuelle : 6 (v5 objectifs/versements, v6 récurrences).
     int version_schema() const;
 
     // Efface toutes les donnees financieres et remet les categories par defaut (RM-D1).
@@ -73,6 +72,8 @@ private:
     Resultat migrer_v3_vers_v4();
     // S13 (schema v5) : tables neuves d'objectifs et de versements; v4 reste intacte.
     Resultat migrer_v4_vers_v5();
+    // S15 (schema v6) : modèles de récurrence et métadonnées nullables des transactions.
+    Resultat migrer_v5_vers_v6();
     Resultat inserer_categories_par_defaut();
 
     QString m_nom_connexion;

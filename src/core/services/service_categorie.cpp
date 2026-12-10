@@ -8,6 +8,7 @@
 #include "core/modele/palette_categories.h"
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_transaction.h"
+#include "core/donnees/depot_recurrence.h"
 #include "core/donnees/gestionnaire_base.h"
 
 ServiceCategorie::ServiceCategorie(DepotCategorie *depot, DepotTransaction *depot_transactions,
@@ -284,6 +285,12 @@ Resultat ServiceCategorie::supprimer(int id)
     if (!m_depot_transactions->reaffecter_categorie(id, divers.id)) {
         m_gestionnaire->annuler();
         return Resultat::erreur(tr("Impossible de déplacer les opérations de cette catégorie."));
+    }
+
+    if (m_depot_recurrence != nullptr
+        && !m_depot_recurrence->reaffecter_categorie(id, divers.id)) {
+        m_gestionnaire->annuler();
+        return Resultat::erreur(tr("Impossible de déplacer les modèles de récurrence de cette catégorie."));
     }
 
     if (!m_depot->supprimer(id)) {

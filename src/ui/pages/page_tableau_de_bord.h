@@ -40,6 +40,7 @@ class ServiceBudget;
 class ServiceTransaction;
 class ServiceCategorie;
 class ServiceEpargne;
+class ServiceRecurrence;
 class PageAnalyses;
 
 class PageTableauDeBord : public QWidget
@@ -54,6 +55,7 @@ public:
     void rafraichir();
     void installer_analyses(ServiceTransaction *transactions, ServiceCategorie *categories);
     void installer_epargne(ServiceEpargne *epargne);
+    void installer_recurrences(ServiceRecurrence *recurrences);
     void invalider_analyses();
 
 signals:
@@ -81,6 +83,8 @@ private:
 
     ServiceBudget *m_service_budget;
     ServiceEpargne *m_service_epargne = nullptr;
+    ServiceRecurrence *m_service_recurrence = nullptr;
+    QLabel *m_ligne_recurrences = nullptr;
     PageAnalyses *m_analyses = nullptr;
     QLabel *m_ligne_epargne = nullptr;
 

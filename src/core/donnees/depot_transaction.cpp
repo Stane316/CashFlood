@@ -23,7 +23,7 @@ namespace {
 // fonction de lecture évite que lister() et trouver() divergent un jour.
 const QString COLONNES_TRANSACTION =
     QStringLiteral("SELECT id, compte_id, categorie_id, type, montant, "
-                   "date_operation, description FROM transactions");
+                   "date_operation, description, recurrence_id, echeance FROM transactions");
 
 Transaction lire_transaction(const QSqlQuery &requete)
 {
@@ -40,6 +40,8 @@ Transaction lire_transaction(const QSqlQuery &requete)
     transaction.montant = requete.value(4).toLongLong();
     transaction.date_operation = QDate::fromString(requete.value(5).toString(), Qt::ISODate);
     transaction.description = requete.value(6).toString();
+    transaction.recurrence_id = requete.value(7).isNull() ? 0 : requete.value(7).toInt();
+    transaction.echeance = QDate::fromString(requete.value(8).toString(), Qt::ISODate);
     return transaction;
 }
 
@@ -220,7 +222,7 @@ int DepotTransaction::inserer(const Transaction &transaction)
     QSqlQuery requete(m_base->base());
     if (!requete.prepare(QStringLiteral(
             "INSERT INTO transactions (compte_id, categorie_id, type, montant, "
-            "date_operation, description) VALUES (?, ?, ?, ?, ?, ?)"))) {
+            "date_operation, description, recurrence_id, echeance) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))) {
         qWarning() << "Preparation de l'insertion d'une transaction impossible :"
                    << requete.lastError().text();
         return 0;
@@ -232,6 +234,8 @@ int DepotTransaction::inserer(const Transaction &transaction)
     requete.addBindValue(transaction.montant);
     requete.addBindValue(date_vers_texte(transaction.date_operation));
     requete.addBindValue(texte_non_nul(transaction.description));
+    requete.addBindValue(transaction.recurrence_id > 0 ? QVariant(transaction.recurrence_id) : QVariant());
+    requete.addBindValue(transaction.echeance.isValid() ? QVariant(date_vers_texte(transaction.echeance)) : QVariant());
 
     if (!requete.exec()) {
         // Cas attendus : compte ou catégorie inexistants, montant nul, type
@@ -271,7 +275,7 @@ int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
     QSqlQuery requete(m_base->base());
     if (!requete.prepare(QStringLiteral(
             "INSERT INTO transactions (id, compte_id, categorie_id, type, montant, "
-            "date_operation, description) VALUES (?, ?, ?, ?, ?, ?, ?)")))
+            "date_operation, description, recurrence_id, echeance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")))
     {
         qWarning() << "Preparation de la restauration d'une transaction impossible :"
                    << requete.lastError().text();
@@ -285,6 +289,8 @@ int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
     requete.addBindValue(transaction.montant);
     requete.addBindValue(date_vers_texte(transaction.date_operation));
     requete.addBindValue(texte_non_nul(transaction.description));
+    requete.addBindValue(transaction.recurrence_id > 0 ? QVariant(transaction.recurrence_id) : QVariant());
+    requete.addBindValue(transaction.echeance.isValid() ? QVariant(date_vers_texte(transaction.echeance)) : QVariant());
 
     if (!requete.exec())
     {

@@ -22,6 +22,7 @@
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_etiquette.h"
 #include "core/donnees/depot_objectif_epargne.h"
+#include "core/donnees/depot_recurrence.h"
 #include "core/donnees/depot_parametre.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
@@ -34,6 +35,7 @@
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "ui/fenetre_principale.h"
@@ -104,12 +106,16 @@ int main(int argc, char *argv[])
     // Sprint 08 (BO-3) : le depot des etiquettes (schema v4).
     DepotEtiquette depot_etiquettes(&base);
     DepotObjectifEpargne depot_objectifs_epargne(&base);
+    DepotRecurrence depot_recurrences(&base);
 
     // 3. Les six services : tout ce que l'interface a le droit d'appeler.
     ServiceCompte service_comptes(&depot_comptes, &depot_transactions, &base);
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories,
                                             nullptr, &base);
+    ServiceRecurrence service_recurrences(&depot_recurrences, &depot_transactions,
+                                         &service_transactions, &base);
+    service_categories.definir_depot_recurrence(&depot_recurrences);
     ServiceParametres service_parametres(&depot_parametres);
     ServiceEtiquette service_etiquettes(&depot_etiquettes, &base);
 
@@ -151,6 +157,7 @@ int main(int argc, char *argv[])
     ServiceDonnees service_donnees(&base, &depot_comptes, &depot_transactions, &depot_budgets,
                                    &depot_categories);
     service_donnees.definir_depot_objectifs(&depot_objectifs_epargne);
+    service_donnees.definir_depot_recurrences(&depot_recurrences);
     ServiceRestauration service_restauration(&base, &service_donnees, &service_transactions,
                                               &service_budgets);
 
@@ -173,6 +180,7 @@ int main(int argc, char *argv[])
     contexte.depot_parametres = &depot_parametres;
     contexte.depot_etiquettes = &depot_etiquettes;
     contexte.depot_objectifs_epargne = &depot_objectifs_epargne;
+    contexte.depot_recurrences = &depot_recurrences;
     contexte.comptes = &service_comptes;
     contexte.categories = &service_categories;
     contexte.transactions = &service_transactions;
@@ -183,6 +191,7 @@ int main(int argc, char *argv[])
     contexte.etiquettes = &service_etiquettes;
     contexte.demo = &service_demo;
     contexte.epargne = &service_epargne;
+    contexte.recurrences = &service_recurrences;
 
     FenetrePrincipale fenetre(contexte);
     // L’état initial est choisi avant le premier affichage de la fenêtre.

@@ -78,6 +78,7 @@ public:
     // Meme principe que les categories : le modele ne lit ni la base ni le service.
     void definir_etiquettes_des_transactions(const QHash<int, QList<int> > &etiquettes);
     void definir_etiquettes(const QList<Etiquette> &etiquettes);
+    void definir_noms_recurrences(const QHash<int, QString> &noms);
 
     // L'operation d'une ligne donnee, ou une operation d'identifiant 0 si la ligne
     // n'existe pas. C'est ce que la page utilise apres mapToSource.
@@ -101,6 +102,7 @@ private:
     // Sprint 08 : identifiant d'operation -> etiquettes, et identifiant -> etiquette.
     QHash<int, QList<int> > m_etiquettes_des_transactions;
     QHash<int, Etiquette> m_etiquettes;
+    QHash<int, QString> m_noms_recurrences;
 };
 
 #endif // MODELE_TRANSACTIONS_H

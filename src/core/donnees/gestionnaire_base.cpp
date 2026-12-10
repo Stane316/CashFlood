@@ -10,6 +10,7 @@
 
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QSet>
 #include <QStringList>
 #include <QVariant>
 #include <QtDebug>
@@ -18,7 +19,8 @@ namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
 // S13 : 4 -> 5 (objectifs et versements explicites d'epargne).
-const int VERSION_SCHEMA_ACTUELLE = 5;
+const int VERSION_SCHEMA_ACTUELLE = 6;
+const int VERSION_SCHEMA_V5 = 5;
 const int VERSION_SCHEMA_V4 = 4;
 
 // Version intermediaire : une migration ecrit la version qu'elle PRODUIT, jamais la version
@@ -68,6 +70,7 @@ QString ordre_creation_transactions(const QString &nom_table)
 QStringList ordres_schema();
 QStringList ordres_schema_v4();
 QStringList ordres_schema_v5();
+QStringList ordres_schema_v6();
 
 QStringList ordres_schema()
 {
@@ -169,7 +172,28 @@ QStringList ordres_schema()
            << QStringLiteral("CREATE INDEX idx_objectifs_epargne_echeance ON "
                              "objectifs_epargne(cloture, date_echeance)")
            << QStringLiteral("CREATE INDEX idx_versements_epargne_objectif_date ON "
-                             "versements_epargne(objectif_id, date, id)");
+                             "versements_epargne(objectif_id, date, id)")
+           // --- Schema v6 (S15, BO-5) : modèles de récurrence et provenance des occurrences.
+           << QStringLiteral("CREATE TABLE IF NOT EXISTS recurrences ("
+                             "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                             "  nom TEXT NOT NULL CHECK (length(trim(nom)) BETWEEN 1 AND 80),"
+                             "  type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')),"
+                             "  montant_cents INTEGER NOT NULL CHECK (montant_cents > 0),"
+                             "  compte_id INTEGER NOT NULL REFERENCES comptes(id) ON DELETE CASCADE,"
+                             "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,"
+                             "  periode TEXT NOT NULL CHECK (periode IN ('mensuel', 'hebdomadaire')),"
+                             "  jour_du_mois INTEGER NULL CHECK (jour_du_mois IS NULL OR jour_du_mois BETWEEN 1 AND 31),"
+                             "  jour_de_semaine INTEGER NULL CHECK (jour_de_semaine IS NULL OR jour_de_semaine BETWEEN 1 AND 7),"
+                             "  date_debut TEXT NOT NULL CHECK (date_debut GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(date_debut) IS NOT NULL),"
+                             "  date_fin TEXT NULL CHECK (date_fin IS NULL OR (date_fin GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(date_fin) IS NOT NULL AND date_fin >= date_debut)),"
+                             "  actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),"
+                             "  derniere_generation TEXT NULL CHECK (derniere_generation IS NULL OR (derniere_generation GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(derniere_generation) IS NOT NULL)),"
+                             "  note TEXT NOT NULL DEFAULT '',"
+                             "  CHECK ((periode = 'mensuel' AND jour_du_mois IS NOT NULL AND jour_de_semaine IS NULL) OR (periode = 'hebdomadaire' AND jour_du_mois IS NULL AND jour_de_semaine IS NOT NULL)))")
+           << QStringLiteral("ALTER TABLE transactions ADD COLUMN recurrence_id INTEGER NULL REFERENCES recurrences(id) ON DELETE SET NULL")
+           << QStringLiteral("ALTER TABLE transactions ADD COLUMN echeance TEXT NULL CHECK (echeance IS NULL OR (echeance GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(echeance) IS NOT NULL))")
+           << QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS uq_transactions_recurrence_echeance ON transactions(recurrence_id, echeance) WHERE recurrence_id IS NOT NULL AND echeance IS NOT NULL")
+           << QStringLiteral("CREATE INDEX IF NOT EXISTS idx_recurrences_actif_debut ON recurrences(actif, date_debut, date_fin)");
 }
 
 // Les ordres SQL de la v4, dans l'ordre. Une seule definition, lue par le schema neuf ET par
@@ -204,6 +228,23 @@ QStringList ordres_schema_v5()
         }
     }
     return v5;
+}
+
+// DDL v6 réutilisé par le schéma neuf et la migration v5 -> v6.
+QStringList ordres_schema_v6()
+{
+    QStringList v6;
+    const QStringList tous = ordres_schema();
+    for (const QString &ordre : tous) {
+        if (ordre.startsWith(QStringLiteral("CREATE TABLE IF NOT EXISTS recurrences"))
+            || ordre.startsWith(QStringLiteral("ALTER TABLE transactions ADD COLUMN recurrence_id"))
+            || ordre.startsWith(QStringLiteral("ALTER TABLE transactions ADD COLUMN echeance"))
+            || ordre.startsWith(QStringLiteral("CREATE UNIQUE INDEX IF NOT EXISTS uq_transactions_recurrence"))
+            || ordre.startsWith(QStringLiteral("CREATE INDEX IF NOT EXISTS idx_recurrences_actif"))) {
+            v6.append(ordre);
+        }
+    }
+    return v6;
 }
 
 // Noms des categories creees au premier lancement (decision PQ-5). "Divers" est la derniere.
@@ -308,7 +349,8 @@ Resultat GestionnaireBase::preparer_base()
         if (!vers_v4.est_succes()) {
             return vers_v4;
         }
-        return migrer_v4_vers_v5();
+        const Resultat vers_v5 = migrer_v4_vers_v5();
+        return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
     }
 
     if (version == 2) {
@@ -320,18 +362,25 @@ Resultat GestionnaireBase::preparer_base()
         if (!vers_v4.est_succes()) {
             return vers_v4;
         }
-        return migrer_v4_vers_v5();
+        const Resultat vers_v5 = migrer_v4_vers_v5();
+        return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
     }
 
     // Base v3 : elle reçoit d'abord les étiquettes v4, puis les tables v5.
     if (version == 3) {
         const Resultat vers_v4 = migrer_v3_vers_v4();
-        return vers_v4.est_succes() ? migrer_v4_vers_v5() : vers_v4;
+        if (!vers_v4.est_succes()) return vers_v4;
+        const Resultat vers_v5 = migrer_v4_vers_v5();
+        return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
     }
 
     // Base v4 : migration additive d'objectifs et de versements.
     if (version == VERSION_SCHEMA_V4) {
-        return migrer_v4_vers_v5();
+        const Resultat vers_v5 = migrer_v4_vers_v5();
+        return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
+    }
+    if (version == VERSION_SCHEMA_V5) {
+        return migrer_v5_vers_v6();
     }
 
     // Base plus recente que ce code (l'utilisateur a lance une version suivante puis est revenu
@@ -686,7 +735,7 @@ Resultat GestionnaireBase::migrer_v4_vers_v5()
     QSqlQuery requete(m_base);
     const QStringList ordres = ordres_schema_v5()
                                << QStringLiteral("PRAGMA user_version = %1")
-                                      .arg(VERSION_SCHEMA_ACTUELLE);
+                                      .arg(VERSION_SCHEMA_V5);
     for (const QString &ordre : ordres) {
         if (!requete.exec(ordre)) {
             const QString detail = requete.lastError().text();
@@ -700,6 +749,48 @@ Resultat GestionnaireBase::migrer_v4_vers_v5()
     if (!valider()) {
         annuler();
         return Resultat::erreur(tr("Impossible de terminer la mise à niveau de la base."));
+    }
+    return Resultat::ok();
+}
+
+Resultat GestionnaireBase::migrer_v5_vers_v6()
+{
+    if (!commencer()) {
+        return Resultat::erreur(tr("Impossible de démarrer la mise à niveau v5 → v6."));
+    }
+    QSqlQuery requete(m_base);
+    QStringList ordres = ordres_schema_v6();
+    // Les fixtures de migration et les reprises interrompues peuvent déjà porter l'une des
+    // colonnes additives. Vérifier leur présence évite une seconde ALTER sans masquer les
+    // contrôles de version, de table ni d'index.
+    QSet<QString> colonnes_transactions;
+    QSqlQuery colonnes(m_base);
+    if (colonnes.exec(QStringLiteral("PRAGMA table_info(transactions)"))) {
+        while (colonnes.next()) colonnes_transactions.insert(colonnes.value(1).toString());
+    }
+    colonnes.finish();
+    QStringList ordres_effectifs;
+    for (const QString &ordre : ordres) {
+        if (ordre.startsWith(QStringLiteral("ALTER TABLE transactions ADD COLUMN recurrence_id"))
+            && colonnes_transactions.contains(QStringLiteral("recurrence_id"))) continue;
+        if (ordre.startsWith(QStringLiteral("ALTER TABLE transactions ADD COLUMN echeance"))
+            && colonnes_transactions.contains(QStringLiteral("echeance"))) continue;
+        ordres_effectifs.append(ordre);
+    }
+    ordres_effectifs.append(QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_ACTUELLE));
+    for (const QString &ordre : ordres_effectifs) {
+        if (!requete.exec(ordre)) {
+            const QString detail = requete.lastError().text();
+            qWarning() << "Mise a niveau v5 -> v6 impossible :" << detail << "|" << ordre;
+            requete.finish();
+            annuler();
+            return Resultat::erreur(tr("Impossible de mettre la base à niveau : %1").arg(detail));
+        }
+    }
+    requete.finish();
+    if (!valider()) {
+        annuler();
+        return Resultat::erreur(tr("Impossible de terminer la mise à niveau v5 → v6."));
     }
     return Resultat::ok();
 }
@@ -756,6 +847,7 @@ Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
     // explicite ne depend d'aucun PRAGMA).
     const QStringList ordres = QStringList()
         << QStringLiteral("DELETE FROM objectifs_epargne")
+        << QStringLiteral("DELETE FROM recurrences")
         << QStringLiteral("DELETE FROM transaction_etiquettes")
         << QStringLiteral("DELETE FROM etiquettes")
         << QStringLiteral("DELETE FROM transactions")

@@ -22,6 +22,7 @@
 class DepotCategorie;
 class DepotTransaction;
 class GestionnaireBase;
+class DepotRecurrence;
 
 // Les regles metier des categories, et rien d'autre : l'interface affiche, la page decide,
 // le depot ecrit. « Divers » est reconnue par est_systeme, jamais par son nom (piege 3).
@@ -48,6 +49,9 @@ public:
                      GestionnaireBase *gestionnaire, QObject *parent = nullptr);
 
     QList<Categorie> lister() const;
+
+    // S15 : les modèles suivent la même réaffectation vers « Divers » que les transactions.
+    void definir_depot_recurrence(DepotRecurrence *depot) { m_depot_recurrence = depot; }
 
     // La categorie systeme (est_systeme = 1). Si elle manquait, la valeur rendue aurait
     // id == 0 : c'est a l'appelant de refuser, et c'est ce que font renommer et supprimer.
@@ -103,6 +107,7 @@ private:
     DepotCategorie *m_depot;
     DepotTransaction *m_depot_transactions;
     GestionnaireBase *m_gestionnaire;
+    DepotRecurrence *m_depot_recurrence = nullptr;
 };
 
 #endif // SERVICE_CATEGORIE_H

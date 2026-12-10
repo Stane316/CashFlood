@@ -65,18 +65,18 @@ private:
 private slots:
     // --- A a F : ce que ouvrir() prepare ---
 
-    void ouverture_cree_dix_tables()
+    void ouverture_cree_onze_tables()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")),
-                 // S13 : les huit tables précédentes + deux tables v5 (objectifs, versements).
-                 qint64(10));
+                 // S13 : les dix tables précédentes + la table v6 des modèles de récurrence.
+                 qint64(11));
     }
 
-    void ouverture_cree_sept_index()
+    void ouverture_cree_neuf_index()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
@@ -85,16 +85,16 @@ private slots:
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'index' AND name NOT LIKE 'sqlite_%'")),
-                 // S13 : cinq index v4 + deux index de suivi des objectifs/versements.
-                 qint64(7));
+                 // S13 : sept index existants + deux index de récurrence.
+                 qint64(9));
     }
 
-    void version_schema_vaut_cinq()
+    void version_schema_vaut_six()
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         // S13 : le schéma courant est la v5 (objectifs et versements explicites).
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
     }
 
     void categories_par_defaut_presentes()
@@ -146,7 +146,7 @@ private slots:
         QVERIFY(second.ouvrir(chemin).est_succes());
         QCOMPARE(compter(second.base(), QStringLiteral("SELECT COUNT(*) FROM categories")),
                  qint64(9));
-        QCOMPARE(second.version_schema(), 5);
+        QCOMPARE(second.version_schema(), 6);
     }
 
     void cles_etrangeres_actives()
@@ -294,7 +294,7 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
     }
 
     void ouvrir_un_dossier_inexistant_renvoie_une_erreur()
@@ -365,7 +365,7 @@ private slots:
             qint64(1));
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM parametres")),
                  qint64(1));
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
     }
 
     // Fabrique un fichier de base au schema v1 (celui d'avant la contrainte CHECK), avec un
@@ -502,6 +502,11 @@ private slots:
                 "INSERT INTO categories (nom, est_systeme) VALUES ('Transport', 0)")));
             QVERIFY(requete.exec(QStringLiteral(
                 "INSERT INTO categories (nom, est_systeme) VALUES ('Divers', 1)")));
+            // S15 exige une fixture v2 cohérente avec le produit : les comptes et transactions
+            // existent déjà à ce niveau, même si cette recette porte sur l’ordre des catégories.
+            QVERIFY(requete.exec(QStringLiteral("CREATE TABLE comptes (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, solde_initial INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL)")));
+            QVERIFY(requete.exec(QStringLiteral("INSERT INTO comptes(id,nom,solde_initial,ordre) VALUES(1,'Courant',0,1)")));
+            QVERIFY(requete.exec(QStringLiteral("CREATE TABLE transactions (id INTEGER PRIMARY KEY, compte_id INTEGER NOT NULL REFERENCES comptes(id), categorie_id INTEGER NOT NULL REFERENCES categories(id), type TEXT NOT NULL, montant INTEGER NOT NULL, date_operation TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, modifie_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")));
             QVERIFY(requete.exec(QStringLiteral("PRAGMA user_version = 2")));
             requete.finish();
             base.close();
@@ -511,7 +516,7 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
         // v2 -> v3 -> v4 : la version finale est celle du code.
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
 
         // Les rangs reprennent les identifiants : l'ordre affiche jusque-la est conserve.
         {
@@ -568,7 +573,7 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
         // v1 -> v2 -> v3 -> v4 : la version finale est celle du code, pas celle de l'etape.
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
 
         // La transaction de la v1 est toujours la, avec sa date et sa description.
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
@@ -619,7 +624,7 @@ private slots:
         // Et une reouverture ne refait rien.
         gestionnaire.fermer();
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        QCOMPARE(gestionnaire.version_schema(), 5);
+        QCOMPARE(gestionnaire.version_schema(), 6);
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(2));
     }

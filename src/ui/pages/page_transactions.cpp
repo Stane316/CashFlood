@@ -20,6 +20,7 @@
 #include "core/services/service_categorie.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_etiquette.h"
+#include "core/services/service_recurrence.h"
 #include "core/services/service_transaction.h"
 #include "ui/composants.h"
 #include "ui/delegues/delegue_etiquettes.h"
@@ -116,6 +117,10 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     // Le compte des operations affichees vivait dans la barre de filtres, sur sa propre
     // ligne : il tient ici, a droite des boutons, et rend 23 px au tableau. Il garde son nom
     // d'objet, donc le pilote et la recette continuent de le lire au meme endroit.
+    m_etiquette_echeances = new QLabel(this);
+    m_etiquette_echeances->setObjectName(QStringLiteral("etiquette_echeances"));
+    Theme::appliquer_variante(m_etiquette_echeances, QStringLiteral("etiquetteSecondaire"));
+    barre_actions->addWidget(m_etiquette_echeances);
     m_resume = new QLabel(this);
     m_resume->setObjectName(QStringLiteral("etiquette_resume"));
     Theme::appliquer_variante(m_resume, QStringLiteral("etiquetteSecondaire"));
@@ -303,6 +308,12 @@ void PageTransactions::remplir_modeles()
     m_modele->definir_etiquettes(m_service_etiquettes != nullptr
                                      ? m_service_etiquettes->lister()
                                      : QList<Etiquette>());
+    QHash<int, QString> noms_recurrences;
+    if (m_service_recurrence != nullptr) {
+        const QList<Recurrence> recurrences = m_service_recurrence->lister();
+        for (const Recurrence &r : recurrences) noms_recurrences.insert(r.id, r.nom);
+    }
+    m_modele->definir_noms_recurrences(noms_recurrences);
 }
 
 QList<Transaction> PageTransactions::transactions_affichees() const
@@ -326,6 +337,14 @@ QList<Transaction> PageTransactions::transactions_affichees() const
     return operations;
 }
 
+void PageTransactions::installer_recurrences(ServiceRecurrence *service)
+{
+    m_service_recurrence = service;
+    if (service != nullptr) connect(service, &ServiceRecurrence::recurrences_modifiees,
+                                    this, &PageTransactions::rafraichir);
+    rafraichir();
+}
+
 void PageTransactions::rafraichir()
 {
     if (m_service == nullptr) {
@@ -333,6 +352,7 @@ void PageTransactions::rafraichir()
         m_total_base = 0;
         mise_a_jour_resume();
         mise_a_jour_etat_vide();
+        if (m_etiquette_echeances) m_etiquette_echeances->clear();
         return;
     }
 
@@ -374,6 +394,10 @@ void PageTransactions::rafraichir()
 
     mise_a_jour_resume();
     mise_a_jour_etat_vide();
+    if (m_etiquette_echeances != nullptr && m_service_recurrence != nullptr) {
+        const int n = m_service_recurrence->compter_dans_les_jours(QDate::currentDate(), 7);
+        m_etiquette_echeances->setText(tr("%1 échéance(s) cette semaine").arg(n));
+    }
 
     if (identifiant != 0) {
         for (int ligne = 0; ligne < m_proxy->rowCount(); ++ligne) {

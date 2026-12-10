@@ -46,6 +46,7 @@
 #include "core/services/service_demo.h"
 #include "core/services/service_etiquette.h"
 #include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_transaction.h"
 #include "core/modele/progression_budget.h"
@@ -141,6 +142,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_page_transactions = new PageTransactions(m_contexte.transactions, m_contexte.comptes,
                                                    m_contexte.categories, nullptr,
                                                    m_contexte.etiquettes);
+        m_page_transactions->installer_recurrences(m_contexte.recurrences);
 
         // Un ajout, une modification ou une suppression d'operation change le SOLDE du
         // compte (solde initial + revenus - depenses). La page des comptes doit donc se
@@ -188,6 +190,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
                                          m_contexte.parametres, m_contexte.transactions,
                                          m_contexte.comptes, m_contexte.donnees,
                                          m_contexte.epargne);
+        m_page_budgets->installer_recurrences(m_contexte.recurrences);
         // L9 (M5-U-2) : la page des reglages REMPLACE l'entree qui n'existait pas encore.
         // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
         // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
@@ -207,6 +210,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
         m_page_tableau_de_bord->installer_analyses(m_contexte.transactions, m_contexte.categories);
         m_page_tableau_de_bord->installer_epargne(m_contexte.epargne);
+        m_page_tableau_de_bord->installer_recurrences(m_contexte.recurrences);
         connect(m_page_tableau_de_bord, &PageTableauDeBord::jour_choisi, this,
                 [this](const QDate &date) {
                     if (m_page_transactions) {
@@ -272,7 +276,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
                 m_page_budgets->rafraichir_affichage();
                 m_page_categories->rafraichir();
                 m_page_tableau_de_bord->rafraichir();
-                m_page_reglages->set_informations_base(m_contexte.chemin_base, 5);
+                m_page_reglages->set_informations_base(m_contexte.chemin_base, 6);
                 m_page_reglages->rafraichir_affichage();
                 rafraichir_pastilles();
                 actualiser_indicateur_demo();
@@ -287,6 +291,9 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     // une liste vide. Sans base ouverte, il n'y a rien a montrer : on reste alors sur la page
     // qui explique l'erreur (index 0, « Mes comptes »).
     afficher_page(est_base_ouverte ? PagesFenetre::TableauDeBord : PagesFenetre::Comptes);
+    // Le démarrage est différé : fenêtres, pages et signaux sont déjà branchés avant toute écriture.
+    if (est_base_ouverte && m_contexte.recurrences != nullptr)
+        QTimer::singleShot(0, this, &FenetrePrincipale::generer_recurrences_dues);
     if (m_contexte.comptes) {
         connect(m_contexte.comptes, &ServiceCompte::comptes_modifies, this, &FenetrePrincipale::actualiser_indicateur_demo);
     }
@@ -585,7 +592,11 @@ void FenetrePrincipale::afficher_page(int index)
         return;
     }
 
+    const bool ouverture_transactions = index == static_cast<int>(PagesFenetre::Transactions)
+        && m_pages->currentIndex() != index;
     m_pages->setCurrentIndex(index);
+    if (ouverture_transactions && m_contexte.recurrences != nullptr)
+        QTimer::singleShot(0, this, &FenetrePrincipale::generer_recurrences_dues);
 
     // Critere 8 (correctif du 05/12) : la chaine de tabulation suit l'ordre VISUEL de la page
     // affichee. Fait ici, en un seul endroit, plutot que page par page : une page ajoutee plus
@@ -625,6 +636,30 @@ void FenetrePrincipale::afficher_page(int index)
     if (index >= 0 && index <= static_cast<int>(PagesFenetre::TableauDeBord)) {
         m_titre_page->setText(tr(titres[index]));
         m_sous_titre_page->setText(tr(sous_titres[index]));
+    }
+}
+
+void FenetrePrincipale::generer_recurrences_dues()
+{
+    ServiceRecurrence *service = m_contexte.recurrences;
+    if (service == nullptr || !m_contexte.est_base_ouverte) return;
+    const int dues = service->compter_dues(QDate::currentDate());
+    if (dues <= 0) return;
+    bool confirme = false;
+    if (dues > 3) {
+        confirme = QMessageBox::question(this, tr("Rattrapage des échéances"),
+            tr("%1 échéances sont en attente. Les générer toutes en une fois ?").arg(dues),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+        if (!confirme) return;
+    }
+    const Resultat resultat = service->generer_echeances(QDate::currentDate(), confirme);
+    if (!resultat.est_succes()) {
+        if (m_pile_toasts) m_pile_toasts->notifier(resultat.message(), Toast::Type::erreur);
+        return;
+    }
+    if (resultat.id_cree() > 0 && m_pile_toasts) {
+        m_pile_toasts->notifier(tr("%1 échéance(s) enregistrée(s).").arg(resultat.id_cree()),
+                                Toast::Type::succes);
     }
 }
 

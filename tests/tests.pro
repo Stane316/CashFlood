@@ -72,6 +72,8 @@ SOURCES -= $$PWD/test_graphiques.cpp
 # categories. La regle tient en une phrase : un projet QT -= gui ne compile aucun
 # fichier de test qui touche a l'interface, pas seulement ceux qui creent une fenetre.
 SOURCES -= $$PWD/test_pastilles.cpp
+# S15 : le dialogue de récurrence est un test Widgets, compilé séparément.
+SOURCES -= $$PWD/test_s15_ui.cpp
 
 # Cinquieme occurrence, sprint 01 du Lot 1 : test_theme.cpp pose une QApplication, cree des
 # widgets (QLabel, QPushButton, QProgressBar) et lit la QPalette de l'application. Il vit dans

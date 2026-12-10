@@ -29,6 +29,7 @@ class ServiceTransaction;
 class ServiceCompte;
 class ServiceCategorie;
 class ServiceEtiquette;
+class ServiceRecurrence;
 class ModeleTransactions;
 class ProxyTransactions;
 class BarreFiltres;
@@ -66,6 +67,7 @@ public:
     // aucune notification, aucun changement de parcours. C'est ce qui permet d'ajouter les
     // toasts sans toucher un seul cas de test existant.
     void installer_notifications(PileToasts *pile);
+    void installer_recurrences(ServiceRecurrence *service);
 
     // BO-2 (S10) : les operations TELLES QU'AFFICHEES, filtres et tri compris, dans l'ordre des
     // lignes. C'est la liste que l'export ecrit : « ce que je vois est ce qui sort ». Une
@@ -116,6 +118,8 @@ private:
     ServiceCategorie *m_service_categories = nullptr;
     // Sprint 08 : nul quand la page est montee sans etiquettes (tests existants).
     ServiceEtiquette *m_service_etiquettes = nullptr;
+    ServiceRecurrence *m_service_recurrence = nullptr;
+    QLabel *m_etiquette_echeances = nullptr;
 
     // Le filtre est CONSERVE par la page (fiche M4, etape U6) : chaque rechargement
     // appelle rechercher(m_filtre_courant), donc les filtres survivent aux ajouts.
