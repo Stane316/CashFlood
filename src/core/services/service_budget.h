@@ -158,6 +158,9 @@ public:
         int mois = 0;
         qint64 revenus = 0;
         qint64 depenses = 0;
+        // Une valeur invalide ne doit jamais être présentée comme un total exact.
+        bool revenus_debordement = false;
+        bool depenses_debordement = false;
     };
     QList<TotauxMois> totaux_par_mois(const QDate &date_reference, int nombre_mois = 6) const;
 

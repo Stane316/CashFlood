@@ -27,6 +27,7 @@
 #include <QListWidget>
 #include <QSignalBlocker>
 #include <QGraphicsSimpleTextItem>
+#include <QGraphicsRectItem>
 #include <limits>
 #include <QVBoxLayout>
 
@@ -201,11 +202,6 @@ void VueGraphiques::construire_interface()
         QListWidgetItem *item = m_legende_categories->item(row);
         m_categorie_selectionnee = item ? item->data(Qt::UserRole).toInt() : -1;
         if (item) m_detail_categories->setText(item->data(Qt::UserRole+1).toString());
-        QChart *graphique = static_cast<QChartView *>(m_vue_categories)->chart();
-        if (!graphique || graphique->series().isEmpty()) return;
-        QPieSeries *serie = qobject_cast<QPieSeries *>(graphique->series().first());
-        if (!serie) return;
-        for (int i=0;i<serie->slices().size();++i) serie->slices().at(i)->setExploded(i==row);
     });
 
     // --- Carte 2 : les revenus et les depenses par mois ----------------------
@@ -234,9 +230,12 @@ void VueGraphiques::construire_interface()
     m_liste_mois = new QListWidget(carte_mois);
     m_liste_mois->setObjectName(QStringLiteral("liste_barres"));
     m_liste_mois->setAccessibleName(tr("Mois calendaires, revenus et dépenses"));
+    m_liste_mois->setWordWrap(true);
+    m_liste_mois->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_liste_mois->setResizeMode(QListView::Adjust);
     m_liste_mois->setMinimumHeight(58); m_liste_mois->setMaximumHeight(105);
     colonne_mois->addWidget(m_liste_mois);
-    m_animation_mois = new QCheckBox(tr("Animer les barres"), carte_mois);
+    m_animation_mois = new QCheckBox(tr("Animer les graphiques"), carte_mois);
     m_animation_mois->setObjectName(QStringLiteral("animation_barres"));
     m_animation_mois->setToolTip(tr("Désactivée par défaut pour limiter les mouvements."));
     colonne_mois->addWidget(m_animation_mois);
@@ -247,7 +246,7 @@ void VueGraphiques::construire_interface()
         m_detail_mois->setText(item ? item->text() : tr("Sélectionnez un mois et une série."));
     });
     connect(m_animation_mois, &QCheckBox::toggled, this, [this](bool) {
-        if (m_service) dessiner_barres(QDate::currentDate());
+        if (m_service) { dessiner_camembert(QDate::currentDate()); dessiner_barres(QDate::currentDate()); }
     });
 
 
@@ -287,7 +286,8 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
     const QList<ServiceBudget::DepenseCategorie> parts = m_service->depenses_par_categorie(aujourdhui);
     QChart *graphique = new QChart(); graphique->setBackgroundVisible(false);
     graphique->setMargins(QMargins(0,0,0,0)); graphique->legend()->hide();
-    graphique->setAnimationOptions(QChart::NoAnimation);
+    graphique->setAnimationDuration(400);
+    graphique->setAnimationOptions(m_animation_mois && m_animation_mois->isChecked() ? QChart::SeriesAnimations : QChart::NoAnimation);
     qint64 total=0; bool debordement=false;
     for(const auto &part : parts) {
         if(part.montant < 0 || part.montant > std::numeric_limits<qint64>::max()-total) { debordement=true; break; }
@@ -305,32 +305,56 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
         QGraphicsSimpleTextItem *centre = new QGraphicsSimpleTextItem(graphique);
         centre->setBrush(QBrush(QColor(Theme::textePrincipal())));
         QFont police = m_titre_categories->font(); police.setPointSize(14); centre->setFont(police);
-        centre->setText(QStringLiteral("100 %")); centre->setAcceptedMouseButtons(Qt::NoButton);
+        centre->setText(formater_montant(total)); centre->setAcceptedMouseButtons(Qt::NoButton);
         const auto placer_centre = [graphique,centre]() { centre->setPos(graphique->plotArea().center() - centre->boundingRect().center()); };
         connect(graphique, &QChart::plotAreaChanged, this, [placer_centre](const QRectF &){ placer_centre(); });
-        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [this,centre,placer_centre](int row) {
-            auto *item=m_legende_categories->item(row); centre->setText(item ? item->data(Qt::UserRole+2).toString() : QStringLiteral("100 %")); placer_centre();
-        });
+        graphique->setProperty("survol_categorie", -1);
+        // La surbrillance ne modifie jamais la géométrie d'une tranche : la zone de
+        // hit-test Qt Charts reste stable sous un pointeur immobile.
+        const auto actualiser_selection = [this,graphique,serie,centre,placer_centre,total]() {
+            const int survol = graphique->property("survol_categorie").toInt();
+            const int actif = survol >= 0 ? survol : m_legende_categories->currentRow();
+            for (int j=0; j<serie->slices().size(); ++j) {
+                auto *item=m_legende_categories->item(j);
+                if (!item) continue;
+                QColor teinte=item->data(Qt::UserRole+3).value<QColor>();
+                QPieSlice *tranche=serie->slices().at(j);
+                tranche->setBrush(teinte);
+                // Pas d'alpha : l'atténuation ramenait certaines teintes sous 3:1.
+                tranche->setPen(QPen(QColor(j==actif ? Theme::textePrincipal() : Theme::fondSurface()), j==actif ? 3 : 2));
+            }
+            auto *item=m_legende_categories->item(actif);
+            centre->setText(item ? item->data(Qt::UserRole+4).toString() : formater_montant(total));
+            placer_centre();
+            if (item) m_detail_categories->setText(item->data(Qt::UserRole+1).toString());
+            else m_detail_categories->setText(tr("Sélectionnez une catégorie dans la légende."));
+        };
+        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [actualiser_selection](int) { actualiser_selection(); });
         const PeriodeBudgetaire periode=m_service->periode_courante(aujourdhui);
         const QString dates=tr("du %1 au %2").arg(periode.debut().toString(QStringLiteral("dd/MM/yyyy")),periode.fin().toString(QStringLiteral("dd/MM/yyyy")));
         for(int i=0;i<parts.size();++i) {
             const auto &part=parts[i];
-            const QString couleur=QColor(part.couleur).isValid() ? part.couleur : (!teintes.isEmpty() ? teintes[i%teintes.size()] : Theme::accent());
+            const QString couleur_initiale=QColor(part.couleur).isValid() ? part.couleur : (!teintes.isEmpty() ? teintes[i%teintes.size()] : Theme::accent());
+            // Correction d'affichage uniquement ; la couleur enregistrée reste intacte.
+            const QString couleur=PaletteCategories::teinte_lisible(couleur_initiale, Theme::fondSurface());
             const QString detail=tr("%1 — %2 — %3 (arrondi) — %4").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)),dates);
             QPieSlice *tranche = new QPieSlice(part.nom,static_cast<qreal>(part.montant),serie);
             tranche->setBrush(QColor(couleur)); tranche->setPen(QPen(QColor(Theme::fondSurface()), 2)); serie->append(tranche);
             auto *item=new QListWidgetItem(m_legende_categories);
             QPixmap puce(12,12); puce.fill(QColor(couleur)); item->setIcon(QIcon(puce));
-            item->setText(tr("%1 — %2 — %3").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)))); item->setToolTip(detail); item->setData(Qt::UserRole,part.id); item->setData(Qt::UserRole+1,detail); item->setData(Qt::UserRole+2,pourcentage_lisible(pourcentage_centiemes(part.montant,total)));
+            item->setText(tr("%1 — %2 — %3").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)))); item->setToolTip(detail); item->setData(Qt::UserRole,part.id); item->setData(Qt::UserRole+1,detail); item->setData(Qt::UserRole+2,pourcentage_lisible(pourcentage_centiemes(part.montant,total))); item->setData(Qt::UserRole+3,QColor(couleur)); item->setData(Qt::UserRole+4,formater_montant(part.montant));
             if(part.id==m_categorie_selectionnee) selection=i;
-            connect(tranche, &QPieSlice::hovered, this, [this,detail,i,serie,centre,placer_centre](bool actif) {
-                if(actif) { centre->setText(m_legende_categories->item(i)->data(Qt::UserRole+2).toString()); placer_centre(); m_detail_categories->setText(detail); serie->slices().at(i)->setExploded(true); }
-                else { const int choix=m_legende_categories->currentRow(); serie->slices().at(i)->setExploded(i==choix); auto *item=m_legende_categories->currentItem(); centre->setText(item ? item->data(Qt::UserRole+2).toString() : QStringLiteral("100 %")); placer_centre(); m_detail_categories->setText(item ? item->data(Qt::UserRole+1).toString() : tr("Sélectionnez une catégorie dans la légende.")); }
+            connect(tranche, &QPieSlice::hovered, graphique, [graphique,i,actualiser_selection](bool actif) {
+                const int ancien=graphique->property("survol_categorie").toInt();
+                if (actif && ancien!=i) graphique->setProperty("survol_categorie",i);
+                else if (!actif && ancien==i) graphique->setProperty("survol_categorie",-1);
+                else return;
+                actualiser_selection();
             });
             connect(tranche, &QPieSlice::clicked, this, [this,i](){ m_legende_categories->setCurrentRow(i); });
         }
         graphique->addSeries(serie); m_legende_categories->setVisible(true);
-        if(selection>=0) { m_legende_categories->setCurrentRow(selection); serie->slices().at(selection)->setExploded(true); centre->setText(m_legende_categories->item(selection)->data(Qt::UserRole+2).toString()); placer_centre(); }
+        if(selection>=0) { m_legende_categories->setCurrentRow(selection); actualiser_selection(); }
         else m_categorie_selectionnee=-1;
         m_titre_categories->setText(tr("Dépenses par catégorie — %1").arg(formater_montant(total)));
         m_detail_categories->setText(selection>=0 ? m_legende_categories->item(selection)->data(Qt::UserRole+1).toString() : tr("%1 · Sélectionnez une catégorie dans la légende.").arg(dates));
@@ -419,8 +443,8 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
         // Un montant est un qint64 en FCFA entiers (RT-01 : jamais de double pour
         // l'argent). Le graphique, lui, travaille en qreal : c'est le seul endroit ou le
         // montant est converti, et il ne sert qu'a dessiner — jamais a calculer.
-        const qreal en_revenus = static_cast<qreal>(un_mois.revenus);
-        const qreal en_depenses = static_cast<qreal>(un_mois.depenses);
+        const qreal en_revenus = un_mois.revenus_debordement ? 0.0 : static_cast<qreal>(un_mois.revenus);
+        const qreal en_depenses = un_mois.depenses_debordement ? 0.0 : static_cast<qreal>(un_mois.depenses);
         *revenus << en_revenus;
         *depenses << en_depenses;
         maximum = qMax(maximum, qMax(en_revenus, en_depenses));
@@ -446,7 +470,17 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
         for (int type=0; type<2; ++type) {
             const QString nom=type==0 ? tr("Revenus") : tr("Dépenses");
             const qint64 valeur=type==0 ? m.revenus : m.depenses;
-            QListWidgetItem *item=new QListWidgetItem(tr("%1 · %2 %3 · %4 · %5").arg(nom,nom_du_mois(m.mois),QString::number(m.annee),formater_montant(valeur),dates),m_liste_mois);
+            const bool flux_valide = !m.revenus_debordement && !m.depenses_debordement && !((m.depenses > 0 && m.revenus < std::numeric_limits<qint64>::min() + m.depenses) ||
+                                       (m.depenses < 0 && m.revenus > std::numeric_limits<qint64>::max() + m.depenses));
+            const QString flux = flux_valide ? formater_montant(m.revenus - m.depenses) : tr("indisponible (dépassement)");
+            const QString indisponible=tr("indisponible (dépassement)");
+            const QString revenu_texte=m.revenus_debordement ? indisponible : formater_montant(m.revenus);
+            const QString depense_texte=m.depenses_debordement ? indisponible : formater_montant(m.depenses);
+            const QString valeur_texte=(type==0 ? m.revenus_debordement : m.depenses_debordement) ? indisponible : formater_montant(valeur);
+            const QString detail=tr("%1 · %2 %3 · %4 · %5 · Revenus : %6 · Dépenses : %7 · Flux net : %8")
+                .arg(nom,nom_du_mois(m.mois),QString::number(m.annee),valeur_texte,dates,
+                     revenu_texte,depense_texte,flux);
+            QListWidgetItem *item=new QListWidgetItem(detail,m_liste_mois);
             item->setData(Qt::UserRole,m.debut); item->setData(Qt::UserRole+1,type); item->setToolTip(item->text());
             if (m.debut==m_mois_selectionne && type==m_serie_selectionnee) ligne_selectionnee=2*i+type;
         }
@@ -455,19 +489,48 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     else { m_mois_selectionne=QDate(); m_serie_selectionnee=-1; }
     m_liste_mois->setVisible(!mois.isEmpty());
     m_detail_mois->setText(ligne_selectionnee>=0 ? m_liste_mois->item(ligne_selectionnee)->text() : tr("Mois calendaires : sélectionnez un mois et une série."));
+    // Cadre superposé au dessin, sans accepter les événements : pas de changement de
+    // géométrie ni de hit-test des barres Qt. L'identité associe mois ET série.
+    auto *cadre = new QGraphicsRectItem(graphique);
+    cadre->setData(0, QStringLiteral("surbrillance_barre"));
+    cadre->setPen(QPen(QColor(Theme::textePrincipal()), 2)); cadre->setBrush(Qt::NoBrush);
+    cadre->setAcceptedMouseButtons(Qt::NoButton); cadre->setAcceptHoverEvents(false); cadre->setZValue(20); cadre->hide();
+    graphique->setProperty("survol_barre", -1);
+    const auto placer_cadre=[this,graphique,serie,mois,maximum,cadre]() {
+        int ligne=graphique->property("survol_barre").toInt();
+        if (ligne<0) ligne=m_liste_mois->currentRow();
+        if (ligne<0 || ligne/2>=mois.size()) { cadre->hide(); return; }
+        const int index=ligne/2, type=ligne%2;
+        const QRectF aire=graphique->plotArea();
+        const qreal bande=aire.width()/mois.size(), groupe=bande*serie->barWidth(), largeur=groupe/2;
+        if (type==0 ? mois[index].revenus_debordement : mois[index].depenses_debordement) { cadre->hide(); return; }
+        const qreal valeur=static_cast<qreal>(type==0 ? mois[index].revenus : mois[index].depenses);
+        const qreal plafond=maximum>0 ? maximum*1.1 : 1.0;
+        const qreal hauteur=qBound(qreal(0),aire.height()*valeur/plafond,aire.height());
+        if (hauteur<=0 || largeur<=0 || aire.isEmpty()) { cadre->hide(); return; }
+        cadre->setRect(QRectF(aire.left()+bande*(index+0.5)-groupe/2+type*largeur,aire.bottom()-hauteur,largeur,hauteur));
+        cadre->show();
+    };
+    connect(graphique,&QChart::plotAreaChanged,graphique,[placer_cadre](const QRectF &) { placer_cadre(); });
+    connect(m_liste_mois,&QListWidget::currentRowChanged,graphique,[placer_cadre](int) { placer_cadre(); });
     connect(serie, &QBarSeries::clicked, this, [this,mois,revenus,depenses](int index, QBarSet *ensemble) {
         if (index<0 || index>=mois.size() || (ensemble!=revenus && ensemble!=depenses)) return;
         m_liste_mois->setCurrentRow(index*2+(ensemble==depenses ? 1 : 0));
     });
-    connect(serie, &QBarSeries::hovered, this, [this,mois,revenus,depenses](bool actif, int index, QBarSet *ensemble) {
+    connect(serie, &QBarSeries::hovered, graphique, [this,mois,revenus,depenses,graphique,placer_cadre](bool actif, int index, QBarSet *ensemble) {
         if (!actif) {
+            const int ligne=index*2+(ensemble==depenses ? 1 : 0);
+            if (graphique->property("survol_barre").toInt()!=ligne) return;
+            graphique->setProperty("survol_barre",-1); placer_cadre();
             QToolTip::hideText();
             QListWidgetItem *item=m_liste_mois->currentItem();
             m_detail_mois->setText(item ? item->text() : tr("Mois calendaires : sélectionnez un mois et une série."));
             return;
         }
         if (index<0 || index>=mois.size() || (ensemble!=revenus && ensemble!=depenses)) return;
-        QListWidgetItem *item=m_liste_mois->item(index*2+(ensemble==depenses ? 1 : 0));
+        const int ligne=index*2+(ensemble==depenses ? 1 : 0);
+        graphique->setProperty("survol_barre",ligne); placer_cadre();
+        QListWidgetItem *item=m_liste_mois->item(ligne);
         if (item) { m_detail_mois->setText(item->text()); QToolTip::showText(QCursor::pos(),item->text(),m_vue_mois); }
     });
 
@@ -485,7 +548,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     graphique->addAxis(axe_x, Qt::AlignBottom);
 
     QValueAxis *axe_y = new QValueAxis(graphique);
-    axe_y->setLabelFormat(QStringLiteral("%.0f"));
+    axe_y->setLabelFormat(maximum >= 1000000000.0 ? QStringLiteral("%.2g") : QStringLiteral("%.0f"));
     // Un plafond a zero (aucun mouvement) laisse Qt dessiner un axe 0..1 : on impose une
     // borne utile pour que la figure reste lisible quand tout est vide.
     axe_y->setRange(0.0, maximum > 0.0 ? maximum * 1.1 : 1.0);
@@ -500,7 +563,12 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     graphique->legend()->setVisible(true);
     graphique->legend()->setAlignment(Qt::AlignBottom);
 
-    if (maximum <= 0.0) {
+    bool depassement = false;
+    for (const ServiceBudget::TotauxMois &m : mois)
+        depassement = depassement || m.revenus_debordement || m.depenses_debordement;
+    if (depassement) {
+        graphique->setTitle(tr("Total indisponible : dépassement (voir la liste)"));
+    } else if (maximum <= 0.0) {
         graphique->setTitle(tr("Aucun mouvement sur les mois affichés"));
     }
 

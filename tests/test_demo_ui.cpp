@@ -69,7 +69,7 @@ private slots:
         FenetrePrincipale fenetre(s.contexte()); fenetre.resize(960,600); fenetre.show();
         bool dialogue_vu = false;
         QTimer::singleShot(50, [&]() {
-            DialogueAccueil *d = qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget());
+            DialogueAccueil *d = fenetre.findChild<DialogueAccueil *>();
             if (!d) {
                 return;
             }
@@ -77,20 +77,20 @@ private slots:
             capture(d, QStringLiteral("01_accueil_clair.png"));
             QTest::keyClick(d, Qt::Key_Escape);
         });
-        fenetre.demarrer_accueil();
+        fenetre.demarrer_accueil(); QTest::qWait(150);
         QVERIFY(dialogue_vu); QVERIFY(s.parametres.premier_lancement_fait());
         bool est_reapparu = false;
-        QTimer::singleShot(20, [&]() { est_reapparu = QApplication::activeModalWidget() != nullptr; });
+        QTimer::singleShot(20, [&]() { est_reapparu = fenetre.findChild<DialogueAccueil *>() != nullptr; });
         fenetre.demarrer_accueil(); QTest::qWait(40); QVERIFY(!est_reapparu);
         QVERIFY(s.donnees.reinitialiser_sans_sauvegarde().est_succes());
         QVERIFY(s.parametres.premier_lancement_fait());
         QVERIFY(s.parametres.definir_premier_lancement_fait(false).est_succes());
         Theme::appliquer(Theme::Mode::Sombre);
         QTimer::singleShot(50, [&]() {
-            DialogueAccueil *d = qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget());
+            DialogueAccueil *d = fenetre.findChild<DialogueAccueil *>();
             if (d) { capture(d, QStringLiteral("02_accueil_sombre.png")); d->close(); }
         });
-        fenetre.demarrer_accueil(); QVERIFY(s.parametres.premier_lancement_fait());
+        fenetre.demarrer_accueil(); QTest::qWait(150); QVERIFY(s.parametres.premier_lancement_fait());
         Theme::appliquer(Theme::Mode::Clair);
     }
     void base_remplie_sauvegarde_annulee()
@@ -144,7 +144,7 @@ private slots:
         Services s; FenetrePrincipale fenetre(s.contexte()); fenetre.resize(960,600); fenetre.show();
         bool vu = false;
         QTimer::singleShot(50, [&]() {
-            DialogueAccueil *d = qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget());
+            DialogueAccueil *d = fenetre.findChild<DialogueAccueil *>();
             if (!d) {
                 return;
             }
@@ -171,7 +171,7 @@ private slots:
                 bouton->click();
             }
         });
-        fenetre.demarrer_accueil();
+        fenetre.demarrer_accueil(); QTest::qWait(200);
         QVERIFY(vu); QCOMPARE(s.comptes.lister().size(), 2);
         QVERIFY(s.parametres.premier_lancement_fait());
         QCOMPARE(s.parametres.profil_demo(), QStringLiteral("dépensier"));

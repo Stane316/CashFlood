@@ -140,3 +140,12 @@ SOURCES -= $$PWD/test_s22_pie.cpp
 
 # S23 : tests Qt Widgets dans tests_pastilles.
 SOURCES -= $$PWD/test_s23_barres.cpp
+
+# Test graphique Widgets rattaché à tests_pastilles.pro.
+SOURCES -= $$PWD/test_stabilisation_pie.cpp
+
+# Tests widgets de finalisation dans leur projet dédié.
+SOURCES -= $$PWD/test_finalisation_accueil.cpp
+
+# Test graphique Widgets exécuté dans tests_pastilles.pro.
+SOURCES -= $$PWD/test_finalisation_barres.cpp

@@ -8,6 +8,8 @@
 // ----------------------------------------------------------------------------
 #include "service_budget.h"
 
+#include <limits>
+
 #include <QHash>
 #include <QSet>
 
@@ -386,10 +388,16 @@ ServiceBudget::totaux_par_mois(const QDate &date_reference, int nombre_mois) con
                 || mois.mois != operation.date_operation.month()) {
                 continue;
             }
-            if (operation.type == TypeTransaction::revenu) {
-                mois.revenus += operation.montant;
-            } else {
-                mois.depenses += operation.montant;
+            qint64 &total = operation.type == TypeTransaction::revenu ? mois.revenus : mois.depenses;
+            bool &depasse = operation.type == TypeTransaction::revenu ? mois.revenus_debordement : mois.depenses_debordement;
+            const qint64 montant = operation.montant;
+            if (!depasse) {
+                if ((montant > 0 && total > std::numeric_limits<qint64>::max() - montant)
+                    || (montant < 0 && total < std::numeric_limits<qint64>::min() - montant)) {
+                    depasse = true;
+                } else {
+                    total += montant;
+                }
             }
             break;
         }

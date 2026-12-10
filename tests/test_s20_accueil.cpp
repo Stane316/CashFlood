@@ -62,7 +62,7 @@ private slots:
     void initTestCase() { Theme::appliquer(Theme::Mode::Clair); }
     void choix_sans_ecriture_navigation_retour_et_animation() {
         Services s; DialogueAccueil d(&s.parametres); d.show(); QTest::qWait(40);
-        auto *liste=d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); QCOMPARE(liste->count(),4);
+        auto *liste=d.findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); QVERIFY(liste); QCOMPARE(liste->count(),5);
         auto *suite=d.findChild<QPushButton *>(QStringLiteral("continuerAccueil")); QVERIFY(suite); QVERIFY(!suite->isEnabled());
         auto *retour=d.findChild<QPushButton *>(QStringLiteral("retourAccueil")); QVERIFY(retour);
         auto *etapes=d.findChild<QStackedWidget *>(QStringLiteral("etapesAccueil")); QVERIFY(etapes);
@@ -72,7 +72,7 @@ private slots:
         QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(1)).center()); QCOMPARE(liste->currentRow(),1);
         QTest::mouseClick(liste->viewport(), Qt::LeftButton, Qt::NoModifier, liste->visualItemRect(liste->item(2)).center()); QCOMPARE(liste->currentRow(),2);
         liste->setFocus(); QTest::keyClick(liste,Qt::Key_Home); QCOMPARE(liste->currentRow(),0);
-        QTest::keyClick(liste,Qt::Key_End); QCOMPARE(liste->currentRow(),3);
+        QTest::keyClick(liste,Qt::Key_End); QCOMPARE(liste->currentRow(),4);
         QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0);
         QVERIFY(!s.parametres.premier_lancement_fait()); QCOMPARE(etapes->currentIndex(),0);
         anime->setChecked(true); liste->setCurrentRow(2); anime->setChecked(false);
@@ -90,43 +90,43 @@ private slots:
     }
     void trois_profils_confirmation_et_premier_lancement() {
         const qint64 depenses[]={235000,265000,210000};
-        for(int i=1;i<=3;++i) {
+        for(int i=0;i<3;++i) {
             Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool vu=false, confirmation=false;
             QTimer::singleShot(40,[&](){
-                auto *d=qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget()); if(!d)return; vu=true;
+                auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return; vu=true;
                 auto *liste=d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil")); if(!liste)return;
                 liste->setCurrentRow(i); auto *bouton=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil"));
                 bouton->click(); d->findChild<QSpinBox *>(QStringLiteral("compteur_jour"))->setValue(15);
                 QTimer::singleShot(40,[&](){ confirmation=qobject_cast<QMessageBox *>(QApplication::activeModalWidget()) != nullptr; clic_confirmation(QStringLiteral("Ajouter l'exemple")); });
                 bouton->click();
             });
-            f.demarrer_accueil(); QVERIFY(vu); QVERIFY(confirmation); QCOMPARE(s.comptes.lister().size(),2);
+            f.demarrer_accueil(); QTest::qWait(180); QVERIFY(vu); QVERIFY(confirmation); QCOMPARE(s.comptes.lister().size(),2);
             QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),90); QCOMPARE(s.budgets.lister().size(),3);
             QCOMPARE(s.parametres.jour_debut_mois(),15); QVERIFY(s.parametres.premier_lancement_fait());
-            QCOMPARE(s.budgets.total_depenses(QDate::currentDate()),depenses[i-1]);
-            bool reouvert=false; QTimer::singleShot(20,[&](){ reouvert=QApplication::activeModalWidget()!=nullptr; });
+            QCOMPARE(s.budgets.total_depenses(QDate::currentDate()),depenses[i]);
+            bool reouvert=false; QTimer::singleShot(20,[&](){ reouvert=f.findChild<DialogueAccueil *>()!=nullptr; });
             f.demarrer_accueil(); QTest::qWait(40); QVERIFY(!reouvert);
         }
     }
     void annulation_exemple_ne_charge_rien() {
         Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool annule=false, revenu=false;
-        QTimer::singleShot(40,[&](){ auto *d=qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget()); if(!d)return;
-            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(1);
+        QTimer::singleShot(40,[&](){ auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return;
+            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
             auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); b->click();
             QTimer::singleShot(40,[&](){ annule=qobject_cast<QMessageBox *>(QApplication::activeModalWidget())!=nullptr;
-                QTimer::singleShot(60,[&](){ auto *a=qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget()); if(a){revenu=true;a->reject();} });
+                QTimer::singleShot(60,[&](){ auto *a=f.findChild<DialogueAccueil *>(); if(a && a->isVisible()){revenu=true;a->reject();} });
                 clic_confirmation(QStringLiteral("Annuler")); }); b->click(); });
-        f.demarrer_accueil(); QVERIFY(annule); QVERIFY(revenu); QCOMPARE(s.comptes.lister().size(),0);
+        f.demarrer_accueil(); QTest::qWait(220); QVERIFY(annule); QVERIFY(revenu); QCOMPARE(s.comptes.lister().size(),0);
         QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0); QCOMPARE(s.etiquettes.lister().size(),0);
     }
     void parcours_personnel_n_ajoute_aucun_exemple() {
         Services s; FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool dialogueCompte=false;
-        QTimer::singleShot(40,[&](){ auto *d=qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget()); if(!d)return;
-            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(0);
+        QTimer::singleShot(40,[&](){ auto *d=f.findChild<DialogueAccueil *>(); if(!d || !d->isVisible())return;
+            d->findChild<QListWidget *>(QStringLiteral("listeChoixAccueil"))->setCurrentRow(4);
             auto *b=d->findChild<QPushButton *>(QStringLiteral("continuerAccueil")); b->click();
             QTimer::singleShot(60,[&](){ auto *c=qobject_cast<DialogueCompte *>(QApplication::activeModalWidget()); if(c){dialogueCompte=true;c->reject();} });
             b->click(); });
-        f.demarrer_accueil(); QVERIFY(dialogueCompte); QVERIFY(s.parametres.premier_lancement_fait());
+        f.demarrer_accueil(); QTest::qWait(180); QVERIFY(dialogueCompte); QVERIFY(s.parametres.premier_lancement_fait());
         QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0);
     }
     void menu_avertit_si_seulement_etiquettes_personnelles() {
@@ -148,7 +148,7 @@ private slots:
             if(choix==1) QVERIFY(s.etiquettes.creer(QStringLiteral("Personnelle")).est_succes());
             if(choix==2) { auto cat=s.categories.lister().first(); QVERIFY(s.categories.renommer(cat.id,cat.nom,QStringLiteral("#123456")).est_succes()); }
             FenetrePrincipale f(s.contexte()); f.resize(960,600); f.show(); bool accueil=false;
-            QTimer::singleShot(50,[&](){ auto *d=qobject_cast<DialogueAccueil *>(QApplication::activeModalWidget()); if(d){accueil=true;d->reject();} });
+            QTimer::singleShot(50,[&](){ auto *d=f.findChild<DialogueAccueil *>(); if(d){accueil=true;d->reject();} });
             f.demarrer_accueil(); QTest::qWait(80); QVERIFY(!accueil); QVERIFY(!s.parametres.premier_lancement_fait());
             QCOMPARE(s.comptes.lister().size(),0);
         }

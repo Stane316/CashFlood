@@ -23,13 +23,14 @@ DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
         m_ui->liste_deroulante_theme->setCurrentIndex(preference == ServiceParametres::PreferenceTheme::Sombre ? 1 :
                                     preference == ServiceParametres::PreferenceTheme::Systeme ? 2 : 0);
     }
+    m_ui->liste_deroulante_profil->addItem(tr("Épargne intensive"));
     construire_parcours();
     connect(m_ui->bouton_creer, &QPushButton::clicked, this, [this]() { done(Creer); });
     connect(m_ui->bouton_exemple, &QPushButton::clicked, this, [this]() { done(Exemple); });
     connect(m_ui->bouton_passer, &QPushButton::clicked, this, &QDialog::reject);
     // Le combo historique reste synchronise pour les appelants et tests S09 existants.
     connect(m_ui->liste_deroulante_profil, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, [this](int i) { if (i >= 0) m_choix->setCurrentRow(i + 1); });
+            this, [this](int i) { if (i >= 0) m_choix->setCurrentRow(i); });
     connect(Theme::notificateur(), &NotificateurTheme::theme_change, this, &DialogueAccueil::appliquer_theme);
     appliquer_theme();
 }
@@ -59,10 +60,11 @@ void DialogueAccueil::construire_parcours()
     m_choix->setTextElideMode(Qt::ElideNone);
     m_choix->setMinimumHeight(190);
     const QStringList lignes = QStringList()
-        << tr("Mes données personnelles\nCommencer avec mon premier compte")
-        << tr("Exemple équilibré\nUn budget mensuel proche de l'équilibre")
-        << tr("Exemple dépensier\nObserver des dépenses plus élevées")
-        << tr("Exemple épargnant\nDécouvrir une marge d'épargne");
+        << tr("Gestion équilibrée\nUn budget mensuel proche de l'équilibre")
+        << tr("Dépenses élevées\nObserver des dépenses supérieures aux revenus")
+        << tr("Épargne régulière\nDécouvrir une marge d'épargne")
+        << tr("Épargne intensive\nConserver une très forte part des revenus")
+        << tr("Créer mon propre profil\nCommencer avec mon premier compte");
     for (const QString &ligne : lignes) {
         auto *item = new QListWidgetItem(QString(), m_choix);
         item->setData(Qt::AccessibleTextRole, ligne);
@@ -107,8 +109,8 @@ void DialogueAccueil::construire_parcours()
     });
     connect(m_suivant, &QPushButton::clicked, this, [this]() {
         if (m_etapes->currentIndex() == 0) { aller_reglages(); return; }
-        if (m_choix->currentRow() == 0) done(Creer);
-        else if (m_choix->currentRow() > 0) done(Exemple);
+        if (m_choix->currentRow() == 4) done(Creer);
+        else if (m_choix->currentRow() >= 0) done(Exemple);
     });
     connect(m_retour, &QPushButton::clicked, this, &DialogueAccueil::revenir_choix);
     connect(m_animation_active, &QCheckBox::toggled, this, [this](bool active) {
@@ -118,13 +120,14 @@ void DialogueAccueil::construire_parcours()
 
 void DialogueAccueil::choisir(int index)
 {
-    if (index < 0 || index > 3) { m_suivant->setEnabled(false); return; }
+    if (index < 0 || index > 4) { m_suivant->setEnabled(false); return; }
     const QStringList details = QStringList()
-        << tr("Mes données personnelles\n\nCréez votre premier compte. Aucun jeu d'exemple ne sera ajouté.")
-        << tr("Exemple équilibré\n\nRevenus : 250 000 FCFA/mois. Dépenses : 235 000 FCFA/mois. Trois périodes pour découvrir l'application.")
-        << tr("Exemple dépensier\n\nRevenus : 180 000 FCFA/mois. Dépenses : 265 000 FCFA/mois. Identifiez un budget sous pression.")
-        << tr("Exemple épargnant\n\nRevenus : 400 000 FCFA/mois. Dépenses : 210 000 FCFA/mois. Observez une marge positive.");
-    if (index > 0) { QSignalBlocker bloque(m_ui->liste_deroulante_profil); m_ui->liste_deroulante_profil->setCurrentIndex(index - 1); }
+        << tr("Gestion équilibrée\n\nRevenus : 250 000 FCFA/période. Dépenses : 235 000 FCFA/période. Trois périodes pour découvrir l'application.")
+        << tr("Dépenses élevées\n\nRevenus : 180 000 FCFA/période. Dépenses : 265 000 FCFA/période. Identifiez un budget sous pression.")
+        << tr("Épargne régulière\n\nRevenus : 400 000 FCFA/période. Dépenses : 210 000 FCFA/période. Découvrez une marge positive.")
+        << tr("Épargne intensive\n\nRevenus : 400 000 FCFA/période. Dépenses : 80 000 FCFA/période. Découvrez une marge très élevée.")
+        << tr("Créer mon propre profil\n\nCréez votre premier compte. Aucun jeu d'exemple ne sera ajouté.");
+    if (index < 4) { QSignalBlocker bloque(m_ui->liste_deroulante_profil); m_ui->liste_deroulante_profil->setCurrentIndex(index); }
     m_detail->setText(details[index]); m_resume->setText(details[index]);
     m_suivant->setEnabled(true);
     m_animation->stop(); m_opacite->setOpacity(1.0);
@@ -168,6 +171,7 @@ PlanDemo::Profil DialogueAccueil::profil() const
     switch (m_ui->liste_deroulante_profil->currentIndex()) {
     case 1: return PlanDemo::Profil::Depensier;
     case 2: return PlanDemo::Profil::Epargnant;
+    case 3: return PlanDemo::Profil::EpargneIntensive;
     default: return PlanDemo::Profil::Equilibre;
     }
 }
