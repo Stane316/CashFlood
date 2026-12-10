@@ -105,6 +105,10 @@ SOURCES += $$PWD/services/service_budget.cpp
 HEADERS += $$PWD/services/service_donnees.h
 SOURCES += $$PWD/services/service_donnees.cpp
 
+# S14 : inspection et restauration contrôlée de sauvegardes SQLite.
+HEADERS += $$PWD/services/service_restauration.h
+SOURCES += $$PWD/services/service_restauration.cpp
+
 # --- M8-ASM : contexte d'application (structure de pointeurs, RT-13) ------
 # Une structure seule : aucun .cpp, elle ne cree rien et ne possede rien.
 HEADERS += $$PWD/contexte_application.h

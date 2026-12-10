@@ -122,6 +122,12 @@ HEADERS += $$PWD/dialogues/dialogue_reinitialisation.h
 SOURCES += $$PWD/dialogues/dialogue_reinitialisation.cpp
 HEADERS += $$PWD/dialogues/sauvegarde_base.h
 SOURCES += $$PWD/dialogues/sauvegarde_base.cpp
+
+# S14 : import CSV progressif et restauration à deux confirmations.
+HEADERS += $$PWD/dialogues/dialogue_import_csv.h
+SOURCES += $$PWD/dialogues/dialogue_import_csv.cpp
+HEADERS += $$PWD/dialogues/dialogue_restauration.h
+SOURCES += $$PWD/dialogues/dialogue_restauration.cpp
 FORMS += \
     $$PWD/dialogues/dialogue_reinitialisation.ui
 

@@ -242,6 +242,12 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
                                     Icones::Nom::Exporter);
         connect(m_bouton_exporter, &QPushButton::clicked, this, &PageReglages::export_demande);
         m_ligne_donnees->addWidget(m_bouton_exporter, 0, 1);
+        m_bouton_importer = new QPushButton(tr("Importer des opérations (CSV)…"), m_carte_donnees);
+        m_bouton_importer->setObjectName(QStringLiteral("bouton_importer_csv"));
+        Composants::habiller_bouton(m_bouton_importer, Composants::Variante::Secondaire,
+                                    Icones::Nom::Importer);
+        connect(m_bouton_importer, &QPushButton::clicked, this, &PageReglages::import_demande);
+        m_ligne_donnees->addWidget(m_bouton_importer, 1, 0);
         m_ligne_donnees->setColumnStretch(2, 1);
         colonne->addLayout(m_ligne_donnees);
 
@@ -312,6 +318,13 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
         auto *ligne = new QHBoxLayout;
         ligne->setContentsMargins(0, 0, 0, 0);
         ligne->setSpacing(Jetons::Espace::s);
+        m_bouton_restaurer = new QPushButton(tr("Restaurer une sauvegarde…"), m_carte_sensible);
+        m_bouton_restaurer->setObjectName(QStringLiteral("bouton_restaurer_sauvegarde"));
+        Composants::habiller_bouton(m_bouton_restaurer, Composants::Variante::Danger,
+                                    Icones::Nom::Ouvrir);
+        connect(m_bouton_restaurer, &QPushButton::clicked, this,
+                &PageReglages::restauration_demande);
+        ligne->addWidget(m_bouton_restaurer);
         ligne->addWidget(m_ui->bouton_reinitialiser);
         ligne->addStretch(1);
         colonne->addLayout(ligne);
@@ -592,8 +605,10 @@ void PageReglages::ajuster_colonnes()
 
     if (m_ligne_donnees != nullptr) {
         m_ligne_donnees->removeWidget(m_bouton_exporter);
+        m_ligne_donnees->removeWidget(m_bouton_importer);
         m_ligne_donnees->addWidget(m_bouton_exporter, compact ? 1 : 0, compact ? 0 : 1);
-        m_ligne_donnees->setColumnStretch(1, compact ? 0 : 0);
+        m_ligne_donnees->addWidget(m_bouton_importer, compact ? 2 : 1, 0);
+        m_ligne_donnees->setColumnStretch(1, 0);
         m_ligne_donnees->setColumnStretch(2, compact ? 0 : 1);
     }
 

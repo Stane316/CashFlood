@@ -11,6 +11,7 @@
 #include "core/donnees/depot_categorie.h"
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_transaction.h"
+#include "core/donnees/gestionnaire_base.h"
 #include "core/texte_recherche.h"
 
 namespace
@@ -25,11 +26,13 @@ const int LONGUEUR_DESCRIPTION_MAXIMUM = 200;
 ServiceTransaction::ServiceTransaction(DepotTransaction *depotTransaction,
                                        DepotCompte *depotCompte,
                                        DepotCategorie *depotCategorie,
-                                       QObject *parent)
+                                       QObject *parent,
+                                       GestionnaireBase *gestionnaire)
     : QObject(parent)
     , m_depotTransaction(depotTransaction)
     , m_depotCompte(depotCompte)
     , m_depotCategorie(depotCategorie)
+    , m_gestionnaire(gestionnaire)
 {
 }
 
@@ -119,6 +122,9 @@ Resultat ServiceTransaction::valider_filtre(const FiltreTransactions &filtre) co
 
 Resultat ServiceTransaction::ajouter(const Transaction &transaction)
 {
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Une importation groupée est en cours."));
+    }
     const Resultat verification = valider(transaction);
     if (!verification.est_succes())
     {
@@ -145,8 +151,118 @@ Resultat ServiceTransaction::ajouter(const Transaction &transaction)
     return Resultat::ok(id);
 }
 
+Resultat ServiceTransaction::commencer_import_lot(const QList<Transaction> &transactions)
+{
+    if (m_gestionnaire == nullptr || m_depotTransaction == nullptr) {
+        return Resultat::erreur(tr("L’import groupé des transactions n’est pas initialisé."));
+    }
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Un import groupé est déjà en cours."));
+    }
+    if (transactions.isEmpty()) {
+        return Resultat::erreur(tr("Aucune transaction valide à importer."));
+    }
+
+    // Valider tout le lot avant la première écriture. Une ligne métier invalide ne peut donc
+    // jamais laisser un préfixe du fichier dans la base.
+    QList<Transaction> preparees;
+    preparees.reserve(transactions.size());
+    for (int i = 0; i < transactions.size(); ++i) {
+        const Transaction &transaction = transactions.at(i);
+        const Resultat verification = valider(transaction);
+        if (!verification.est_succes()) {
+            return Resultat::erreur(tr("Ligne %1 : %2").arg(i + 1).arg(verification.message()));
+        }
+        Transaction copie = transaction;
+        copie.id = 0;
+        copie.description = transaction.description.trimmed();
+        preparees.append(copie);
+    }
+    if (!m_gestionnaire->commencer_lot()) {
+        return Resultat::erreur(tr("Impossible de démarrer l’import transactionnel."));
+    }
+    m_import_lot = preparees;
+    m_import_lot_index = 0;
+    m_import_lot_actif = true;
+    return Resultat::ok(m_import_lot.size());
+}
+
+Resultat ServiceTransaction::continuer_import_lot(int maximum_par_etape, bool *termine)
+{
+    if (termine == nullptr || !m_import_lot_actif || maximum_par_etape <= 0) {
+        return Resultat::erreur(tr("L’import groupé n’est pas actif ou l’étape est invalide."));
+    }
+    const int fin = qMin(m_import_lot.size(), m_import_lot_index + maximum_par_etape);
+    while (m_import_lot_index < fin) {
+        if (m_depotTransaction->inserer(m_import_lot.at(m_import_lot_index)) == 0) {
+            const int ligne = m_import_lot_index + 1;
+            const bool annule = m_gestionnaire->annuler_lot();
+            m_import_lot.clear();
+            m_import_lot_index = 0;
+            m_import_lot_actif = false;
+            *termine = true;
+            return Resultat::erreur(
+                annule ? tr("L’import a échoué à la ligne %1 ; aucune transaction n’a été ajoutée.")
+                             .arg(ligne)
+                       : tr("L’import a échoué à la ligne %1 et le retour arrière doit être vérifié.")
+                             .arg(ligne));
+        }
+        ++m_import_lot_index;
+    }
+    if (m_import_lot_index < m_import_lot.size()) {
+        *termine = false;
+        return Resultat::ok(m_import_lot_index);
+    }
+
+    if (!m_gestionnaire->valider_lot()) {
+        const bool annule = m_gestionnaire->annuler_lot();
+        m_import_lot.clear();
+        m_import_lot_index = 0;
+        m_import_lot_actif = false;
+        *termine = true;
+        return Resultat::erreur(
+            annule ? tr("La validation de l’import a échoué ; aucune transaction n’a été ajoutée.")
+                   : tr("La validation de l’import et son retour arrière ont échoué. Vérifiez la base."));
+    }
+
+    const int nombre = m_import_lot.size();
+    m_import_lot.clear();
+    m_import_lot_index = 0;
+    m_import_lot_actif = false;
+    *termine = true;
+    // Un rafraîchissement unique, après commit. Pas de transaction_ajoutee par ligne.
+    emit transactions_modifiees();
+    return Resultat::ok(nombre);
+}
+
+Resultat ServiceTransaction::annuler_import_lot()
+{
+    if (!m_import_lot_actif || m_gestionnaire == nullptr) {
+        return Resultat::erreur(tr("Aucun import groupé ne peut être annulé."));
+    }
+    const bool annule = m_gestionnaire->annuler_lot();
+    m_import_lot.clear();
+    m_import_lot_index = 0;
+    m_import_lot_actif = false;
+    return annule ? Resultat::ok()
+                  : Resultat::erreur(tr("Le retour arrière de l’import a échoué. Vérifiez la base."));
+}
+
+Resultat ServiceTransaction::ajouter_lot(const QList<Transaction> &transactions)
+{
+    const Resultat depart = commencer_import_lot(transactions);
+    if (!depart.est_succes()) {
+        return depart;
+    }
+    bool termine = false;
+    return continuer_import_lot(transactions.size(), &termine);
+}
+
 Resultat ServiceTransaction::modifier(const Transaction &transaction)
 {
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Une importation groupée est en cours."));
+    }
     // Une transaction supprimee entre-temps doit etre refusee, pas recreee.
     if (m_depotTransaction->trouver(transaction.id).id == 0)
     {
@@ -174,6 +290,9 @@ Resultat ServiceTransaction::modifier(const Transaction &transaction)
 
 Resultat ServiceTransaction::supprimer(int id)
 {
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Une importation groupée est en cours."));
+    }
     if (m_depotTransaction->trouver(id).id == 0)
     {
         return Resultat::erreur(tr("Cette transaction n'existe plus."));
@@ -194,6 +313,9 @@ Resultat ServiceTransaction::supprimer(int id)
 
 Resultat ServiceTransaction::supprimer_reversiblement(int id)
 {
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Une importation groupée est en cours."));
+    }
     // On lit la ligne AVANT de la supprimer : apres, il n'y a plus rien a copier.
     const Transaction victime = m_depotTransaction->trouver(id);
     if (victime.id == 0)
@@ -217,6 +339,9 @@ Resultat ServiceTransaction::supprimer_reversiblement(int id)
 
 Resultat ServiceTransaction::restaurer()
 {
+    if (m_import_lot_actif) {
+        return Resultat::erreur(tr("Une importation groupée est en cours."));
+    }
     if (!m_a_copie)
     {
         return Resultat::erreur(tr("Il n'y a plus rien à annuler."));

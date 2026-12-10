@@ -88,6 +88,8 @@ signals:
     // « Exporter les opérations » : la fenêtre exécute sa commande d'export CSV, celle du
     // menu Fichier. Aucun second moteur d'export n'existe.
     void export_demande();
+    void import_demande();
+    void restauration_demande();
 
 protected:
     // Entrée dans le champ du jour veut dire « Enregistrer » (critère 8).
@@ -156,6 +158,8 @@ private:
     QLabel *m_chemin_base = nullptr;
     QLabel *m_version_schema = nullptr;
     QPushButton *m_bouton_exporter = nullptr;
+    QPushButton *m_bouton_importer = nullptr;
+    QPushButton *m_bouton_restaurer = nullptr;
     QString m_chemin_base_texte;
     int m_version_schema_valeur = 0;
 

@@ -23,6 +23,7 @@
 class DepotTransaction;
 class DepotCompte;
 class DepotCategorie;
+class GestionnaireBase;
 
 class ServiceTransaction : public QObject
 {
@@ -32,7 +33,8 @@ public:
     ServiceTransaction(DepotTransaction *depotTransaction,
                        DepotCompte *depotCompte,
                        DepotCategorie *depotCategorie,
-                       QObject *parent = nullptr);
+                       QObject *parent = nullptr,
+                       GestionnaireBase *gestionnaire = nullptr);
 
     // S10 : expose l'agrégat journalier sans faire remonter le dépôt à l'interface.
     bool depenses_par_jour(const QDate &debut, const QDate &fin,
@@ -56,6 +58,22 @@ public:
 
     // Valide (RM-T1 a RM-T3), enregistre, puis renvoie l'identifiant cree.
     Resultat ajouter(const Transaction &transaction);
+
+    // S14 : ajoute un ensemble déjà prévisualisé dans une transaction SQL unique.
+    // Aucun signal n'est émis par ligne ; transactions_modifiees() part après commit seulement.
+    // Le service doit avoir reçu le GestionnaireBase dans son constructeur.
+    Resultat ajouter_lot(const QList<Transaction> &transactions);
+    Resultat commencer_import_lot(const QList<Transaction> &transactions);
+    Resultat continuer_import_lot(int maximum_par_etape, bool *termine);
+    Resultat annuler_import_lot();
+    bool import_lot_actif() const { return m_import_lot_actif; }
+
+    // Même validation métier que l'ajout, exposée pour l'aperçu sans écriture.
+    Resultat valider_pour_import(const Transaction &transaction) const { return valider(transaction); }
+
+    // Après un remplacement/restauration de base, l'annulation en mémoire ne doit pas pouvoir
+    // réinsérer une transaction issue de l'ancienne base.
+    void oublier_transaction_annulable() { m_a_copie = false; m_copie = Transaction(); }
 
     // Memes regles (RM-T4) ; changer de compte est permis ; l'identifiant doit exister.
     Resultat modifier(const Transaction &transaction);
@@ -107,6 +125,10 @@ private:
     DepotTransaction *m_depotTransaction;
     DepotCompte *m_depotCompte;
     DepotCategorie *m_depotCategorie;
+    GestionnaireBase *m_gestionnaire; // prêté ; null pour les anciens usages sans import de lot
+    QList<Transaction> m_import_lot;
+    int m_import_lot_index = 0;
+    bool m_import_lot_actif = false;
 
     Q_DISABLE_COPY(ServiceTransaction)
 };
