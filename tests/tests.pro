@@ -155,3 +155,6 @@ SOURCES -= $$PWD/test_suivi_pie_sql.cpp
 
 # Mesure UX autonome, nécessite QApplication.
 SOURCES -= $$PWD/test_mesure_accueil_ux.cpp
+
+# Widget Qt Charts : suite dédiée tests_pastilles.pro.
+SOURCES -= $$PWD/test_reprise_graphiques.cpp

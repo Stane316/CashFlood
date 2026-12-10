@@ -5,7 +5,10 @@
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>
+#include <QHelpEvent>
+#include <QToolTip>
 #include <cmath>
+#include "core/formatage_montant.h"
 #include "ui/theme.h"
 #include "ui/widgets/calendrier_thermique.h"
 
@@ -80,6 +83,23 @@ private slots:
         widget.periode_suivante(); QCOMPARE(widget.fin_visible(), widget.fin());
         widget.resize(1100, 160); QCOMPARE(widget.mois_visibles(), 12);
         QCOMPARE(widget.debut_visible(), widget.debut());
+    }
+    void infobulle_avant_clic_et_largeur_utilisee()
+    {
+        CalendrierThermique widget; widget.resize(1440,160);
+        DepenseJour jour; jour.date=QDate(2026,11,12); jour.montant=8500; jour.nombre=3;
+        widget.definir_donnees(QDate(2026,11,30), QList<DepenseJour>() << jour);
+        widget.show(); QTest::qWait(30);
+        const QRect r=widget.rectangle_jour(jour.date); QVERIFY(r.width()>12);
+        QSignalSpy clic(&widget, &CalendrierThermique::jour_choisi);
+        QHelpEvent aide(QEvent::ToolTip,r.center(),widget.mapToGlobal(r.center()));
+        QApplication::sendEvent(&widget,&aide);
+        QCOMPARE(QToolTip::text(), widget.texte_jour(jour.date));
+        QVERIFY(QToolTip::text().contains(formater_montant(8500)));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("3 opération")));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("novembre")));
+        QVERIFY(QToolTip::text().contains(QStringLiteral("Cliquez")));
+        QCOMPARE(clic.count(),0); QToolTip::hideText();
     }
     void periode_vide()
     {

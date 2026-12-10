@@ -17,12 +17,18 @@
 
 #include <QBrush>
 #include <QCheckBox>
+#include <QPushButton>
+#include <QShowEvent>
+#include <QVariantAnimation>
+#include <QGraphicsItem>
+#include <cmath>
 #include <QCursor>
 #include <QToolTip>
 #include <QColor>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 #include <QTimer>
 #include <QListWidget>
 #include <QSignalBlocker>
@@ -53,6 +59,61 @@ QT_CHARTS_USE_NAMESPACE
 
 namespace
 {
+
+// Dessin décoratif au-dessus des tranches Qt : aucune capture de souris.
+// La géométrie de hit-test des tranches reste inchangée.
+class AnneauRadial : public QGraphicsItem
+{
+public:
+    AnneauRadial(QChart *chart, QPieSeries *series) : QGraphicsItem(chart), m_chart(chart), m_series(series) {
+        setAcceptedMouseButtons(Qt::NoButton); setAcceptHoverEvents(false); setZValue(5);
+    }
+    QRectF boundingRect() const override { return m_chart->boundingRect(); }
+    QPainterPath shape() const override { return QPainterPath(); }
+    void paint(QPainter *p, const QStyleOptionGraphicsItem *, QWidget *) override {
+        const QRectF aire=m_chart->plotArea(); const QPointF c=aire.center();
+        const qreal rayon=qMin(aire.width(),aire.height())*m_series->pieSize()/2.0;
+        if (rayon<=0) return;
+        p->setRenderHint(QPainter::Antialiasing); p->setPen(Qt::NoPen);
+        p->setBrush(QColor(Theme::fondSurface())); p->drawEllipse(c,rayon+4,rayon+4);
+        qreal somme=0; for (QPieSlice *part : m_series->slices()) somme+=part->value();
+        if (somme<=0) return;
+        const int survol=m_chart->property("survol_categorie").toInt();
+        const int selection=m_chart->property("selection_radiale").toInt();
+        const int actif=survol>=0 ? survol : selection;
+        const int traits=120;
+        const qreal progression=m_chart->property("progression_radiale").toReal();
+        for (int k=0;k<traits*progression;++k) {
+            qreal cible=(k+0.5)/traits*somme, cumul=0; int index=0;
+            const auto slices=m_series->slices();
+            while(index+1<slices.size() && cumul+slices[index]->value()<cible) { cumul+=slices[index]->value(); ++index; }
+            QColor couleur=slices[index]->brush().color();
+            p->setPen(QPen(couleur,index==actif ? 3.5 : 2.5,Qt::SolidLine,Qt::RoundCap));
+            const qreal angle=(-90.0 + (k+0.5)*360.0/traits)*3.14159265358979323846/180.0;
+            const QPointF direction(std::cos(angle),std::sin(angle));
+            const qreal ext=rayon*(index==actif ? 1.04 : 0.98);
+            p->drawLine(c+direction*(rayon*0.62),c+direction*ext);
+        }
+    }
+private: QChart *m_chart; QPieSeries *m_series;
+};
+
+// Masque de révélation : la géométrie des barres Qt est stable dès le départ,
+// même pendant l'animation ; le masque ne reçoit aucun événement souris.
+class VoileBarres : public QGraphicsItem
+{
+public:
+    explicit VoileBarres(QChart *chart) : QGraphicsItem(chart), m_chart(chart) {
+        setAcceptedMouseButtons(Qt::NoButton); setAcceptHoverEvents(false); setZValue(30);
+    }
+    QRectF boundingRect() const override { return m_chart->boundingRect(); }
+    QPainterPath shape() const override { return QPainterPath(); }
+    void paint(QPainter *p, const QStyleOptionGraphicsItem *, QWidget *) override {
+        QRectF r=m_chart->plotArea(); r.setHeight(r.height()*(1.0-m_chart->property("progression_barres").toReal()));
+        p->fillRect(r,QColor(Theme::fondSurface()));
+    }
+private: QChart *m_chart;
+};
 
 // Le nombre de mois des barres. Six : un semestre se lit d'un coup d'oeil, et c'est la
 // meme fenetre que la periode budgetaire d'un mois vue de haut.
@@ -235,9 +296,16 @@ void VueGraphiques::construire_interface()
     m_liste_mois->setResizeMode(QListView::Adjust);
     m_liste_mois->setMinimumHeight(58); m_liste_mois->setMaximumHeight(105);
     colonne_mois->addWidget(m_liste_mois);
-    m_animation_mois = new QCheckBox(tr("Animer les graphiques"), carte_mois);
-    m_animation_mois->setObjectName(QStringLiteral("animation_barres"));
-    m_animation_mois->setToolTip(tr("Désactivée par défaut pour limiter les mouvements."));
+    m_rejouer = new QPushButton(tr("Rejouer les animations"), carte_mois);
+    m_rejouer->setObjectName(QStringLiteral("rejouer_graphiques"));
+    colonne_mois->addWidget(m_rejouer);
+    m_animation_mois = new QCheckBox(tr("Réduire les mouvements"), carte_mois);
+    m_animation_mois->setObjectName(QStringLiteral("reduire_mouvements_graphiques"));
+    // Contrat historique programmatique ; le contrôle visible est le bouton de rejeu.
+    m_compat_animation = new QCheckBox(carte_mois);
+    m_compat_animation->setObjectName(QStringLiteral("animation_barres"));
+    m_compat_animation->hide();
+    m_animation_mois->setToolTip(tr("Désactive les animations et le décompte."));
     colonne_mois->addWidget(m_animation_mois);
     connect(m_liste_mois, &QListWidget::currentRowChanged, this, [this](int row) {
         QListWidgetItem *item = m_liste_mois->item(row);
@@ -245,8 +313,20 @@ void VueGraphiques::construire_interface()
         m_serie_selectionnee = item ? item->data(Qt::UserRole+1).toInt() : -1;
         m_detail_mois->setText(item ? item->text() : tr("Sélectionnez un mois et une série."));
     });
-    connect(m_animation_mois, &QCheckBox::toggled, this, [this](bool) {
-        if (m_service) { dessiner_camembert(QDate::currentDate()); dessiner_barres(QDate::currentDate()); }
+    connect(m_compat_animation, &QCheckBox::toggled, this, [this](bool active) {
+        const auto option=active ? QChart::SeriesAnimations : QChart::NoAnimation;
+        static_cast<QChartView *>(m_vue_categories)->chart()->setAnimationOptions(option);
+        static_cast<QChartView *>(m_vue_mois)->chart()->setAnimationOptions(option);
+    });
+    connect(m_rejouer, &QPushButton::clicked, this, [this]() {
+        if (!m_service || m_animation_mois->isChecked()) return;
+        m_rejeu_en_cours = true;
+        dessiner_camembert(QDate::currentDate()); dessiner_barres(QDate::currentDate());
+        m_rejeu_en_cours = false;
+    });
+    connect(m_animation_mois, &QCheckBox::toggled, this, [this](bool reduire) {
+        m_rejouer->setEnabled(!reduire && m_service);
+        if (reduire && m_service) { dessiner_camembert(QDate::currentDate()); dessiner_barres(QDate::currentDate()); }
     });
 
 
@@ -288,7 +368,7 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
     QChart *graphique = new QChart(); graphique->setBackgroundVisible(false);
     graphique->setMargins(QMargins(0,0,0,0)); graphique->legend()->hide();
     graphique->setAnimationDuration(400);
-    graphique->setAnimationOptions(m_animation_mois && m_animation_mois->isChecked() ? QChart::SeriesAnimations : QChart::NoAnimation);
+    graphique->setAnimationOptions(QChart::NoAnimation); // animation radiale pilotée séparément
     qint64 total=0; bool debordement=false;
     for(const auto &part : parts) {
         if(part.montant < 0 || part.montant > std::numeric_limits<qint64>::max()-total) { debordement=true; break; }
@@ -302,7 +382,8 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
         m_legende_categories->setVisible(false);
     } else {
         QPieSeries *serie = new QPieSeries(graphique); serie->setHoleSize(0.58); serie->setLabelsVisible(false);
-        const QStringList teintes=PaletteCategories::couleurs(); int selection=-1;
+        const QStringList teintes=PaletteCategories::couleurs_etendues(); int selection=-1;
+        QList<QColor> couleurs_utilisees;
         QGraphicsSimpleTextItem *centre = new QGraphicsSimpleTextItem(graphique);
         centre->setBrush(QBrush(QColor(Theme::textePrincipal())));
         QFont police = m_titre_categories->font(); police.setPointSize(14); centre->setFont(police);
@@ -310,9 +391,33 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
         const auto placer_centre = [graphique,centre]() { centre->setPos(graphique->plotArea().center() - centre->boundingRect().center()); };
         connect(graphique, &QChart::plotAreaChanged, this, [placer_centre](const QRectF &){ placer_centre(); });
         graphique->setProperty("survol_categorie", -1);
+        graphique->setProperty("selection_radiale", -1);
+        auto *anneau = new AnneauRadial(graphique, serie);
+        graphique->setProperty("progression_radiale", m_rejeu_en_cours ? 0.0 : 1.0);
+        if (m_rejeu_en_cours) {
+            auto *apparition=new QVariantAnimation(graphique); apparition->setDuration(600);
+            apparition->setStartValue(0.0); apparition->setEndValue(1.0);
+            connect(apparition, &QVariantAnimation::valueChanged, graphique, [graphique,anneau](const QVariant &v) {
+                graphique->setProperty("progression_radiale",v); anneau->update();
+            });
+            apparition->start(QAbstractAnimation::DeleteWhenStopped);
+        }
+        centre->setZValue(10);
+        connect(graphique, &QChart::plotAreaChanged, graphique, [anneau](const QRectF &) { anneau->update(); });
+        auto *compteur = new QVariantAnimation(graphique); compteur->setDuration(450);
+        compteur->setStartValue(0.0); compteur->setEndValue(1.0);
+        graphique->setProperty("montant_courant", QVariant::fromValue(total));
+        connect(compteur, &QVariantAnimation::valueChanged, graphique, [graphique,centre,placer_centre](const QVariant &v) {
+            const qint64 depart=graphique->property("montant_depart").toLongLong();
+            const qint64 fin=graphique->property("montant_fin").toLongLong();
+            const long double t=v.toDouble();
+            const qint64 courant=t>=1.0L ? fin : static_cast<qint64>((1.0L-t)*depart+t*fin);
+            graphique->setProperty("montant_courant", QVariant::fromValue(courant));
+            centre->setText(formater_montant(courant)); placer_centre();
+        });
         // La surbrillance ne modifie jamais la géométrie d'une tranche : la zone de
         // hit-test Qt Charts reste stable sous un pointeur immobile.
-        const auto actualiser_selection = [this,graphique,serie,centre,placer_centre,total]() {
+        const auto actualiser_selection = [this,graphique,serie,anneau]() {
             const int survol = graphique->property("survol_categorie").toInt();
             const int actif = survol >= 0 ? survol : m_legende_categories->currentRow();
             for (int j=0; j<serie->slices().size(); ++j) {
@@ -324,26 +429,53 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
                 // Pas d'alpha : l'atténuation ramenait certaines teintes sous 3:1.
                 tranche->setPen(QPen(QColor(j==actif ? Theme::textePrincipal() : Theme::fondSurface()), j==actif ? 3 : 2));
             }
+            graphique->setProperty("selection_radiale", m_legende_categories->currentRow());
+            anneau->update();
             auto *item=m_legende_categories->item(actif);
-            centre->setText(item ? item->data(Qt::UserRole+4).toString() : formater_montant(total));
-            placer_centre();
             if (item) m_detail_categories->setText(item->data(Qt::UserRole+1).toString());
             else m_detail_categories->setText(tr("Sélectionnez une catégorie dans la légende."));
         };
-        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [actualiser_selection](int) { actualiser_selection(); });
+        connect(m_legende_categories, &QListWidget::currentRowChanged, graphique, [this,graphique,centre,placer_centre,compteur,total,actualiser_selection](int row) {
+            actualiser_selection();
+            QListWidgetItem *item=m_legende_categories->item(row);
+            const qint64 cible=item ? item->data(Qt::UserRole+5).toLongLong() : total;
+            compteur->stop();
+            const qint64 depart=graphique->property("montant_courant").toLongLong();
+            graphique->setProperty("montant_depart",QVariant::fromValue(depart));
+            graphique->setProperty("montant_fin",QVariant::fromValue(cible));
+            if (m_animation_mois->isChecked() || depart==cible) {
+                graphique->setProperty("montant_courant",QVariant::fromValue(cible)); centre->setText(formater_montant(cible)); placer_centre();
+            } else compteur->start();
+        });
         const PeriodeBudgetaire periode=m_service->periode_courante(aujourdhui);
         const QString dates=tr("du %1 au %2").arg(periode.debut().toString(QStringLiteral("dd/MM/yyyy")),periode.fin().toString(QStringLiteral("dd/MM/yyyy")));
         for(int i=0;i<parts.size();++i) {
             const auto &part=parts[i];
             const QString couleur_initiale=QColor(part.couleur).isValid() ? part.couleur : (!teintes.isEmpty() ? teintes[i%teintes.size()] : Theme::accent());
             // Correction d'affichage uniquement ; la couleur enregistrée reste intacte.
-            const QString couleur=PaletteCategories::teinte_lisible(couleur_initiale, Theme::fondSurface());
+            QString couleur=PaletteCategories::teinte_lisible(couleur_initiale, Theme::fondSurface());
+            auto distance = [](const QColor &a, const QColor &b) {
+                const int dr=a.red()-b.red(), dv=a.green()-b.green(), db=a.blue()-b.blue();
+                return dr*dr+dv*dv+db*db;
+            };
+            auto distance_min = [&couleurs_utilisees,&distance](const QColor &c) {
+                int d=3*255*255; for (const QColor &u : couleurs_utilisees) d=qMin(d,distance(c,u)); return d;
+            };
+            if (distance_min(QColor(couleur)) < 65*65 && couleurs_utilisees.size() < teintes.size()) {
+                int meilleur=-1;
+                for (const QString &teinte : teintes) {
+                    const QString candidat=PaletteCategories::teinte_lisible(teinte,Theme::fondSurface());
+                    const int score=distance_min(QColor(candidat));
+                    if (score>meilleur) { meilleur=score; couleur=candidat; }
+                }
+            }
+            couleurs_utilisees.append(QColor(couleur));
             const QString detail=tr("%1 — %2 — %3 (arrondi) — %4").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)),dates);
             QPieSlice *tranche = new QPieSlice(part.nom,static_cast<qreal>(part.montant),serie);
             tranche->setBrush(QColor(couleur)); tranche->setPen(QPen(QColor(Theme::fondSurface()), 2)); serie->append(tranche);
             auto *item=new QListWidgetItem(m_legende_categories);
             QPixmap puce(12,12); puce.fill(QColor(couleur)); item->setIcon(QIcon(puce));
-            item->setText(tr("%1 — %2 — %3").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)))); item->setToolTip(detail); item->setData(Qt::UserRole,part.id); item->setData(Qt::UserRole+1,detail); item->setData(Qt::UserRole+2,pourcentage_lisible(pourcentage_centiemes(part.montant,total))); item->setData(Qt::UserRole+3,QColor(couleur)); item->setData(Qt::UserRole+4,formater_montant(part.montant));
+            item->setText(tr("%1 — %2 — %3").arg(part.nom,formater_montant(part.montant),pourcentage_lisible(pourcentage_centiemes(part.montant,total)))); item->setToolTip(detail); item->setData(Qt::UserRole,part.id); item->setData(Qt::UserRole+1,detail); item->setData(Qt::UserRole+2,pourcentage_lisible(pourcentage_centiemes(part.montant,total))); item->setData(Qt::UserRole+3,QColor(couleur)); item->setData(Qt::UserRole+4,formater_montant(part.montant)); item->setData(Qt::UserRole+5,QVariant::fromValue(part.montant));
             if(part.id==m_categorie_selectionnee) selection=i;
             connect(tranche, &QPieSlice::hovered, graphique, [graphique,i,actualiser_selection](bool actif) {
                 const int ancien=graphique->property("survol_categorie").toInt();
@@ -352,10 +484,15 @@ void VueGraphiques::dessiner_camembert(const QDate &aujourdhui)
                 else return;
                 actualiser_selection();
             });
-            connect(tranche, &QPieSlice::clicked, this, [this,i](){ m_legende_categories->setCurrentRow(i); });
+            connect(tranche, &QPieSlice::clicked, this, [this,i](){ m_legende_categories->setCurrentRow(m_legende_categories->currentRow()==i ? -1 : i); });
         }
         graphique->addSeries(serie); m_legende_categories->setVisible(true);
-        if(selection>=0) { m_legende_categories->setCurrentRow(selection); actualiser_selection(); }
+        if(selection>=0) {
+            m_legende_categories->setCurrentRow(selection); actualiser_selection();
+            const qint64 montant=parts.at(selection).montant;
+            graphique->setProperty("montant_courant", QVariant::fromValue(montant));
+            centre->setText(formater_montant(montant)); placer_centre();
+        }
         else m_categorie_selectionnee=-1;
         m_titre_categories->setText(tr("Dépenses par catégorie — %1").arg(formater_montant(total)));
         m_detail_categories->setText(selection>=0 ? m_legende_categories->item(selection)->data(Qt::UserRole+1).toString() : tr("%1 · Sélectionnez une catégorie dans la légende.").arg(dates));
@@ -377,6 +514,18 @@ int VueGraphiques::mois_a_afficher() const
     const int largeur_utile = m_vue_mois->width() - LARGEUR_AXE_VALEURS;
     const int possible = largeur_utile / LARGEUR_MINIMALE_ETIQUETTE;
     return qBound(MOIS_AFFICHES_MIN, possible, MOIS_AFFICHES_MAX);
+}
+
+void VueGraphiques::showEvent(QShowEvent *evenement)
+{
+    QWidget::showEvent(evenement);
+    if (m_premiere_entree) {
+        QTimer::singleShot(0, this, [this]() {
+            if (!isVisible() || !m_premiere_entree) return;
+            m_premiere_entree=false;
+            if (m_rejouer->isEnabled()) m_rejouer->click();
+        });
+    }
 }
 
 void VueGraphiques::resizeEvent(QResizeEvent *evenement)
@@ -429,8 +578,18 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui)
     graphique->setMargins(QMargins(0, 0, 0, 0));
     // Aucun mouvement par défaut ; l'activation explicite concerne cette vue seulement.
     graphique->setAnimationDuration(400);
-    graphique->setAnimationOptions(m_animation_mois->isChecked()
-        ? QChart::SeriesAnimations : QChart::NoAnimation);
+    graphique->setAnimationOptions(QChart::NoAnimation);
+    if (m_rejeu_en_cours && !m_animation_mois->isChecked()) {
+        graphique->setProperty("progression_barres",0.0);
+        auto *voile = new VoileBarres(graphique);
+        auto *apparition = new QVariantAnimation(graphique);
+        apparition->setDuration(400); apparition->setStartValue(0.0); apparition->setEndValue(1.0);
+        connect(apparition, &QVariantAnimation::valueChanged, graphique, [graphique,voile](const QVariant &v) {
+            graphique->setProperty("progression_barres",v); voile->update();
+        });
+        connect(apparition, &QVariantAnimation::finished, graphique, [voile]() { delete voile; });
+        apparition->start(QAbstractAnimation::DeleteWhenStopped);
+    }
     m_animation_mois->setEnabled(true);
 
     QBarSet *revenus = new QBarSet(tr("Revenus"));

@@ -69,8 +69,9 @@ private slots:
         auto *anime=d.findChild<QCheckBox *>(QStringLiteral("animationAccueil")); QVERIFY(anime); QVERIFY(!anime->isChecked());
         QVERIFY(!liste->item(0)->data(Qt::AccessibleTextRole).toString().isEmpty());
         QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(0)).center());
-        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(1)).center()); QCOMPARE(liste->currentRow(),1);
+        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(1)).center()); QCOMPARE(liste->currentRow(),-1);
         QTest::mouseClick(liste->viewport(), Qt::LeftButton, Qt::NoModifier, liste->visualItemRect(liste->item(2)).center()); QCOMPARE(liste->currentRow(),2);
+        QTest::mouseMove(liste->viewport(), liste->visualItemRect(liste->item(3)).center()); QCOMPARE(liste->currentRow(),2);
         liste->setFocus(); QTest::keyClick(liste,Qt::Key_Home); QCOMPARE(liste->currentRow(),0);
         QTest::keyClick(liste,Qt::Key_End); QCOMPARE(liste->currentRow(),4);
         QCOMPARE(s.comptes.lister().size(),0); QCOMPARE(s.transactions.rechercher(FiltreTransactions()).size(),0);

@@ -89,3 +89,6 @@ SOURCES += $$PWD/test_finalisation_barres.cpp
 
 # Suivi UX : erreur SQLite distinguée d’une période vide.
 SOURCES += $$PWD/test_suivi_pie_sql.cpp
+
+# Regressions de la reprise graphique.
+SOURCES += $$PWD/test_reprise_graphiques.cpp

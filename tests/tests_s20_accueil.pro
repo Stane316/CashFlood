@@ -8,3 +8,5 @@ include($$PWD/../src/core/core.pri)
 include($$PWD/../src/ui/ui.pri)
 include($$PWD/../src/bonus/bonus.pri)
 SOURCES += $$PWD/test_s20_accueil.cpp
+
+RESOURCES += $$PWD/../resources/cashflood.qrc
