@@ -1,5 +1,4 @@
-// Rôle : catalogue extensible et recherche normalisée de commandes S11.
-// Module : S11   Auteur : équipe Ca$hfl00d
+// Rôle : catalogue extensible et recherche normalisée de commandes.
 #ifndef CATALOGUE_COMMANDES_H
 #define CATALOGUE_COMMANDES_H
 #include <QList>

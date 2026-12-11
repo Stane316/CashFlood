@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // calendrier_thermique.h
 // Rôle : calendrier dessiné, accessible au clavier, données fournies par le service.
-// Module : S10 (N-3)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #ifndef CALENDRIER_THERMIQUE_H
 #define CALENDRIER_THERMIQUE_H

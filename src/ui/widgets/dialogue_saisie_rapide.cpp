@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_saisie_rapide.cpp
 // Rôle : Boîte de saisie rapide native
-// Module : S12 (N-5)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include "dialogue_saisie_rapide.h"
 #include <QDialogButtonBox>

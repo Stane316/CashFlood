@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_service_categorie.cpp
-// Rôle    : cas de test de ServiceCategorie (M3, étapes S1 à S6).
-// Auteur  : Stane   Date : 01/12/2026 (S4/S5 ajoutés le 03/12/2026)
-// Remarque: S4 (réaffectation) et S5 (atomicité) sont couvertes ici depuis l'arrivée de
-//           DepotTransaction (M4-D). S7 (budgets) reste à faire : DepotBudget existe depuis
-//           M5-D, mais le service ne le reçoit pas encore.
+// Rôle: cas de test de ServiceCategorie (catégories, étapes).
+// Remarque: (réaffectation) et (atomicité) sont couvertes ici depuis l'arrivée de
+// DepotTransaction (transactions). (budgets) reste à faire: DepotBudget existe depuis
+//           budgets, mais le service ne le reçoit pas encore.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSet>
@@ -109,7 +108,7 @@ private slots:
         QVERIFY(m_service->divers().est_systeme);
     }
 
-    // ------------------------------------------------------------------ S1 : creer
+    // ------------------------------------------------------------------ : creer
 
     void creer_retire_les_espaces_de_debut_et_de_fin()
     {
@@ -149,7 +148,7 @@ private slots:
 
     void creer_refuse_un_nom_deja_pris_sans_tenir_compte_de_la_casse()
     {
-        // RM-K1 : « TRANSPORT » est le meme nom que « Transport ».
+        // « TRANSPORT » est le meme nom que « Transport ».
         const Resultat resultat = m_service->creer(QStringLiteral("TRANSPORT"));
         QVERIFY(!resultat.est_succes());
         QVERIFY(resultat.message().contains(QStringLiteral("existe déjà")));
@@ -172,7 +171,7 @@ private slots:
         QCOMPARE(m_service->lister().size(), 10);
     }
 
-    // ------------------------------------------------------------------ S2 : renommer
+    // ------------------------------------------------------------------ : renommer
 
     void renommer_change_le_nom()
     {
@@ -221,7 +220,7 @@ private slots:
         QCOMPARE(par_nom(QStringLiteral("Loisirs")).id, id);
     }
 
-    // ------------------------------------------------------------------ S3 : supprimer
+    // ------------------------------------------------------------------ : supprimer
 
     void supprimer_une_categorie_sans_transaction_reussit()
     {
@@ -256,9 +255,9 @@ private slots:
         QCOMPARE(m_service->lister().size(), 9);
     }
 
-    // ------------------------------------------------------------------ S6 : signal
+    // ------------------------------------------------------------------ : signal
 
-    // ------------------------------------------------------------------ S4 : réaffectation
+    // ------------------------------------------------------------------ : réaffectation
 
     void nombre_transactions_compte_les_operations_de_la_categorie()
     {
@@ -277,8 +276,8 @@ private slots:
 
     void supprimer_reaffecte_les_operations_vers_divers()
     {
-        // Le cœur de RM-K2 : rien ne doit être perdu. Deux opérations changent de catégorie
-        // dans la même transaction SQL que la suppression.
+        // La suppression ne doit perdre aucune opération : elles sont réaffectées dans la
+        // même transaction SQL que la suppression de la catégorie.
         const int abonnements = int(m_service->creer(QStringLiteral("Abonnements")).id_cree());
         ajouter_une_depense(abonnements);
         ajouter_une_depense(abonnements);
@@ -325,11 +324,11 @@ private slots:
         QCOMPARE(m_depot_transactions->compter_par_categorie(m_service->divers().id) >= 1, true);
     }
 
-    // ------------------------------------------------------------------ S5 : atomicité
+    // ------------------------------------------------------------------ : atomicité
 
     void sans_divers_la_suppression_echoue_et_ne_change_rien()
     {
-        // S5 de la fiche : on retire « Divers » à la main, puis on tente de supprimer une
+        // de la règle métier: on retire « Divers » à la main, puis on tente de supprimer une
         // catégorie qui porte deux opérations. Le service doit refuser, et surtout ne rien
         // avoir déplacé : les deux opérations sont toujours dans leur catégorie.
         const int abonnements = int(m_service->creer(QStringLiteral("Abonnements")).id_cree());
@@ -353,11 +352,11 @@ private slots:
         QCOMPARE(espion.count(), 0);                    // aucun signal après un échec
     }
 
-    // ------------------------------------------------------------------ U6 : réordonner
+    // ------------------------------------------------------------------ : réordonner
 
     void deplacer_monte_et_descend_dans_la_liste()
     {
-        // L'ordre de depart est celui de la fiche ; on deplace « Transport » (2e) en haut.
+        // L'ordre de depart est celui de la règle métier; on deplace « Transport » (2e) en haut.
         const QList<Categorie> depart = m_service->lister();
         const int transport = depart.at(1).id;
         const int alimentation = depart.at(0).id;
@@ -492,11 +491,11 @@ private slots:
     }
 
     // ------------------------------------------------------------------------
-    // BO-3 (CO-3, CO-4, CO-5, CO-6) : les couleurs des categories.
+    // Couleurs attribuées aux catégories.
     // ------------------------------------------------------------------------
 
-    // CO-3 / CO-4 : chaque categorie de la base neuve a une couleur valide, toutes differentes,
-    // et « Divers » porte la teinte neutre.
+    // Chaque catégorie créée par défaut reçoit une couleur valide et unique;
+    // « Divers » utilise la teinte neutre.
     void les_categories_par_defaut_ont_une_couleur_distincte()
     {
         const QList<Categorie> toutes = m_service->lister();
@@ -516,7 +515,7 @@ private slots:
         QCOMPARE(vues.size(), toutes.size() - 1);
     }
 
-    // CO-6 : une categorie creee sans couleur recoit la premiere teinte de la palette
+    // une categorie creee sans couleur recoit la premiere teinte de la palette
     // qu'aucune autre ne porte deja.
     void une_categorie_creee_sans_couleur_recoit_la_premiere_libre()
     {
@@ -535,7 +534,7 @@ private slots:
         QVERIFY(PaletteCategories::est_valide(creee.couleur));
     }
 
-    // CO-5 : une couleur mal ecrite est refusee, et RIEN n'est cree.
+    // une couleur mal ecrite est refusee, et RIEN n'est cree.
     void une_couleur_invalide_est_refusee_a_la_creation()
     {
         const int avant = m_service->lister().size();
@@ -549,7 +548,7 @@ private slots:
         QCOMPARE(m_service->lister().size(), avant);
     }
 
-    // CO-5 : une couleur valide est enregistree, et en minuscules (une seule ecriture par
+    // une couleur valide est enregistree, et en minuscules (une seule ecriture par
     // couleur, sans quoi la detection des doublons laisserait passer deux fois la meme).
     void une_couleur_valide_est_enregistree_en_minuscules()
     {
@@ -561,7 +560,7 @@ private slots:
         QCOMPARE(creee.couleur, QStringLiteral("#bf5af2"));
     }
 
-    // CO-5 : renommer sans couleur conserve la couleur ; renommer avec une couleur mal ecrite
+    // renommer sans couleur conserve la couleur ; renommer avec une couleur mal ecrite
     // est refuse ET ne modifie rien (ni le nom, ni la couleur).
     void renommer_conserve_la_couleur_et_refuse_une_couleur_invalide()
     {
@@ -588,7 +587,7 @@ private slots:
         QCOMPARE(inchangee.couleur, QStringLiteral("#64d2ff"));
     }
 
-    // CO-4 : la couleur de « Divers » ne se modifie pas, meme par un renommage valide par
+    // la couleur de « Divers » ne se modifie pas, meme par un renommage valide par
     // ailleurs : la categorie systeme est refusee en bloc.
     void la_couleur_de_divers_n_est_pas_modifiable()
     {
@@ -601,7 +600,7 @@ private slots:
         QCOMPARE(m_depot->trouver(divers.id).couleur, PaletteCategories::neutre());
     }
 
-    // CO-4 (D4) : deux bases neuves donnent exactement les memes couleurs. C'est ce qui permet
+    // (D4) : deux bases neuves donnent exactement les memes couleurs. C'est ce qui permet
     // a la capture d'une installation de valoir pour une autre, et ce qui rend la palette
     // testable sans passer par l'ecran.
     void deux_bases_neuves_donnent_les_memes_couleurs()

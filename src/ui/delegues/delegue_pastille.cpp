@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // delegue_pastille.cpp
-// Role : implementation de delegue_pastille.h (BO-3, CO-9).
-// Module : BO-3 / BO3-02   Auteur : Stane   Date : 08/12/2026
+// Role : implementation de delegue_pastille.h.
 // ----------------------------------------------------------------------------
 #include "delegue_pastille.h"
 

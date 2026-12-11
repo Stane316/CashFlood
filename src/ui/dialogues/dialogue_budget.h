@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // dialogue_budget.h
-// Role : creer un budget, ou modifier celui qui existe. Etape U3 de la fiche M5.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
-// Remarque : le dialogue appelle le service lui-meme (RT-01) ; la page n'a rien a relayer, et
-//            le rechargement vient du signal budgets_modifies() (RT-17). Un refus du service
+// Role: creer un budget, ou modifier celui qui existe. Etape de la règle des budgets.
+// Remarque : le dialogue appelle le service lui-meme ; la page n'a rien a relayer, et
+// le rechargement vient du signal budgets_modifies. Un refus du service
 //            laisse la fenetre ouverte avec son message : la saisie n'est jamais perdue.
 // ----------------------------------------------------------------------------
 #ifndef DIALOGUE_BUDGET_H
@@ -46,7 +45,7 @@ private:
     Resultat enregistrer(qint64 plafond, const QList<int> &categories_ids);
 
     Ui::DialogueBudget *m_ui;
-    // C14 : le garant « chiffres seulement » du plafond.
+    // le garant « chiffres seulement » du plafond.
     ChampMontant *m_saisie_plafond = nullptr;
     ServiceBudget *m_service_budget;
     ServiceCategorie *m_service_categorie;

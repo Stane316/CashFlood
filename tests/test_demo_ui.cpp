@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_demo_ui.cpp
-// Rôle : implémentation et vérification du sprint S09.
-// Module : S09   Auteur : équipe Ca$hfl00d
+// Rôle : implémentation et vérification.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QApplication>

@@ -1,18 +1,11 @@
 // ----------------------------------------------------------------------------
 // test_tableau_de_bord.cpp
-// Rôle    : les trois agrégats du tableau de bord (S9a de BO-8), avec des données construites
-//           à la main, montant par montant.
-// Module  : BO-8 (tableau de bord)   Exigences : EX-Q4 (montants en qint64) · EX-R2 ; fiche
-//           BO-8, S9a (« 3 agrégats dans un service existant »).
-// Auteur  : Stane                    Date : 07/12/2026
+// Rôle : vérifier les trois agrégats du tableau de bord avec des données construites
+// à la main, montant par montant.
 //
-// Ce que ces cas vérifient, et pourquoi ils existent :
-//   Le tableau de bord affiche trois chiffres. S'ils sont calculés dans la page, personne ne
-//   les teste — les 423 tests n'ouvrent aucune fenêtre — et une erreur de somme ne se voit
-//   qu'à l'écran, chez l'utilisateur. Ils sont donc dans ServiceBudget, et voici leur preuve.
-//   Le jeu d'essai est celui de la fiche M5 (3.4) : il contient volontairement des opérations
-//   HORS période (31 octobre, 1er décembre) et un REVENU de 99 000, pour qu'un total trop
-//   large ou trop généreux échoue au lieu de tomber juste par hasard.
+// Les calculs résident dans ServiceBudget afin qu'ils soient testables sans ouvrir de fenêtre.
+// Le jeu d'essai inclut des opérations hors période (31 octobre et 1er décembre) ainsi qu'un
+// revenu de 99 000, pour qu'un intervalle trop large ou un total trop généreux échoue.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlQuery>
@@ -56,7 +49,7 @@ private:
         QVERIFY(m_depot_transaction->inserer(t) > 0);
     }
 
-    // Jeu d'essai de la fiche M5, partie 3.4. Novembre 2026 :
+    // Jeu d'essai de la règle des budgets, partie 3.4. Novembre 2026:
     //   catégorie 1 (Alimentation) : 20 000 + 5 000 = 25 000
     //   catégorie 2 (Transport)    :  8 000 + 1 000 =  9 000
     //   catégorie 9 (Divers)       :  3 000
@@ -192,7 +185,7 @@ private slots:
 
     void sans_depot_de_categorie_le_nom_est_vide_mais_le_reste_est_juste()
     {
-        // Un service construit sans le dépôt des catégories (les appelants d'avant S9a) doit
+        // Un service construit sans le dépôt des catégories (les appelants d'avant) doit
         // continuer de fonctionner : identifiant et montant restent justes, seul le nom manque.
         ServiceBudget sans_noms(m_depot_budget, m_depot_transaction, m_parametres, &m_gestionnaire);
         remplir_le_jeu_d_essai();

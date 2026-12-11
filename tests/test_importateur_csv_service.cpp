@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_importateur_csv_service.cpp
-// Tests métier de l'aperçu et de l'import atomique S14.
+// Tests métier de l'aperçu et de l'import atomique.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QFile>

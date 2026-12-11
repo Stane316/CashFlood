@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // sauvegarde_base.cpp
 // Role : implementation de sauvegarde_base.h.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "sauvegarde_base.h"
 
@@ -37,8 +36,8 @@ QString choisir_destination(QWidget *parent, const ServiceDonnees *service)
     }
     const QString proposition = service->nom_sauvegarde_propose(QDate::currentDate());
 
-    // R-09 (recette M8) : le selecteur etait celui du SYSTEME. Il en resultait trois choses :
-    // il ne se pilotait pas (la recette ne pouvait pas ecrire de fichier, donc R-09 restait en
+    // (recette interface): le selecteur etait celui du SYSTEME. Il en resultait trois choses:
+    // il ne se pilotait pas (la recette ne pouvait pas ecrire de fichier, donc restait en
     // FAIL), il changeait d'apparence d'un poste a l'autre, et il pouvait refuser un nom de
     // fichier que Qt, lui, accepte. Le selecteur Qt (DontUseNativeDialog) est le meme sur
     // Windows, Linux et macOS, il se pilote, et il reste en francais.
@@ -71,8 +70,8 @@ void sauvegarder_avec_dialogue(ServiceDonnees *service, QWidget *parent)
 
     const Resultat resultat = service->sauvegarder(destination);
 
-    // C10 : boite du produit, en francais et habillee — jamais une QMessageBox nue, qui
-    // afficherait « OK » et prendrait l'apparence du systeme (constat M8-6).
+    // boite du produit, en francais et habillee — jamais une QMessageBox nue, qui
+    // afficherait « OK » et prendrait l'apparence du systeme (constat interface).
     if (resultat.est_succes()) {
         Composants::informer(parent,
                              QCoreApplication::translate("SauvegardeBase", "Sauvegarde"),

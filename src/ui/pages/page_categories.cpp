@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_categories.cpp
 // Role : implementation de page_categories.h.
-// Module : M3 (categories), etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_categories.h"
 #include "ui_page_categories.h"
@@ -25,8 +24,8 @@
 #include "ui/retours.h"
 #include "ui/theme.h"
 
-// S8b : largeurs des deux colonnes de droite, mesurees sur leur en-tete et sur le contenu le
-// plus long (« Personnalisée »). Nommees une seule fois (RT-15).
+// largeurs des deux colonnes de droite, mesurees sur leur en-tete et sur le contenu le
+// plus long (« Personnalisée »). Nommees une seule fois.
 const int LARGEUR_COLONNE_TYPE = 160;
 const int LARGEUR_COLONNE_OPERATIONS = 120;
 
@@ -55,7 +54,7 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     // contenu : c'est la colonne qui se lit qui doit s'étirer, pas celle des nombres.
     m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
         ModeleCategories::ColonneNom, QHeaderView::Stretch);
-    // S8b : les deux colonnes de droite se reglaient sur leur contenu et venaient se coller a
+    // les deux colonnes de droite se reglaient sur leur contenu et venaient se coller a
     // la barre de defilement, sans air entre le dernier chiffre et le bord. Elles gardent une
     // largeur fixe, mesuree sur leur en-tete et sur leur contenu le plus long.
     m_ui->tableau_categories->horizontalHeader()->setSectionResizeMode(
@@ -70,13 +69,13 @@ PageCategories::PageCategories(ServiceCategorie *service, QWidget *parent)
     Theme::appliquer_variante(m_ui->etiquette_resume, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->etiquette_aide, QStringLiteral("etiquetteSecondaire"));
 
-    // C5 (lot U-4) : le retour d'action se place au-dessus du tableau, la ou l'oeil revient
-    // apres un clic. Il s'efface seul : aucun « OK » a cliquer.
+    // Le retour d'action se place au-dessus du tableau, près de la zone consultée après
+    // un clic. Il s'efface automatiquement; l'utilisateur n'a pas à fermer un dialogue.
     m_message = new MessageAction(this);
     m_ui->disposition_principale->insertWidget(2, m_message);
     m_message->setVisible(false);
 
-    // C2 : les cinq boutons passent par le composant commun, comme sur les autres pages.
+    // les cinq boutons passent par le composant commun, comme sur les autres pages.
     Composants::habiller_bouton(m_ui->bouton_ajouter, Composants::Variante::Principal,
                                 Icones::Nom::Ajouter);
     Composants::habiller_bouton(m_ui->bouton_renommer, Composants::Variante::Secondaire,
@@ -169,7 +168,7 @@ void PageCategories::rafraichir()
     m_modele->definir(categories, nombres);
 
     // « 9 catégories · 1 système · 3 personnalisées » : un resume qui se verifie d'un coup
-    // d'oeil quand on ajoute ou supprime (recette R2 de la fiche M3).
+    // refléter immédiatement les changements de catégories dans l'interface.
     m_ui->etiquette_resume->setText(
         tr("%1 catégories · %2 personnalisées · 1 système")
             .arg(categories.size())
@@ -217,8 +216,8 @@ void PageCategories::mise_a_jour_boutons()
     const int ligne = ligne_selectionnee();
     const Categorie categorie = ligne >= 0 ? m_modele->categorie_a(ligne) : Categorie();
     const bool quelque_chose = categorie.id != 0;
-    // « Divers » est protegee (fiche M3, recette R4) : renommer, supprimer et deplacer sont
-    // grises — et le service refuse quand meme, l'interface n'est pas la garde.
+    // La catégorie « Divers » ne peut pas être renommée, supprimée ni déplacée; le service
+    // applique également cette protection pour ne pas dépendre de l'interface.
     const bool modifiable = quelque_chose && !categorie.est_systeme;
 
     m_ui->bouton_renommer->setEnabled(modifiable);
@@ -289,7 +288,7 @@ void PageCategories::supprimer_selection()
 
     const Categorie categorie = m_modele->categorie_a(ligne_selectionnee());
 
-    // Le nombre vient du service, pas du tableau : le tableau affiche ce que le service a dit,
+    // Lire le nombre depuis le service plutôt que de le déduire des lignes actuellement affichées,
     // mais c'est la suppression qui compte le nombre reel au moment du geste.
     DialogueSuppressionCategorie dialogue(m_service, categorie,
                                           m_service->nombre_transactions(id), this);

@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_gestionnaire_base.cpp
-// Rôle    : la base elle-meme : schema v3, migrations, sauvegarde et reinitialisation.
-// Module  : M1 (base), RT-13
-// Auteur  : Stane            Date : 26/11/2026
+// Rôle : la base elle-meme : schema, migrations, sauvegarde et reinitialisation.
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlError>
@@ -72,7 +71,7 @@ private slots:
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")),
-                 // S13 : les dix tables précédentes + la table v6 des modèles de récurrence.
+                 // les dix tables précédentes + la table des modèles de récurrence.
                  qint64(11));
     }
 
@@ -85,7 +84,7 @@ private slots:
         QCOMPARE(compter(gestionnaire.base(),
                          QStringLiteral("SELECT COUNT(*) FROM sqlite_master"
                                         " WHERE type = 'index' AND name NOT LIKE 'sqlite_%'")),
-                 // S13 : sept index existants + deux index de récurrence.
+                 // sept index existants + deux index de récurrence.
                  qint64(9));
     }
 
@@ -93,7 +92,7 @@ private slots:
     {
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
-        // S13 : le schéma courant est la v5 (objectifs et versements explicites).
+        // le schéma courant est la (objectifs et versements explicites).
         QCOMPARE(gestionnaire.version_schema(), 6);
     }
 
@@ -271,7 +270,7 @@ private slots:
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         QVERIFY(gestionnaire.commencer());
-        QVERIFY(!gestionnaire.commencer()); // le second commencer() echoue : c'est la regle R-TX
+        QVERIFY(!gestionnaire.commencer()); // Une transaction ne peut pas être imbriquée.
         QVERIFY(gestionnaire.annuler());
     }
 
@@ -368,7 +367,7 @@ private slots:
         QCOMPARE(gestionnaire.version_schema(), 6);
     }
 
-    // Fabrique un fichier de base au schema v1 (celui d'avant la contrainte CHECK), avec un
+    // Fabrique un fichier de base au schema (celui d'avant la contrainte CHECK), avec un
     // compte, une categorie et une transaction. Le DDL est volontairement recopie ici, fige :
     // un test de migration doit decrire l'ancien schema, pas suivre le nouveau.
     static bool creer_base_v1(const QString &chemin, bool avec_date_invalide)
@@ -444,7 +443,7 @@ private slots:
         return ok;
     }
 
-    // --- Schema v2 : la date des transactions est controlee ---
+    // --- Schema : la date des transactions est controlee ---
 
     void le_schema_refuse_une_date_invalide()
     {
@@ -474,15 +473,15 @@ private slots:
                  qint64(1));
     }
 
-    // Lot L5 : la chaine des migrations ne s'arrete pas a v2. Une base v1 doit arriver en v3
-    // dans la MEME ouverture, avec la colonne d'ordre des categories en place.
+    // Vérifier qu'une base ancienne applique toute la chaîne de migrations en une ouverture
+    // et possède ensuite la colonne d'ordre des catégories.
     void migration_v2_vers_v3_ajoute_l_ordre_des_categories()
     {
         QTemporaryDir dossier;
         QVERIFY(dossier.isValid());
         const QString chemin = dossier.filePath(QStringLiteral("v2_minimale.db"));
 
-        // Une base v2 reduite a la table des categories : c'est la seule table que la
+        // Une base reduite a la table des categories : c'est la seule table que la
         // migration touche, et la reproduire a la main evite de dependre de l'ancien code.
         {
             QSqlDatabase base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
@@ -502,7 +501,7 @@ private slots:
                 "INSERT INTO categories (nom, est_systeme) VALUES ('Transport', 0)")));
             QVERIFY(requete.exec(QStringLiteral(
                 "INSERT INTO categories (nom, est_systeme) VALUES ('Divers', 1)")));
-            // S15 exige une fixture v2 cohérente avec le produit : les comptes et transactions
+            // exige une fixture cohérente avec le produit : les comptes et transactions
             // existent déjà à ce niveau, même si cette recette porte sur l’ordre des catégories.
             QVERIFY(requete.exec(QStringLiteral("CREATE TABLE comptes (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, solde_initial INTEGER NOT NULL DEFAULT 0, ordre INTEGER NOT NULL)")));
             QVERIFY(requete.exec(QStringLiteral("INSERT INTO comptes(id,nom,solde_initial,ordre) VALUES(1,'Courant',0,1)")));
@@ -515,7 +514,7 @@ private slots:
 
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        // v2 -> v3 -> v4 : la version finale est celle du code.
+        // -> -> : la version finale est celle du code.
         QCOMPARE(gestionnaire.version_schema(), 6);
 
         // Les rangs reprennent les identifiants : l'ordre affiche jusque-la est conserve.
@@ -572,10 +571,10 @@ private slots:
 
         GestionnaireBase gestionnaire;
         QVERIFY(gestionnaire.ouvrir(chemin).est_succes());
-        // v1 -> v2 -> v3 -> v4 : la version finale est celle du code, pas celle de l'etape.
+        // -> -> -> : la version finale est celle du code, pas celle de l'etape.
         QCOMPARE(gestionnaire.version_schema(), 6);
 
-        // La transaction de la v1 est toujours la, avec sa date et sa description.
+        // La transaction de la est toujours la, avec sa date et sa description.
         QCOMPARE(compter(gestionnaire.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(1));
         {
@@ -641,7 +640,7 @@ private slots:
         QVERIFY2(!resultat.est_succes(), "une base avec une date vide doit etre refusee");
         QVERIFY(resultat.message().contains(QStringLiteral("sans date valide")));
 
-        // La base n'a pas ete modifiee : elle est toujours en v1, avec sa ligne.
+        // La base n'a pas ete modifiee : elle est toujours en, avec sa ligne.
         {
             QSqlDatabase base = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"),
                                                           QStringLiteral("verification_v1"));

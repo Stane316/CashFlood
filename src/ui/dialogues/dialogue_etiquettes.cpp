@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_etiquettes.cpp
 // Role : implementation de dialogue_etiquettes.h.
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_etiquettes.h"
 
@@ -42,7 +41,7 @@ DialogueEtiquettes::DialogueEtiquettes(ServiceEtiquette *service, QWidget *paren
     Theme::appliquer_variante(titre, QStringLiteral("etiquetteTitre"));
     colonne->addWidget(titre);
 
-    // Regle 4 du Tech Lead (11/12/2026) : le texte d'aide qui distingue categorie et
+    // Le texte d'aide distingue catégorie et étiquette à l'endroit où elles sont saisies.
     // etiquette, ecrit UNE fois, ici. C'est le seul endroit ou l'utilisateur apprend la
     // difference avant de s'en servir.
     auto *aide = new QLabel(
@@ -74,7 +73,7 @@ DialogueEtiquettes::DialogueEtiquettes(ServiceEtiquette *service, QWidget *paren
     m_liste->setTabKeyNavigation(false);
     colonne->addWidget(m_liste, 1);
 
-    // Etat vide honnete : la phrase exacte demandee par la fiche (§7).
+    // Expliquer comment créer une étiquette lorsque la liste est vide.
     m_vide = new QLabel(
         tr("Aucune étiquette. Créez-en une pour classer vos transactions autrement que par "
            "catégorie."),
@@ -224,8 +223,8 @@ void DialogueEtiquettes::supprimer_selection()
     const Etiquette etiquette = m_service->trouver(id);
     const int usages = m_service->nombre_transactions(id);
 
-    // « L'utilisateur est prevenu du nombre d'utilisations, confirme ; les liaisons
-    // disparaissent, les transactions restent » (fiche §7). La phrase le dit mot pour mot.
+    // Afficher le nombre d'opérations associées et préciser que la suppression retire
+    // l'étiquette sans supprimer les opérations.
     const QString texte =
         usages == 0
             ? tr("Supprimer l'étiquette « %1 » ?\n\nAucune opération ne la porte.")

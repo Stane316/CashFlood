@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_graphiques.cpp
-// Rôle    : l'interface unique des graphiques (BO-1, S11a) se comporte-t-elle comme
-//           la configuration l'exige ? C'est le test qui protege le risque R-2 :
+// Rôle : l'interface unique des graphiques se comporte-t-elle comme
+// la configuration l'exige ? C'est le test qui protege le risque :
 //           sans Qt Charts, le produit doit demarrer et le dire.
-// Module  : BO-1 (graphiques sous garde)   Auteur : Stane   Date : 08/12/2026
 //
 // Ce fichier vit dans tests_ui.pro : il cree des widgets, donc il n'a rien a faire
 // dans tests.pro (QT -= gui).
@@ -67,8 +66,8 @@ private slots:
 
     void la_vue_supporte_un_service_absent()
     {
-        // Une fenetre construite sans base confie un service nul : la vue doit afficher
-        // un etat, jamais planter (meme regle que les pages de S9b).
+        // Sans base, le service peut être nul; la vue doit alors afficher un état explicatif
+        // plutôt que provoquer une erreur.
         QWidget *vue = Graphiques::creer_vue(nullptr, nullptr);
         if (vue == nullptr) {
             QSKIP("Qt Charts absent : la vue n'existe pas dans cette configuration.");
@@ -78,7 +77,7 @@ private slots:
         QVERIFY(!etat->text().isEmpty());
         delete vue;
     }
-    // --- S11b : les deux series sont bien la, et le rafraichissement est sans danger ---
+    // --- les deux series sont bien la, et le rafraichissement est sans danger ---
 
     void les_deux_graphiques_sont_dans_la_vue()
     {

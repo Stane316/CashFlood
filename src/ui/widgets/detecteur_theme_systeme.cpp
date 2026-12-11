@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // detecteur_theme_systeme.cpp
 // Rôle    : implementation de detecteur_theme_systeme.h.
-// Module  : UI / widgets (sprint 05)   Auteur : Stane   Date : 10/12/2026
 // ----------------------------------------------------------------------------
 #include "ui/widgets/detecteur_theme_systeme.h"
 

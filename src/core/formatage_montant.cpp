@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // formatage_montant.cpp
-// Rôle    : mise en forme et lecture des montants en FCFA (RT-02).
-// Module  : M2 (comptes), étape U0 — outil partagé par tout le projet.
-// Auteur  : Stane (tâche reprise à Flavia, décision D14 du 01/12/2026)   Date : 01/12/2026
+// Rôle : mise en forme et lecture des montants en FCFA.
+//
 // ----------------------------------------------------------------------------
 #include "formatage_montant.h"
 

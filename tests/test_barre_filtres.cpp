@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_barre_filtres.cpp
-// Rôle    : le rafraîchissement des listes de la barre de filtres (DEF-FILTRES-01).
-// Module  : M6 (recherche et filtres)   Auteur : Stane   Date : 07/12/2026
-// Exigences : EX-R2 (filtres à jour) ; recette M8 R-10, R-11 et R-17.
+// Rôle : le rafraîchissement des listes de la barre de filtres.
+// Exigences: (filtres à jour); recette interface, et.
 //
 // Ce que ces cas vérifient, et pourquoi ils existent :
 //   La barre remplissait ses listes UNE fois, dans son constructeur. Une catégorie créée
@@ -78,7 +77,7 @@ private:
         return noms;
     }
 
-    // Sprint 03 : le bouton, les champs de montant et le message, atteints par leur nom
+    // le bouton, les champs de montant et le message, atteints par leur nom
     // d'objet — comme le fait la recette, jamais par un membre prive.
     QPushButton *bouton_filtres() const
     {
@@ -115,7 +114,7 @@ private slots:
         m_depotComptes = new DepotCompte(&m_gestionnaire);
         m_depotCategories = new DepotCategorie(&m_gestionnaire);
         // Les deux services ont besoin du depot des transactions : c'est lui qui compte les
-        // operations touchees avant une suppression (RM-C2, DO-2). Un service sans lui
+        // operations touchees avant une suppression (DO-2). Un service sans lui
         // repond « n'est pas initialise » : on le passe donc, meme si ces cas n'en ont pas
         // besoin, pour tester le service tel qu'il est livre.
         m_depotTransactions = new DepotTransaction(&m_gestionnaire);
@@ -123,9 +122,8 @@ private slots:
         m_serviceCategories = new ServiceCategorie(m_depotCategories, m_depotTransactions,
                                                   &m_gestionnaire);
         m_barre = new BarreFiltres(m_serviceComptes, m_serviceCategories, nullptr);
-        // Sprint 03 : la barre telle que la page l'installe. Tous les cas ci-dessous
-        // s'executent donc avec les filtres avances REPLIES : si le repli cassait un
-        // critere, les 14 cas precedents le diraient aussi.
+        // Construire la barre comme le fait la page. Les tests ci-dessous vérifient aussi
+        // que les filtres avancés restent disponibles après le repli.
         m_barre->installer_bouton_filtres();
     }
 
@@ -175,7 +173,7 @@ private slots:
         QVERIFY(entrees(liste_comptes()).contains(QStringLiteral("Courant")));
     }
 
-    // --- R-10 et R-11 : un renommage se voit sans relancer ---
+    // --- et : un renommage se voit sans relancer ---
 
     void un_renommage_de_categorie_est_visible_sans_relance()
     {
@@ -237,7 +235,7 @@ private slots:
         QCOMPARE(liste_categories()->currentText(), QStringLiteral("Voyages"));
     }
 
-    // --- R-17 : après une réinitialisation, on revient à « toutes les catégories » ---
+    // --- après une réinitialisation, on revient à « toutes les catégories » ---
 
     void une_categorie_supprimee_ramene_le_filtre_a_toutes_les_categories()
     {
@@ -287,11 +285,9 @@ private slots:
         QCOMPARE(liste_categories()->itemData(0).toInt(), 0);
         QCOMPARE(liste_categories()->itemText(0), QStringLiteral("Toutes les catégories"));
     }
-    // --- Le bouton « Reinitialiser » ---
-    // Constat du 09/12 : « le bouton Reinitialiser n'a aucun effet visible ». Il en avait un,
-    // mais seulement quand un filtre etait pose — et rien ne le disait. La regle retenue :
-    // le bouton se grise quand il n'y a rien a reinitialiser, et s'active des qu'un critere
-    // s'ecarte de l'etat par defaut.
+    // --- Bouton « Réinitialiser » -------------------------------------------
+    // Le bouton est désactivé lorsqu'aucun filtre n'est actif et s'active dès qu'un filtre
+    // s'écarte de l'état par défaut.
 
     void le_bouton_reinitialiser_est_grise_a_l_ouverture()
     {
@@ -321,7 +317,7 @@ private slots:
     }
 
     // ---------------------------------------------------------------------
-    // SPRINT 03 (10/12) : les filtres avances se replient.
+    // (10/12) : les filtres avances se replient.
     // Le defaut corrige n'est pas un plantage : c'est de la hauteur perdue. Trois lignes de
     // criteres restaient ouvertes en permanence au-dessus du tableau, pour un utilisateur
     // qui filtre rarement et regarde ses operations souvent. Replier ne doit RIEN effacer :
@@ -435,7 +431,7 @@ private slots:
 
     // « L'etat est conserve au changement de page » : la page Transactions n'est pas
     // reconstruite quand on la quitte, mais elle RAFRAICHIT ses listes a chaque retour
-    // (DEF-FILTRES-01). Ce rechargement ne doit pas refermer la zone ni remettre le
+    // Ce rechargement ne doit pas refermer la zone ni remettre le
     // compteur a zero — sinon un critere pose reviendrait invisible.
     void un_rafraichissement_de_listes_ne_referme_pas_la_zone()
     {

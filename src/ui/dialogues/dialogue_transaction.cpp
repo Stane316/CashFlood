@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_transaction.cpp
 // Role : implementation de dialogue_transaction.h.
-// Module : M4 (transactions), fiche M4 etape U3   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_transaction.h"
 #include "ui_dialogue_transaction.h"
@@ -36,9 +35,8 @@
 
 namespace
 {
-// Ligne du champ « Compte » dans le QFormLayout de la maquette (0 = type d'operation).
-// Nommee ici parce qu'elle sert a deux endroits : le message d'erreur du champ et le
-// solde du compte (C13).
+// Ligne du champ « Compte » dans le QFormLayout (l'index 0 est réservé au type d'opération).
+// Cette position sert à la fois au message d'erreur et à l'affichage du solde du compte.
 const int LIGNE_COMPTE = 3;
 }   // namespace
 
@@ -55,8 +53,8 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
     , m_existant(existant)
 {
     m_ui->setupUi(this);
-    // La maquette reserve une hauteur ; on laisse la disposition calculer la taille
-    // exacte, sinon une bande vide apparait sous les boutons (constat du lot U-1).
+    // Laisser la disposition calculer la taille exacte du dialogue pour éviter une bande vide
+    // sous les boutons.
     m_ui->disposition_principale->setSizeConstraint(QLayout::SetFixedSize);
 
     const bool creation = m_existant.id == 0;
@@ -66,13 +64,12 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
     Composants::habiller_bouton(m_ui->bouton_annuler, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     m_ui->etiquette_erreur->clear();
-    // L'etiquette globale de la maquette reste en place mais ne sert plus : chaque
-    // message va SOUS son champ (C3 du socle visuel).
+    // Masquer l'étiquette d'erreur générale : chaque message est affiché sous le champ concerné.
     m_ui->etiquette_erreur->setVisible(false);
 
     preparer_messages_erreur();
-    // C14 : aucun caractere non numerique n'entre dans le champ du montant, et le refus
-    // est dit sous le champ. Le montant d'une operation ne peut pas etre negatif (RM-T1 :
+    // aucun caractere non numerique n'entre dans le champ du montant, et le refus
+    // est dit sous le champ. Le montant d'une operation ne peut pas etre negatif (
     // le signe vient du type), donc le signe moins y est refuse.
     m_saisie_montant = ChampMontant::installer(m_ui->champ_montant, m_erreur_montant, false);
     m_ui->champ_montant->setPlaceholderText(tr("Montant en FCFA"));
@@ -86,7 +83,7 @@ DialogueTransaction::DialogueTransaction(ServiceTransaction *service,
     } else {
         m_ui->case_revenu->setChecked(m_existant.type == TypeTransaction::revenu);
         m_ui->case_depense->setChecked(m_existant.type == TypeTransaction::depense);
-        // Le montant est relu avec la meme fonction que partout (RT-02).
+        // Le montant est relu avec la meme fonction que partout.
         m_ui->champ_montant->setText(formater_montant(m_existant.montant));
         if (m_existant.date_operation.isValid()) {
             m_ui->selecteur_date_operation->setDate(m_existant.date_operation);
@@ -195,11 +192,8 @@ void DialogueTransaction::preparer_messages_erreur()
 
 void DialogueTransaction::habiller_type()
 {
-    // C14 (13/12/2026) : le constat de Stane est exact — deux boutons radio nus, dans une
-    // ligne de formulaire, se lisent comme du texte. On en fait un choix binaire visible :
-    // deux pastilles de la taille de boutons, la choisie remplie en accent, l'autre sur
-    // fond de surface ; la pastille ronde native disparait (elle ferait doublon avec le
-    // remplissage) et chaque choix porte son icone, qui dit le sens du mouvement.
+    // Donner aux boutons radio un style de choix bien visible, avec un fond distinct pour
+    // l'option sélectionnée et une icône qui indique le sens du mouvement.
     QRadioButton *choix[2] = { m_ui->case_depense, m_ui->case_revenu };
     const QString libelles[2] = { tr("Dépense"), tr("Revenu") };
     const QString aides[2] = { tr("Argent qui sort du compte"), tr("Argent qui entre dans le "
@@ -220,7 +214,7 @@ void DialogueTransaction::habiller_type()
         bouton->setIconSize(QSize(16, 16));
         bouton->setLayoutDirection(Qt::LeftToRight);
         // La feuille porte l'etat : fond accent quand le choix est fait, bord discret
-        // sinon. Aucune couleur ecrite ici (regle D-0), tout est dans theme.cpp.
+        // sinon. Aucune couleur ecrite ici (regle), tout est dans theme.cpp.
         Theme::appliquer_variante(bouton, QStringLiteral("typeOperation"));
     }
 
@@ -234,7 +228,7 @@ void DialogueTransaction::remplir_listes()
 {
     // addItem(nom, id) puis currentData() : on ne lit JAMAIS le texte affiche, sinon deux
     // categories du meme nom ou un renommage casseraient l'enregistrement (piege 8 de la
-    // fiche M4).
+    // règle des transactions).
     if (m_comptes != nullptr) {
         const QList<Compte> comptes = m_comptes->lister();
         for (const Compte &compte : comptes) {
@@ -245,14 +239,14 @@ void DialogueTransaction::remplir_listes()
     if (m_categories != nullptr) {
         const QList<Categorie> categories = m_categories->lister();
         for (const Categorie &categorie : categories) {
-            // BO-3 (CO-9) : la meme pastille que dans le tableau des operations.
+            // la meme pastille que dans le tableau des operations.
             m_ui->liste_deroulante_categorie->addItem(
                 QIcon(Composants::pastille_categorie(categorie.couleur,
                                                      DeleguePastille::COTE_PASTILLE)),
                 categorie.nom, categorie.id);
         }
 
-        // « Divers » par defaut (maquette 2) : c'est la categorie de repli du produit.
+        // « Divers » est la catégorie de repli sélectionnée par défaut.
         const Categorie divers = m_categories->divers();
         m_ui->liste_deroulante_categorie->setItemDelegate(
             new DeleguePastille(m_ui->liste_deroulante_categorie));
@@ -265,7 +259,8 @@ void DialogueTransaction::remplir_listes()
     }
 
     // Sans compte, il n'y a rien a saisir : le bouton ne peut pas valider. La page
-    // previent avant d'ouvrir (recette R1 de la fiche M4) ; ceci est le dernier filet.
+    // Le dialogue avertit l'utilisateur avant l'ouverture; cette vérification évite aussi une
+    // saisie impossible si le dialogue est créé dans un autre contexte.
     const bool possible =
         m_ui->liste_deroulante_compte->count() > 0 && m_ui->liste_deroulante_categorie->count() > 0;
     m_ui->bouton_valider->setEnabled(possible);
@@ -299,7 +294,7 @@ void DialogueTransaction::montrer_erreur(QLabel *etiquette, const QString &messa
 
 QLabel *DialogueTransaction::etiquette_pour_message(const QString &message) const
 {
-    // Les messages sont ceux du service, mot pour mot (fiche M4, section 2.3). On les
+    // Les messages sont ceux du service, mot pour mot (règle des transactions, section 2.3). On les
     // reclasse ici par sujet, sans les modifier : c'est le seul role de cette fonction.
     const QString texte = message.toLower();
     if (texte.contains(QStringLiteral("montant"))) {
@@ -322,7 +317,7 @@ QLabel *DialogueTransaction::etiquette_pour_message(const QString &message) cons
 }
 
 // ---------------------------------------------------------------------------
-// Sprint 08 (BO-3) : le champ « Etiquettes » du dialogue.
+// le champ « Etiquettes » du dialogue.
 // ---------------------------------------------------------------------------
 void DialogueTransaction::installer_etiquettes(ServiceEtiquette *service)
 {
@@ -333,7 +328,7 @@ void DialogueTransaction::installer_etiquettes(ServiceEtiquette *service)
 
     // La ligne est AJOUTEE au QFormLayout existant (addRow), donc a la fin de la colonne des
     // champs et avant les boutons : le .ui n'est pas modifie, et les six lignes d'origine
-    // gardent leur numero -- c'est ce qui protege le solde du compte (C13, ligne 3).
+    // gardent leur numero -- c'est ce qui protege le solde du compte (ligne 3).
     auto *conteneur = new QWidget(this);
     auto *colonne = new QVBoxLayout(conteneur);
     colonne->setContentsMargins(0, 0, 0, 0);
@@ -373,13 +368,13 @@ void DialogueTransaction::installer_etiquettes(ServiceEtiquette *service)
     m_erreur_etiquette->setVisible(false);
     colonne->addWidget(m_erreur_etiquette);
 
-    // Regle 4 du Tech Lead : la phrase qui distingue categorie et etiquette, ecrite ici une
-    // fois -- c'est le seul endroit ou l'utilisateur saisit les deux dans le meme ecran.
+    // Expliquer la différence entre catégorie et étiquette à l'endroit où l'utilisateur peut
+    // saisir les deux notions dans le même dialogue.
     m_aide_etiquettes->setText(tr("Une catégorie range l'opération et porte le budget. Une "
                                  "étiquette la décrit autrement : pour qui, où, remboursable."));
 
-    // addRow(etiquette, champ) : la ligne 6 du QFormLayout. Les lignes 0 a 5 du .ui ne
-    // bougent pas -- c'est ce qui protege le solde du compte (C13) et les messages sous champ.
+    // Ajouter le champ des étiquettes à la suite des champs existants afin de conserver la
+    // position du solde et des messages d'erreur.
     m_ui->disposition_champs->addRow(tr("Étiquettes"), conteneur);
 
     connect(m_bouton_etiquette, &QPushButton::clicked, this,
@@ -413,8 +408,8 @@ void DialogueTransaction::remplir_etiquettes()
         ligne->setCheckState(cochee ? Qt::Checked : Qt::Unchecked);
     }
 
-    // Etat vide honnete (fiche §7) : le champ est DESACTIVE et dit pourquoi, mais le bouton
-    // reste actif -- c'est par lui qu'on sort de cet etat.
+    // Si aucune étiquette n'existe, désactiver la liste et expliquer pourquoi; le bouton reste
+    // actif afin de permettre à l'utilisateur de fermer le dialogue.
     const bool vide = etiquettes.isEmpty();
     m_liste_etiquettes->setEnabled(!vide);
     m_aide_etiquettes->setText(
@@ -486,8 +481,8 @@ void DialogueTransaction::accept()
 {
     effacer_erreurs();
 
-    // 1. Lecture du montant : c'est une lecture, pas une regle metier. Un texte qui n'est
-    //    pas un entier n'arrive jamais au service (fiche M4, maquette 2).
+    // Lire et convertir le montant dans le dialogue afin qu'un texte non numérique ne soit
+    // jamais transmis au service.
     bool lisible = false;
     const qint64 montant = lire_montant(m_ui->champ_montant->text(), &lisible);
     if (!lisible) {
@@ -497,8 +492,8 @@ void DialogueTransaction::accept()
         return;
     }
 
-    // C14 : un montant nul (ou une suite de zeros) s'arrete ici, avec la phrase du
-    // service (RM-T1) — l'interface ne reecrit aucune regle, elle evite un aller-retour.
+    // un montant nul (ou une suite de zeros) s'arrete ici, avec la phrase du
+    // service — l'interface ne reecrit aucune regle, elle evite un aller-retour.
     if (montant <= 0) {
         montrer_erreur(m_erreur_montant, tr("Le montant doit être strictement positif."));
         m_ui->champ_montant->setFocus();
@@ -513,7 +508,7 @@ void DialogueTransaction::accept()
     }
 
     // 2. Construction de l'operation. Le montant reste POSITIF : c'est le type qui donne
-    //    le sens (decision D-05, RM-T1).
+    // le sens (decision).
     Transaction transaction;
     transaction.id = m_existant.id;
     transaction.type = m_ui->case_revenu->isChecked() ? TypeTransaction::revenu
@@ -537,12 +532,12 @@ void DialogueTransaction::accept()
             m_ui->etiquette_erreur->setText(resultat.message());
             m_ui->etiquette_erreur->setVisible(true);
         }
-        return; // la fenetre reste ouverte : c'est l'exigence de la fiche (U3)
+        return; // Une saisie invalide ne ferme pas le dialogue.
     }
 
     m_id_enregistre = m_existant.id == 0 ? int(resultat.id_cree()) : m_existant.id;
 
-    // Sprint 08 : l'identifiant n'existe qu'apres l'enregistrement, donc les etiquettes
+    // l'identifiant n'existe qu'apres l'enregistrement, donc les etiquettes
     // s'ecrivent ici. Si l'ecriture echoue, la fenetre RESTE ouverte : l'operation, elle,
     // est deja enregistree, donc on passe en mode « modification » -- un second clic sur
     // Enregistrer corrigera l'operation existante au lieu d'en creer une deuxieme.
@@ -555,7 +550,7 @@ void DialogueTransaction::accept()
 }
 
 // ---------------------------------------------------------------------------
-// C13 : le solde du compte, au moment ou l'on decide de depenser.
+// le solde du compte, au moment ou l'on decide de depenser.
 // ---------------------------------------------------------------------------
 void DialogueTransaction::installer_solde_du_compte()
 {
@@ -581,7 +576,7 @@ void DialogueTransaction::installer_solde_du_compte()
     m_alerte_solde->setWordWrap(true);
     m_alerte_solde->setVisible(false);
     // La meme variante que la page Comptes pour un solde negatif : rouge semantique, pose
-    // par la feuille globale. Aucune couleur ecrite ici (regle D-0).
+    // par la feuille globale. Aucune couleur ecrite ici (regle).
     Theme::appliquer_variante(m_alerte_solde, QStringLiteral("soldeNegatif"));
 
     disposition->insertWidget(1, m_solde_compte);

@@ -1,9 +1,8 @@
-# Projet de tests de MISE EN PAGE (lot 1, sprint 04).
+# Projet de tests de MISE EN PAGE.
 #
-# Il monte la FENETRE COMPLETE : il lui faut la base, les six services et Qt Charts. C'est le
-# prix a payer pour mesurer ce que le sprint promet (une page qui remplit sa hauteur, une
-# fenetre de 960 x 600 qui ne rogne rien) : ces choses-la ne se mesurent pas sur un widget
-# isole.
+# Cette cible instancie la fenêtre complète, la base, les services et Qt Charts. Elle vérifie
+# la hauteur des pages et le comportement de la fenêtre à 960 x 600; ces mesures nécessitent
+# l'assemblage de l'application plutôt qu'un widget isolé.
 #
 # Pourquoi un projet de plus, et pas des cas ajoutes ailleurs : un projet Qt ne peut porter
 # qu'un seul QTEST_MAIN. tests_ui porte la barre de filtres, tests_mise_en_page porte les

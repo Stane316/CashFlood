@@ -1,5 +1,4 @@
-// Rôle : tests du catalogue et de la palette S11.
-// Module : S11   Auteur : équipe Ca$hfl00d
+// Rôle : tests du catalogue et de la palette.
 #include <QtTest>
 #include <QElapsedTimer>
 #include <QLineEdit>

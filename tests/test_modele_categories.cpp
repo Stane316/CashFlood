@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_modele_categories.cpp
-// Rôle    : vérifie le modèle de la page des catégories (lot L5, étapes U3 à U6).
-// Module  : M3 (catégories), étage U   Auteur : Stane   Date : 03/12/2026
-// Remarque : le modèle ne touche ni base ni service : les tests n'ouvrent donc aucune
-//           connexion. C'est le point du découpage retenu en L3 (modèle / proxy / vue) :
-//           ce qui décide de ce qui s'affiche se teste sans fenêtre.
+// Rôle : vérifier les données et le comportement d'affichage du modèle de catégories.
+//
+// Le modèle ne contacte ni la base ni les services; les tests restent rapides et ne
+// nécessitent pas de fenêtre graphique.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 

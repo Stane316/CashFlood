@@ -1,9 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_formatage_montant.cpp
-// Rôle    : cas de test de formater_montant et lire_montant (M2, étape U0).
-// Auteur  : Stane   Date : 01/12/2026
-// Remarque: les cas de la fiche M2 (tableau « Cas de test de formater_montant et lire_montant »)
-//           sont tous repris ici, augmentés des bornes du qint64 et de l'aller-retour.
+// Rôle : tester le formatage et la lecture des montants, y compris les bornes de qint64
+// et le cycle aller-retour entre le texte saisi et sa valeur entière.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
@@ -12,7 +10,7 @@
 
 namespace {
 // Les deux espaces que le code doit distinguer.
-const QChar INSECABLE(0x00A0);        // celui que nous produisons (RT-02)
+const QChar INSECABLE(0x00A0);        // celui que nous produisons
 const QChar FINE_INSECABLE(0x202F);   // celui de QLocale avec Qt 5.15
 }
 
@@ -47,7 +45,7 @@ private slots:
 
     void le_separateur_est_l_espace_insecable_u00a0_et_jamais_celui_de_qlocale()
     {
-        // La raison d'être de la fonction (RT-02) : le caractère ne doit pas dépendre de Qt.
+        // La raison d'être de la fonction : le caractère ne doit pas dépendre de Qt.
         const QString texte = formater_montant(1234567);
         QVERIFY(texte.contains(INSECABLE));
         QVERIFY(!texte.contains(FINE_INSECABLE));

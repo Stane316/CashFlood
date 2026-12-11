@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_restauration.cpp
-// S14 — validation SQLite, préparation migrable, remplacement atomique et rollback.
+// validation SQLite, préparation migrable, remplacement atomique et rollback.
 // ----------------------------------------------------------------------------
 #include "service_restauration.h"
 

@@ -5,7 +5,6 @@
 //          1. chaque bouton de chaque page a-t-il au moins un destinataire sur clicked() ?
 //          2. apres avoir enregistre une operation, la navigation repond-elle encore ?
 //          3. le bouton « Reinitialiser » de la barre de filtres produit-il un effet visible ?
-// Module : phase « commandes mortes »   Auteur : Stane   Date : 09/12/2026
 // ----------------------------------------------------------------------------
 #include <QAbstractButton>
 #include <QAbstractItemView>

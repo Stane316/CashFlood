@@ -1,21 +1,10 @@
 // ----------------------------------------------------------------------------
 // barre_filtres.h
-// Role : la barre de recherche et de filtres au-dessus de la liste des transactions
-//        (fiche M6, etapes U1 et U2 ; exigences EX-R1 a EX-R4).
-// Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
-// Remarque : depuis le lot L7 (M6-U2), le texte cherche fait partie du FILTRE
-//            (FiltreTransactions::texte) : c'est le service qui l'applique, en C++,
-//            sans casse ni accents (M6-S1). La barre ne filtre rien elle-meme : elle
-//            recueille la saisie, la traduit, et l'annonce. La page decide.
-//            Elle ne connait aucun service : le refus d'un filtre (RM-R1) lui est
-//            apporte par afficher_erreur(), pour que le message soit le meme partout.
-//            SPRINT 03 (10/12) : les trois lignes de criteres se replient derriere un
-//            bouton « Filtres · N ». La ligne de recherche reste visible : on cherche
-//            souvent, on filtre rarement. Le .ui n'est PAS modifie (critere de sortie du
-//            sprint) : le bouton est cree au code, et les deux lignes de criteres plus
-//            celle du message sont rassemblees dans un conteneur qu'on masque. Replier
-//            ne reinitialise RIEN :
-//            les criteres poses continuent de filtrer, et le compteur du bouton le dit.
+// Rôle : barre de recherche et de filtres située au-dessus de la liste des opérations.
+// La barre recueille les critères; le service applique la recherche textuelle et la page
+// décide comment présenter un refus. Les critères avancés peuvent être repliés derrière
+// « Filtres · N » tandis que la recherche reste visible. Replier la zone ne réinitialise
+// aucun critère actif; le compteur du bouton en indique le nombre.
 // ----------------------------------------------------------------------------
 #ifndef BARRE_FILTRES_H
 #define BARRE_FILTRES_H
@@ -36,8 +25,7 @@ class ChampMontant;
 
 namespace Ui { class BarreFiltres; }
 
-// Trois cas, parce que trois comportements : un champ vide n'est pas un critere, un champ
-// rempli et lisible devient une borne, un champ illisible empeche l'annonce du filtre.
+// Résultat de la lecture d'une borne numérique : champ vide, valeur valide ou valeur illisible.
 enum class LectureBorne { absente, lisible, illisible };
 
 class BarreFiltres : public QWidget
@@ -45,19 +33,16 @@ class BarreFiltres : public QWidget
     Q_OBJECT
 
 public:
-    // S2c : les services servent a remplir les listes deroulantes (lister()). Aucune
-    // requete n'est ecrite ici, et plus aucun depot n'est atteint.
-    // Sprint 08 (BO-3) : le service des etiquettes arrive en DERNIER, apres le parent, pour
-    // que les appelants existants compilent sans changer une ligne. Nul = pas de critere
-    // etiquette (la barre est celle d'avant).
+    // Les services alimentent les listes déroulantes; la barre n'accède pas directement aux
+    // dépôts. Le service des étiquettes est facultatif afin de préserver les appelants qui ne
+    // utilisent pas ce filtre.
     BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
                  QWidget *parent = nullptr, ServiceEtiquette *etiquettes = nullptr);
     ~BarreFiltres() override;
 
-    // Le filtre courant, TEXTE COMPRIS, construit a partir de l'etat des champs. Un champ
-    // vide ou une case decochee donne la valeur NEUTRE du filtre (0, date invalide,
-    // TypeFiltre::tous). Un montant illisible n'est pas un critere : il est ignore ici, et
-    // c'est emettre_filtre() qui empeche l'emission (le message s'affiche, le tableau reste).
+    // Construire le filtre courant à partir des champs, y compris le texte. Un champ vide ou
+    // une case décochée produit une valeur neutre. Si un montant est illisible, emettre_filtre()
+    // empêche l'envoi du filtre, affiche une erreur et conserve les lignes actuelles.
     FiltreTransactions filtre() const;
 
     // Le texte brut de la recherche. Il est deja dans filtre().texte ; cet accesseur reste
@@ -65,22 +50,22 @@ public:
     QString texte() const;
 
     // Remet tous les champs a zero et efface le message, sans rien annoncer : c'est
-    // sur_reinitialiser() qui annonce UNE fois (EX-R3 : on revient a la liste complete).
+    // sur_reinitialiser qui annonce UNE fois (on revient a la liste complete).
     void reinitialiser();
     void filtrer_sur_jour(const QDate &date);
 
-    // Reconstruit les listes deroulantes a partir des services (DEF-FILTRES-01).
+    // Reconstruit les listes deroulantes a partir des services.
     // Idempotente : on peut l'appeler a chaque rechargement de la page. La selection est
     // CONSERVEE par identifiant — un renommage ne fait donc pas perdre le critere — et
     // retombe sur la valeur neutre (« toutes les categories ») si l'identifiant n'existe
-    // plus, parce qu'on a supprime la ligne ou reinitialise les donnees (R-17).
+    // plus, parce qu'on a supprime la ligne ou reinitialise les donnees.
     // Aucun signal n'est emis : c'est la page qui decide de reappliquer son filtre.
     void rafraichir_listes();
 
     // « 12 opération(s) affichée(s) sur 46 » : la page fournit les deux nombres.
     void afficher_resume(int visibles, int total);
 
-    // Message sous la barre. La page y met le refus du service (RM-R1) ; un message vide
+    // Message sous la barre. La page y met le refus du service ; un message vide
     // l'efface et rend la place au tableau.
     void afficher_erreur(const QString &message);
 
@@ -89,13 +74,10 @@ public:
     // sinon l'utilisateur le croit casse (constat du 09/12).
     bool a_des_filtres() const;
 
-    // --- Sprint 03 : les filtres avances se replient ------------------------
-    // Cree le bouton « Filtres · N » dans la ligne de recherche (a gauche de
-    // « Reinitialiser ») et rassemble les deux lignes de criteres — listes et montants —
-    // plus celle du message dans UN conteneur, seul objet a masquer. Idempotente : le constructeur ne l'appelle
-    // pas, la page le fait quand la barre est en place, et un second appel ne fait rien.
-    // Le .ui reste intact : c'est le critere de sortie du sprint, et il est verifie par
-    // `git diff` (aucun .ui dans le patch).
+    // --- les filtres avances se replient ------------------------
+    // Créer le bouton « Filtres · N » dans la ligne de recherche et regrouper les critères
+    // avancés avec leur message dans un conteneur repliable. L'appel est idempotent : la page
+    // l'effectue lorsque la barre est installée; les appels suivants ne modifient rien.
     void installer_bouton_filtres();
 
     bool filtres_avances_visibles() const;
@@ -118,18 +100,17 @@ signals:
     // texte, tout de suite pour le reste. Jamais quand un montant n'est pas un nombre.
     void filtre_modifie();
 
-    // S8b : le compte des operations affichees ne vit plus dans la barre, il est annonce.
+    // le compte des operations affichees ne vit plus dans la barre, il est annonce.
     // La barre garde une ligne de moins (23 px) et la page l'affiche a droite de ses boutons.
     void resume_change(const QString &texte);
 
 public slots:
-    // Remet le libelle du bouton en accord avec l'etat : « Filtres · N » des qu'un critere
-    // avance est pose, « Filtres » sinon, et une infobulle qui dit ce que le clic FERA.
-    // Appelee apres chaque geste qui peut changer un critere, et par definir_...().
+    // Afficher « Filtres · N » lorsque des filtres avancés sont actifs, et « Filtres » sinon.
+    // L'infobulle précise l'action du bouton; actualiser son libellé après chaque modification.
     void mettre_a_jour_bouton_filtres();
 
 protected:
-    // Sprint 03 : Entree doit actionner le bouton « Filtres », comme Espace. Un QPushButton
+    // Entree doit actionner le bouton « Filtres », comme Espace. Un QPushButton
     // ne repond a Entree que s'il est le bouton par defaut d'un QDialog ; la barre n'en est
     // pas un. La recette demande les deux touches, on les donne.
     bool eventFilter(QObject *objet, QEvent *evenement) override;
@@ -154,18 +135,17 @@ private:
     // Construit le filtre a partir des champs. Rend false (avec *erreur) si un montant
     // est illisible : dans ce cas rien n'est annonce et le tableau garde son contenu.
     bool lire_filtre(FiltreTransactions *filtre, QString *erreur) const;
-    // Les sept criteres avances, un drapeau par critere. UNE definition, lue par
-    // a_des_filtres() ET par nombre_criteres_avances() : deux compteurs ecrits a deux
-    // endroits finissent toujours par se contredire (lecon du dock, correctif 11).
+    // Centraliser les indicateurs des filtres avancés afin que le bouton et le compteur
+    // utilisent la même définition de l'état actif.
     QVector<bool> criteres_avances() const;
 
     Ui::BarreFiltres *m_ui;
-    // C14 : « chiffres seulement » sur les deux bornes de montant.
+    // « chiffres seulement » sur les deux bornes de montant.
     ChampMontant *m_saisie_montant_min = nullptr;
     ChampMontant *m_saisie_montant_max = nullptr;
     ServiceCompte *m_comptes;
     ServiceCategorie *m_categories;
-    // Sprint 08 : le critere « Etiquette », cree AU CODE (le .ui n'est pas modifie) et pose
+    // le critere « Etiquette », cree AU CODE (le.ui n'est pas modifie) et pose
     // sur sa propre ligne de la zone repliee. Une ligne de plus, et non un huitieme champ
     // coince dans une ligne deja pleine a 960 x 600.
     ServiceEtiquette *m_etiquettes = nullptr;
@@ -174,11 +154,11 @@ private:
     // Retarde la recherche pendant la frappe : 4 lettres tapees vite = 1 seule recherche.
     QTimer m_minuterie_texte;
     // Vrai quand le message affiche vient de la barre (montant illisible) et non du
-    // service : elle peut alors l'effacer elle-meme sans effacer un refus de RM-R1.
+    // service : elle peut alors l'effacer elle-meme sans effacer un refus de.
     bool m_erreur_de_saisie;
     bool m_jour_exact_calendrier = false;
 
-    // Sprint 03 : le conteneur des deux lignes de criteres, et le bouton qui les commande.
+    // le conteneur des deux lignes de criteres, et le bouton qui les commande.
     // Nuls tant que installer_bouton_filtres() n'a pas ete appelee — la barre fonctionne
     // alors exactement comme avant, ce qui laisse les tests existants intacts.
     QWidget *m_zone_filtres_avances = nullptr;

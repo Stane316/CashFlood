@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_calendrier_thermique.cpp
-// Rôle : géométrie, texte, clavier et clic du calendrier S10.
-// Module : S10 (N-3)   Auteur : équipe Ca$hfl00d
+// Rôle : géométrie, texte, clavier et clic du calendrier.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>

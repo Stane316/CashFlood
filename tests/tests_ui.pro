@@ -10,8 +10,8 @@
 # En ligne de commande, sur une machine sans ecran :
 #     QT_QPA_PLATFORM=offscreen ./tests_ui
 #
-# Ce projet verifie DEF-FILTRES-01 : la barre de filtres doit relire ses listes quand les
-# donnees changent (R-10, R-11 et R-17 de la recette M8).
+# Ce projet verifie : la barre de filtres doit relire ses listes quand les
+# données changent (et du scénario d’intégration).
 
 QT += core widgets sql testlib
 QT -= gui
@@ -51,7 +51,7 @@ FORMS   += $$PWD/../src/ui/widgets/barre_filtres.ui
 # Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
 HEADERS += $$PWD/../src/ui/palette.h
 SOURCES += $$PWD/../src/ui/palette.cpp
-# Lot 1, sprint 02 : les icones SVG. Le MEME .pri que l'application, donc le meme
+# : les icones SVG. Le MEME.pri que l'application, donc le meme
 # drapeau CASHFLOOD_AVEC_ICONES_SVG et la meme ressource : un test ne peut pas
 # dessiner autre chose que le produit (lecon de graphiques.pri).
 include($$PWD/../src/ui/icones_svg.pri)
@@ -59,19 +59,19 @@ include($$PWD/../src/ui/icones_svg.pri)
 HEADERS += $$PWD/../src/ui/composants.h $$PWD/../src/ui/theme.h $$PWD/../src/ui/icones.h
 SOURCES += $$PWD/../src/ui/composants.cpp $$PWD/../src/ui/theme.cpp $$PWD/../src/ui/icones.cpp
 
-# BO-3 (BO3-02) : la barre de filtres porte une pastille dans sa liste des
+# la barre de filtres porte une pastille dans sa liste des
 # categories, donc son delegue de rendu fait partie de ses dependances.
 HEADERS += $$PWD/../src/ui/delegues/delegue_pastille.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_pastille.cpp
 
-# Sprint 08 (BO-3) : la barre de filtres a recu un critere « Etiquette », qui ecrit ses noms
+# la barre de filtres a recu un critere « Etiquette », qui ecrit ses noms
 # avec le meme libelle que le tableau (« #maison »). Ce libelle vient de DelegueEtiquettes :
 # sans ces deux lignes, ce projet ne se lie plus (undefined reference to
 # DelegueEtiquettes::libelle). Aucun cas de test n'a change -- seule la dependance est ajoutee.
 HEADERS += $$PWD/../src/ui/delegues/delegue_etiquettes.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_etiquettes.cpp
 
-# Correctif C14 : la barre de filtres pose un ChampMontant sur ses deux bornes de montant.
+# Correctif : la barre de filtres pose un ChampMontant sur ses deux bornes de montant.
 # Sans ces deux lignes, ce projet ne se lie plus (undefined reference to
 # ChampMontant::installer). Aucun cas de test n'a change -- seule la dependance est ajoutee.
 HEADERS += $$PWD/../src/ui/champs/champ_montant.h

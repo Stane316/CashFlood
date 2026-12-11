@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // importateur_csv.cpp
-// S14 — validation CSV et délégation d'écriture aux services du cœur.
+// validation CSV et délégation d'écriture aux services du cœur.
 // ----------------------------------------------------------------------------
 #include "importateur_csv.h"
 

@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // gestionnaire_base.cpp
-// Rôle    : implementation de gestionnaire_base.h : ouverture, schema v3, migrations.
-// Module  : M1 (base), RT-13
-// Auteur  : Stane            Date : 26/11/2026
+// Rôle : implementation de gestionnaire_base.h : ouverture, schema, migrations.
+//
 // ----------------------------------------------------------------------------
 #include "gestionnaire_base.h"
 
@@ -18,19 +17,19 @@
 namespace {
 
 // Version du schema que ce code sait creer (stockee dans PRAGMA user_version).
-// S13 : 4 -> 5 (objectifs et versements explicites d'epargne).
+// 4 -> 5 (objectifs et versements explicites d'epargne).
 const int VERSION_SCHEMA_ACTUELLE = 6;
 const int VERSION_SCHEMA_V5 = 5;
 const int VERSION_SCHEMA_V4 = 4;
 
 // Version intermediaire : une migration ecrit la version qu'elle PRODUIT, jamais la version
-// courante. Sans cela, une base v1 serait annotee « 3 » des la premiere etape alors que la
+// courante. Sans cela, une base serait annotee « 3 » des la premiere etape alors que la
 // colonne d'ordre des categories manquerait encore — et l'ouverture suivante ne migrerait
-// plus rien. C'est le piege que la chaine de migrations du lot L5 devait eviter.
+// plus rien. C'est le piege que la chaine de migrations devait eviter.
 const int VERSION_SCHEMA_V2 = 2;
 
-// Meme raison que VERSION_SCHEMA_V2, et c'est un piege qui a failli etre pose au sprint 08 :
-// chaque migration doit ecrire la version qu'elle produit (v2 -> v3 = 3, v3 -> v4 = 4),
+// Meme raison que VERSION_SCHEMA_V2, et c'est un piege qui a failli etre pose :
+// chaque migration doit ecrire la version qu'elle produit (> = 3, -> = 4),
 // jamais la version actuelle. Une base intermediaire serait sinon annotee trop recente. Chaque migration ecrit la version
 // qu'elle PRODUIT.
 const int VERSION_SCHEMA_V3 = 3;
@@ -40,8 +39,8 @@ const int VERSION_SCHEMA_V3 = 3;
 // prennent 1, 2, 3... : le rang reste lisible en base et ne peut pas la depasser.
 const int ORDRE_CATEGORIE_SYSTEME = 1000000;
 
-// Une seule definition de la table « transactions » : le schema neuf et la migration v1 -> v2
-// s'en servent. Sans cela, les deux versions du schema divergeraient a la premiere retouche.
+// Une seule définition de la table « transactions » est utilisée par le schéma neuf et la
+// migration. Les deux versions du schéma restent ainsi cohérentes.
 // Le nom de la table est un parametre : la migration construit d'abord une table voisine, car
 // SQLite ne sait pas ajouter une contrainte a une table existante.
 QString ordre_creation_transactions(const QString &nom_table)
@@ -53,10 +52,10 @@ QString ordre_creation_transactions(const QString &nom_table)
                "  categorie_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,"
                "  type TEXT NOT NULL CHECK (type IN ('revenu', 'depense')),"
                "  montant INTEGER NOT NULL CHECK (montant > 0),"
-               // Schema v2 : la date doit etre ecrite AAAA-MM-JJ ET exister dans le calendrier.
+               // Schema : la date doit etre ecrite AAAA-MM-JJ ET exister dans le calendrier.
                // Sans cette contrainte, une chaine vide ou « 2026-13-45 » entrait dans la base et
                // rendait la transaction invisible aux filtres de periode, sans aucune erreur
-               // (defaut M4-1).
+               // (defaut transactions).
                "  date_operation TEXT NOT NULL CHECK ("
                "      date_operation GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
                "      AND date(date_operation) IS NOT NULL),"
@@ -86,7 +85,7 @@ QStringList ordres_schema()
                   "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
                   "  nom TEXT NOT NULL UNIQUE COLLATE NOCASE,"
                   "  est_systeme INTEGER NOT NULL DEFAULT 0 CHECK (est_systeme IN (0, 1)),"
-                  // Schema v3 (lot L5) : rang d'affichage. Le defaut 0 n'est jamais ecrit par
+                  // Schema : rang d'affichage. Le defaut 0 n'est jamais ecrit par
                   // l'application (le depot calcule le rang, le socle remplit les neuf categories)
                   // : il ne sert qu'a rendre la colonne obligatoire sans casser un ALTER TABLE.
                   "  ordre INTEGER NOT NULL DEFAULT 0,"
@@ -112,7 +111,7 @@ QStringList ordres_schema()
            << QStringLiteral(
                   "CREATE INDEX idx_budget_categories_categorie ON "
                       "budget_categories(categorie_id)")
-           // --- Schema v4 (sprint 08, BO-3) : les etiquettes libres -------------
+           // --- Schema : les etiquettes libres -------------
            // Deux tables, aucune colonne ajoutee aux tables existantes : une operation porte
            // plusieurs etiquettes, la relation est donc many-to-many et vit ici.
            // nom UNIQUE COLLATE NOCASE : premier filet (ASCII). Le controle complet, accents
@@ -140,7 +139,7 @@ QStringList ordres_schema()
            << QStringLiteral(
                   "CREATE INDEX idx_transaction_etiquettes_etiquette ON "
                       "transaction_etiquettes(etiquette_id)")
-           // --- Schema v5 (S13, N-8) : objectifs et versements explicites -------------
+           // --- Schema : objectifs et versements explicites -------------
            // Le total est une projection materialisee maintenue dans la transaction du depot;
            // les lignes de versement restent la seule source de verite. Le lien de transaction
            // est declaratif et ON DELETE SET NULL preserve le versement si sa reference disparait.
@@ -173,7 +172,7 @@ QStringList ordres_schema()
                              "objectifs_epargne(cloture, date_echeance)")
            << QStringLiteral("CREATE INDEX idx_versements_epargne_objectif_date ON "
                              "versements_epargne(objectif_id, date, id)")
-           // --- Schema v6 (S15, BO-5) : modèles de récurrence et provenance des occurrences.
+           // --- Schema : modèles de récurrence et provenance des occurrences.
            << QStringLiteral("CREATE TABLE IF NOT EXISTS recurrences ("
                              "  id INTEGER PRIMARY KEY AUTOINCREMENT,"
                              "  nom TEXT NOT NULL CHECK (length(trim(nom)) BETWEEN 1 AND 80),"
@@ -196,9 +195,9 @@ QStringList ordres_schema()
            << QStringLiteral("CREATE INDEX IF NOT EXISTS idx_recurrences_actif_debut ON recurrences(actif, date_debut, date_fin)");
 }
 
-// Les ordres SQL de la v4, dans l'ordre. Une seule definition, lue par le schema neuf ET par
-// migrer_v3_vers_v4() : c'est la regle deja appliquee a la table transactions (ordre_creation_
-// transactions), etendue a un bloc entier.
+// Décrire les instructions SQL dans l'ordre. Cette définition unique est utilisée pour le
+// schéma neuf et par migrer_v3_vers_v4(); elle étend aux blocs entiers la règle de séquencement
+// déjà appliquée à la table transactions via ordre_creation_transactions.
 QStringList ordres_schema_v4()
 {
     QStringList v4;
@@ -213,8 +212,8 @@ QStringList ordres_schema_v4()
     return v4;
 }
 
-// Les objets v5 sont ajoutes a part pour que la migration v3 -> v4 continue a creer
-// exactement la v4 et ecrive explicitement user_version=4.
+// Les objets sont ajoutes a part pour que la migration -> continue a creer
+// exactement la et ecrive explicitement user_version=4.
 QStringList ordres_schema_v5()
 {
     QStringList v5;
@@ -230,7 +229,7 @@ QStringList ordres_schema_v5()
     return v5;
 }
 
-// DDL v6 réutilisé par le schéma neuf et la migration v5 -> v6.
+// DDL réutilisé par le schéma neuf et la migration ->.
 QStringList ordres_schema_v6()
 {
     QStringList v6;
@@ -247,7 +246,7 @@ QStringList ordres_schema_v6()
     return v6;
 }
 
-// Noms des categories creees au premier lancement (decision PQ-5). "Divers" est la derniere.
+// Noms des categories creees au premier lancement (decision). "Divers" est la derniere.
 QStringList categories_par_defaut()
 {
     return QStringList()
@@ -320,7 +319,7 @@ Resultat GestionnaireBase::preparer_base()
 
     // 0 = base neuve ; 1 et plus = schema deja en place. Une valeur negative signifie que la
     // lecture a echoue : ce n'est PAS une base neuve. Confondre les deux ferait recreer un schema
-    // par-dessus une base existante et masquerait l'erreur reelle (Dossier 02, 4.6).
+    // par-dessus une base existante et masquerait l'erreur reelle (4.6).
     const int version = version_schema();
     if (version < 0) {
         return Resultat::erreur(
@@ -336,7 +335,7 @@ Resultat GestionnaireBase::preparer_base()
     // l'utilisateur sont dedans).
     if (version == 1) {
         // Chaine : chaque etape met a niveau d'UNE version, et la suivante reprend la main.
-        // Une base v1 traverse donc v1 -> v2 -> v3 -> v4 -> v5 dans la meme ouverture.
+        // Une base traverse donc -> -> -> -> dans la meme ouverture.
         const Resultat vers_v2 = migrer_v1_vers_v2();
         if (!vers_v2.est_succes()) {
             return vers_v2;
@@ -366,7 +365,7 @@ Resultat GestionnaireBase::preparer_base()
         return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
     }
 
-    // Base v3 : elle reçoit d'abord les étiquettes v4, puis les tables v5.
+    // Base : elle reçoit d'abord les étiquettes, puis les tables.
     if (version == 3) {
         const Resultat vers_v4 = migrer_v3_vers_v4();
         if (!vers_v4.est_succes()) return vers_v4;
@@ -374,7 +373,7 @@ Resultat GestionnaireBase::preparer_base()
         return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
     }
 
-    // Base v4 : migration additive d'objectifs et de versements.
+    // Base : migration additive d'objectifs et de versements.
     if (version == VERSION_SCHEMA_V4) {
         const Resultat vers_v5 = migrer_v4_vers_v5();
         return vers_v5.est_succes() ? migrer_v5_vers_v6() : vers_v5;
@@ -556,13 +555,13 @@ Resultat GestionnaireBase::creer_schema()
 
 Resultat GestionnaireBase::migrer_v1_vers_v2()
 {
-    // La seule difference entre v1 et v2 est la contrainte CHECK sur transactions.date_operation.
+    // La seule difference entre et est la contrainte CHECK sur transactions.date_operation.
     // SQLite ne sait pas ajouter une contrainte a une table existante : on reconstruit la table
     // (table voisine, copie, suppression, renommage).
     //
     // D'abord, on verifie qu'aucune ligne n'a une date inexploitable : elle ne pourrait pas
-    // entrer dans la table v2. On refuse la migration plutot que de supprimer des donnees
-    // financieres en silence ; c'est a l'utilisateur (ou a la reinitialisation, M7) de trancher.
+    // entrer dans la table. On refuse la migration plutot que de supprimer des donnees
+    // financieres en silence; c'est a l'utilisateur (ou a la reinitialisation, sauvegarde) de trancher.
     {
         QSqlQuery controle(m_base);
         if (!controle.exec(QStringLiteral(
@@ -645,7 +644,7 @@ Resultat GestionnaireBase::migrer_v1_vers_v2()
 
 Resultat GestionnaireBase::migrer_v2_vers_v3()
 {
-    // v2 -> v3 : la table categories gagne son rang d'affichage. ALTER TABLE ADD COLUMN suffit
+    // -> : la table categories gagne son rang d'affichage. ALTER TABLE ADD COLUMN suffit
     // (la colonne a une valeur par defaut), il n'y a pas de table a reconstruire.
     //
     // Les rangs sont remplis avec les IDENTIFIANTS : c'est exactement l'ordre que le depot
@@ -664,8 +663,8 @@ Resultat GestionnaireBase::migrer_v2_vers_v3()
         << QStringLiteral("UPDATE categories SET ordre = id WHERE est_systeme = 0")
         << QStringLiteral("UPDATE categories SET ordre = %1 WHERE est_systeme = 1")
                .arg(ORDRE_CATEGORIE_SYSTEME)
-        // VERSION_SCHEMA_V3 et NON VERSION_SCHEMA_ACTUELLE : cette etape produit la v3, et
-        // la v4 a ses propres tables (voir la constante, et le piege qu'elle documente).
+        // VERSION_SCHEMA_V3 et NON VERSION_SCHEMA_ACTUELLE : cette etape produit la, et
+        // la a ses propres tables (voir la constante, et le piege qu'elle documente).
         << QStringLiteral("PRAGMA user_version = %1").arg(VERSION_SCHEMA_V3);
 
     for (const QString &ordre : ordres) {
@@ -689,8 +688,8 @@ Resultat GestionnaireBase::migrer_v2_vers_v3()
 
 Resultat GestionnaireBase::migrer_v3_vers_v4()
 {
-    // v3 -> v4 : deux tables NEUVES, aucune table reconstruite, aucune colonne ajoutee.
-    // C'est la migration la plus simple de la chaine, et c'est voulu : la v4 est la premiere
+    // -> : deux tables NEUVES, aucune table reconstruite, aucune colonne ajoutee.
+    // C'est la migration la plus simple de la chaine, et c'est voulu : la est la premiere
     // version dont le contenu (les etiquettes) ne touche a rien de ce qui existait deja.
     //
     // CREATE TABLE sans « IF NOT EXISTS » : si les tables existaient deja alors que la
@@ -727,7 +726,7 @@ Resultat GestionnaireBase::migrer_v3_vers_v4()
 
 Resultat GestionnaireBase::migrer_v4_vers_v5()
 {
-    // Migration strictement additive : aucune table v4 n'est reconstruite ou re-ecrite.
+    // Migration strictement additive : aucune table n'est reconstruite ou re-ecrite.
     if (!commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer la mise à niveau de la base."));
     }
@@ -798,9 +797,9 @@ Resultat GestionnaireBase::migrer_v5_vers_v6()
 Resultat GestionnaireBase::inserer_categories_par_defaut()
 {
     // Une seule fonction pour l'ouverture ET la reinitialisation : sinon deux listes a tenir
-    // a jour. Elle n'ouvre pas de transaction : c'est l'appelant qui groupe (R-TX).
+    // a jour. Elle n'ouvre pas de transaction : c'est l'appelant qui groupe.
     QSqlQuery requete(m_base);
-    // BO-3 (CO-3, CO-4) : la couleur est écrite dès la création, dans la même insertion que
+    // la couleur est écrite dès la création, dans la même insertion que
     // le nom. « Divers » reçoit la teinte neutre, les autres leur teinte de palette selon
     // leur rang : deux bases neuves donnent donc exactement les mêmes couleurs (D4), sans
     // qu'aucun rattrapage ne soit nécessaire plus tard.
@@ -843,7 +842,7 @@ Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
     // Ordre impose par les cles etrangeres : supprimer les categories AVANT les transactions
     // violerait la contrainte RESTRICT. Les preferences restent intactes; seuls les marqueurs
     // d'un profil de démonstration effacé seront supprimés plus bas, dans la même transaction.
-    // Sprint 08 : les etiquettes sont des donnees de l'utilisateur, pas des preferences.
+    // les etiquettes sont des donnees de l'utilisateur, pas des preferences.
     // Les liaisons partent avant les etiquettes (la cascade s'en chargerait, mais l'ordre
     // explicite ne depend d'aucun PRAGMA).
     const QStringList ordres = QStringList()

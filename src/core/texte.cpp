@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // texte.cpp
 // Role : implementation de texte.h (voir l'en-tete pour la regle et sa raison).
-// Module : socle (outil partage)   Decision : Stane, 02/12/2026
-// Auteur  : Stane            Date : 02/12/2026
+//
 // ----------------------------------------------------------------------------
 #include "texte.h"
 

@@ -1,4 +1,4 @@
-// Dépôt SQLite des objectifs et versements d'épargne (S13, N-8).
+// Dépôt SQLite des objectifs et versements d'épargne.
 #ifndef DEPOT_OBJECTIF_EPARGNE_H
 #define DEPOT_OBJECTIF_EPARGNE_H
 

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_parametres.cpp
-// Rôle    : règle « le jour de début est entre 1 et 28 » et lecture tolérante (M5, étape R2).
-// Module  : M5 (budgets et réglages)   Auteur : Stane   Date : 01/12/2026
+// Rôle: règle « le jour de début est entre 1 et 28 » et lecture tolérante (paramètres, règle de validation).
 // ----------------------------------------------------------------------------
 #include "service_parametres.h"
 
@@ -11,9 +10,9 @@ namespace {
 // Nom du reglage dans la table "parametres". Constante unique : une faute de frappe dans
 // une chaine repetee creerait un second reglage sans erreur de compilation.
 const QString CLE_JOUR_DEBUT_MOIS = QStringLiteral("jour_debut_mois");
-// BO-4 : le mode d'affichage. Meme regle qu'au-dessus — une seule constante, une seule cle.
+// le mode d'affichage. Meme regle qu'au-dessus — une seule constante, une seule cle.
 const QString CLE_MODE_AFFICHAGE = QStringLiteral("mode_affichage");
-// S05 : la preference d'apparence, en toutes lettres dans la base. En clair et non en
+// la preference d'apparence, en toutes lettres dans la base. En clair et non en
 // chiffres : la colonne `valeur` est du texte, et « systeme » se relit dans un dump de la
 // base sans avoir a consulter le code.
 const QString CLE_COMPTES_DEMO = QStringLiteral("comptes_demo");
@@ -95,7 +94,7 @@ ServiceParametres::PreferenceTheme ServiceParametres::preference_theme() const
         return PreferenceTheme::Clair;
     }
 
-    // Cle absente : base ecrite avant le sprint 05. La preference se DEDUIT du mode
+    // Cle absente : base ecrite avant le. La preference se DEDUIT du mode
     // enregistre, donc personne ne voit son apparence changer en installant cette version.
     // Une valeur illisible suit le meme chemin, puisque mode_affichage() rend deja 0 ou 1.
     return mode_affichage() == MODE_SOMBRE ? PreferenceTheme::Sombre : PreferenceTheme::Clair;
@@ -116,10 +115,10 @@ Resultat ServiceParametres::definir_preference_theme(PreferenceTheme preference)
         return Resultat::erreur(tr("Impossible d'enregistrer le réglage."));
     }
 
-    // Une preference EXPLICITE met aussi le mode applique d'accord avec elle : qui ne lit que
-    // mode_affichage() (une version precedente, un dump, les tests du BO-4) voit la meme
-    // chose que l'ecran. En mode « systeme », mode_affichage garde la derniere valeur
-    // appliquee : c'est la fenetre qui l'ecrit quand le systeme change de camp.
+    // Une préférence explicite met aussi le mode appliqué en cohérence avec elle : tout
+    // lecteur de mode_affichage, ancien ou nouveau, obtient la même valeur que l'écran. En
+    // mode « système », mode_affichage conserve la dernière valeur appliquée; la fenêtre le
+    // met à jour lorsque le thème du système change.
     if (preference == PreferenceTheme::Clair || preference == PreferenceTheme::Sombre) {
         m_depot->definir(CLE_MODE_AFFICHAGE,
                          QString::number(preference == PreferenceTheme::Sombre ? MODE_SOMBRE

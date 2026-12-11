@@ -1,4 +1,4 @@
-# Projet de tests du SOCLE DE THEME (Lot 1, sprint 01 : D-0 et D-VARIANTES).
+# Tests unitaires du système de thèmes et de ses variantes.
 #
 # Pourquoi un cinquieme projet : les quatre autres verifient des ECRANS. Celui-ci verifie la
 # regle qui les tient tous — une seule source de couleurs, deux modes, des variantes servies

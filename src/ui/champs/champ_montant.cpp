@@ -1,7 +1,6 @@
 // ---------------------------------------------------------------------------
 // champ_montant.cpp
 // Rôle : implémentation de champ_montant.h.
-// Module : correctif C14   Auteur : Stane   Date : 13/12/2026
 // ---------------------------------------------------------------------------
 #include "champ_montant.h"
 

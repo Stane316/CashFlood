@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_s10_ui.cpp
 // Rôle : intégration calendrier, tableau de bord, navigation et filtre exact.
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QApplication>

@@ -1,15 +1,14 @@
-# Liste des fichiers de l'interface graphique (couche "ui").
-# Chaque module ajoute ici ses pages et ses dialogues.
+# Fichiers de l’interface graphique : fenêtres, pages, dialogues et widgets.
+# Les inclusions conditionnelles gardent les modules optionnels facultatifs.
 
-# S16 : PDF optionnel, avec repli HTML autonome si Qt PrintSupport est absent.
+# PrintSupport est facultatif : en son absence, les rapports sont exportés en HTML.
 !contains(CONFIG, no_printsupport):qtHaveModule(printsupport) {
     QT += printsupport
     DEFINES += CASHFLOOD_AVEC_PRINTSUPPORT
 }
 
-# --- Socle visuel (M8-U) : jetons, composants, icones, retours ---
-# Lot 1, sprint 02 : les icones sont des SVG Lucide embarques (icones_svg.pri pose
-# QT += svg, le drapeau CASHFLOOD_AVEC_ICONES_SVG et la ressource icones.qrc).
+# --- Socle visuel : jetons, composants, icônes et retours ---
+# Les icônes SVG sont embarquées par icones_svg.pri lorsque le module est présent.
 include($$PWD/icones_svg.pri)
 
 HEADERS += $$PWD/jetons.h
@@ -19,16 +18,16 @@ HEADERS += $$PWD/composants.h
 SOURCES += $$PWD/composants.cpp
 HEADERS += $$PWD/retours.h
 SOURCES += $$PWD/retours.cpp
-# Sprint 07 (N-6) : les notifications ephemeres. Le widget AVANT la fenetre : elle le pose.
+# Les notifications sont déclarées avant la fenêtre qui les installe.
 HEADERS += $$PWD/widgets/toast.h
 SOURCES += $$PWD/widgets/toast.cpp
 
-# --- Menu et raccourcis (M8-U U-5/U-6, lot M8U_MENUS) -- CRLF : fichier -text
+# --- Menu et raccourcis clavier
 HEADERS += $$PWD/menu.h
 SOURCES += $$PWD/menu.cpp
 
-# --- Assemblage (M8) : la fenetre et le theme ---
-# La palette AVANT le theme : theme.cpp lit palette.cpp (sprint 01 du Lot 1).
+# --- Fenêtre principale et thème ---
+# La palette est déclarée avant le thème, qui s’appuie sur ses couleurs.
 HEADERS += $$PWD/palette.h
 SOURCES += $$PWD/palette.cpp
 HEADERS += $$PWD/theme.h
@@ -41,11 +40,11 @@ HEADERS += $$PWD/pages/page_comptes.h
 SOURCES += $$PWD/pages/page_comptes.cpp
 HEADERS += $$PWD/pages/page_transactions.h
 SOURCES += $$PWD/pages/page_transactions.cpp
-# --- Page des categories (M3-U1 a U6, lot L5) ---------------------------
+# --- Page des catégories ---------------------------
 HEADERS += $$PWD/pages/page_categories.h
 SOURCES += $$PWD/pages/page_categories.cpp
 
-# --- Modeles et filtres (M4-U5/U6, lot L3) ------------------------------
+# --- Modèles de transactions et filtres ------------------------------
 HEADERS += $$PWD/modeles/modele_transactions.h
 SOURCES += $$PWD/modeles/modele_transactions.cpp
 HEADERS += $$PWD/modeles/proxy_transactions.h
@@ -53,25 +52,25 @@ SOURCES += $$PWD/modeles/proxy_transactions.cpp
 HEADERS += $$PWD/widgets/barre_filtres.h
 SOURCES += $$PWD/widgets/barre_filtres.cpp
 
-# --- Barre de navigation du bas (M8-U design I, S8a) ---
+# --- Navigation principale ---
 HEADERS += $$PWD/widgets/barre_navigation.h
 SOURCES += $$PWD/widgets/barre_navigation.cpp
 HEADERS += $$PWD/widgets/dock.h
 SOURCES += $$PWD/widgets/dock.cpp
-# Correctif 11 : l'interrupteur anime clair / sombre de l'en-tete (composant Uiverse de
-# JkHuger, MIT). Il peint tout au QPainter : aucune feuille, aucune animation CSS.
+# L’interrupteur clair/sombre est adapté d’un composant Uiverse de JkHuger (licence MIT).
+# Il est peint avec QPainter, sans feuille de style ni animation CSS.
 HEADERS += $$PWD/widgets/interrupteur_theme.h
 SOURCES += $$PWD/widgets/interrupteur_theme.cpp
 
-# Sprint 05 (10/12) : la detection du theme systeme et la carte de choix d'apparence.
+# Détection du thème système et choix de l’apparence.
 # Deux fichiers, deux roles : le detecteur lit Windows, la carte montre et demande.
 HEADERS += $$PWD/widgets/detecteur_theme_systeme.h
 SOURCES += $$PWD/widgets/detecteur_theme_systeme.cpp
 HEADERS += $$PWD/widgets/choix_theme.h
 SOURCES += $$PWD/widgets/choix_theme.cpp
 
-# --- Modele de la liste des categories (lot L5) -------------------------
-# --- Delegues de rendu (BO-3, BO3-02) : la pastille dans les listes deroulantes
+# --- Modèle de la liste des catégories -------------------------
+# --- Délégués de rendu des catégories et étiquettes
 HEADERS += $$PWD/delegues/delegue_pastille.h
 SOURCES += $$PWD/delegues/delegue_pastille.cpp
 HEADERS += $$PWD/modeles/modele_categories.h
@@ -82,7 +81,7 @@ HEADERS += $$PWD/dialogues/dialogue_compte.h
 SOURCES += $$PWD/dialogues/dialogue_compte.cpp
 HEADERS += $$PWD/dialogues/dialogue_suppression_compte.h
 SOURCES += $$PWD/dialogues/dialogue_suppression_compte.cpp
-# Correctif C14 : le champ de montant (chiffres seulement, message en cas de refus).
+# Champ de montant avec validation et message explicite en cas de refus.
 HEADERS += $$PWD/champs/champ_montant.h
 SOURCES += $$PWD/champs/champ_montant.cpp
 HEADERS += $$PWD/dialogues/dialogue_transaction.h
@@ -101,7 +100,7 @@ FORMS += \
     $$PWD/dialogues/dialogue_categorie.ui \
     $$PWD/dialogues/dialogue_suppression_categorie.ui
 
-# --- Budgets et reglages (M5, etage U, lot L8) ---------------------------
+# --- Budgets, récurrences, objectifs et réglages ---------------------------
 HEADERS += $$PWD/pages/page_budgets.h
 SOURCES += $$PWD/pages/page_budgets.cpp
 HEADERS += $$PWD/dialogues/dialogue_budget.h
@@ -121,9 +120,9 @@ FORMS += \
     $$PWD/dialogues/dialogue_budget.ui \
     $$PWD/dialogues/dialogue_parametres.ui
 
-# --- Reglages (M5-U-2, lot L9) -- CRLF : fichier -text (.gitattributes 3)
-# BO-8 (S9b) : l'ecran d'accueil. Pas de .ui : trois cartes et deux listes se decrivent plus
-# courtement en code, et cela evite un en-tete genere de plus a nettoyer.
+# --- Tableau de bord et réglages
+# L’accueil est construit en C++ : ses cartes et listes sont plus directes à décrire ainsi
+# et ne nécessitent pas de fichier de formulaire généré.
 HEADERS += $$PWD/pages/page_tableau_de_bord.h
 SOURCES += $$PWD/pages/page_tableau_de_bord.cpp
 
@@ -131,13 +130,13 @@ HEADERS += $$PWD/pages/page_reglages.h
 SOURCES += $$PWD/pages/page_reglages.cpp
 FORMS += $$PWD/pages/page_reglages.ui
 
-# --- Reinitialisation et sauvegarde (M7-U, lot M7U) ----- CRLF : fichier -text
+# --- Réinitialisation, sauvegarde et restauration
 HEADERS += $$PWD/dialogues/dialogue_reinitialisation.h
 SOURCES += $$PWD/dialogues/dialogue_reinitialisation.cpp
 HEADERS += $$PWD/dialogues/sauvegarde_base.h
 SOURCES += $$PWD/dialogues/sauvegarde_base.cpp
 
-# S14 : import CSV progressif et restauration à deux confirmations.
+# Import CSV progressif et restauration avec confirmation.
 HEADERS += $$PWD/dialogues/dialogue_import_csv.h
 SOURCES += $$PWD/dialogues/dialogue_import_csv.cpp
 HEADERS += $$PWD/dialogues/dialogue_restauration.h
@@ -145,19 +144,18 @@ SOURCES += $$PWD/dialogues/dialogue_restauration.cpp
 FORMS += \
     $$PWD/dialogues/dialogue_reinitialisation.ui
 
-# --- Recherche et filtres (M6) : etape U1, seulement la maquette ---
-# HEADERS et SOURCES seront ajoutes par l'etape U2 (barre_filtres.h/.cpp n'existent pas encore).
+# --- Recherche et filtres ---
+# Le formulaire et le code de la barre de filtres sont inclus dans cette couche.
 FORMS += $$PWD/widgets/barre_filtres.ui
 
-# --- BO-1 (S11a) : les graphiques du tableau de bord, sous garde -------------
+# --- Graphiques du tableau de bord (module facultatif) -------------
 # Le .pri decide seul : avec Qt Charts il demande QT += charts et pose le drapeau
 # CASHFLOOD_AVEC_GRAPHIQUES ; sans le module il ne compile que l'adaptateur, qui
 # repond « indisponible » et fournit la ligne d'explication.
 include($$PWD/graphiques/graphiques.pri)
 
-# --- BO-3 (sprint 08) : les etiquettes libres ----------------------------
-# Trois fichiers neufs, aucun .ui : le dialogue de saisie d'une etiquette, celui de gestion,
-# et le delegue qui peint les puces du tableau.
+# --- Étiquettes libres ----------------------------
+# Les dialogues de saisie et de gestion utilisent un délégué commun pour peindre les étiquettes.
 HEADERS += $$PWD/delegues/delegue_etiquettes.h
 SOURCES += $$PWD/delegues/delegue_etiquettes.cpp
 HEADERS += $$PWD/dialogues/dialogue_etiquette.h
@@ -165,20 +163,20 @@ SOURCES += $$PWD/dialogues/dialogue_etiquette.cpp
 HEADERS += $$PWD/dialogues/dialogue_etiquettes.h
 SOURCES += $$PWD/dialogues/dialogue_etiquettes.cpp
 
-# S09 : assistant de premier lancement
+# Assistant de premier lancement
 HEADERS += $$PWD/dialogues/dialogue_accueil.h
 SOURCES += $$PWD/dialogues/dialogue_accueil.cpp
 FORMS += $$PWD/dialogues/dialogue_accueil.ui
-# S10 : calendrier thermique dessiné
+# Calendrier thermique et page d’analyse
 HEADERS += $$PWD/widgets/calendrier_thermique.h
 SOURCES += $$PWD/widgets/calendrier_thermique.cpp
 HEADERS += $$PWD/pages/page_analyses.h
 SOURCES += $$PWD/pages/page_analyses.cpp
 
-# S11 : palette de commandes native
+# Palette de commandes native
 HEADERS += $$PWD/widgets/catalogue_commandes.h $$PWD/widgets/palette_commandes.h
 SOURCES += $$PWD/widgets/catalogue_commandes.cpp $$PWD/widgets/palette_commandes.cpp
 
-# S12 : boite native
+# Boîte de saisie rapide
 HEADERS += $$PWD/widgets/dialogue_saisie_rapide.h
 SOURCES += $$PWD/widgets/dialogue_saisie_rapide.cpp

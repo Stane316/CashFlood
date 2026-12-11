@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // depot_compte.h
 // Rôle : accès à la table « comptes » (lecture, écriture, ordre d'affichage).
-// Module : M2 (comptes), étage D    Exigences : EX-C1 à EX-C5
-// Auteur : Fulbert                  Date : 30/11/2026
+//
 // Remarque : aucune règle métier ici (elles sont dans ServiceCompte) et jamais de
-//            transaction SQL (règle R-TX : c'est le service qui les ouvre).
+// transaction SQL (règle : c'est le service qui les ouvre).
 // ----------------------------------------------------------------------------
 #ifndef DEPOT_COMPTE_H
 #define DEPOT_COMPTE_H
@@ -17,11 +16,11 @@ class GestionnaireBase;
 
 // Traduit un Compte en requêtes SQL et inversement. Ne décide de rien : « le nom est-il
 // valide ? » est une question pour le service. En cas d'erreur de base, chaque fonction
-// écrit un qWarning() puis renvoie sa valeur d'échec : jamais d'arrêt du programme (RT-08).
+// écrit un qWarning puis renvoie sa valeur d'échec : jamais d'arrêt du programme.
 class DepotCompte
 {
 public:
-    // Le gestionnaire doit rester vivant tant que le dépôt existe (injection, RT-13).
+    // Le gestionnaire doit rester vivant tant que le dépôt existe (injection).
     explicit DepotCompte(GestionnaireBase *gestionnaire);
 
     // Tous les comptes, triés par ordre croissant. Liste vide s'il n'y en a aucun.
@@ -39,12 +38,12 @@ public:
     // Renvoie false si la requête échoue ou si le compte n'existe pas.
     bool mettre_a_jour(const Compte &compte);
 
-    // Supprime le compte. Ses transactions disparaissent avec lui (cascade de la base, D-07).
+    // Supprime le compte. Ses transactions disparaissent avec lui (cascade de la base).
     // Renvoie false si la requête échoue ou si le compte n'existe pas.
     bool supprimer(int id);
 
     // Donne ordre = 1, 2, 3... aux comptes, dans l'ordre de la liste d'identifiants.
-    // N'ouvre pas de transaction (R-TX) : le service groupe l'opération avec commencer/valider.
+    // N'ouvre pas de transaction : le service groupe l'opération avec commencer/valider.
     bool enregistrer_ordre(const QList<int> &ids);
 
     // Vrai si un AUTRE compte porte ce nom. La casse est ignorée, accents compris : la

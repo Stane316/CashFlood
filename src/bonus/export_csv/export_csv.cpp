@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // export_csv.cpp
-// Rôle    : implementation de export_csv.h (BO-2, S10).
-// Module  : BO-2 (export CSV), src/bonus/   Auteur : Stane   Date : 08/12/2026
+// Rôle : implementation de export_csv.h.
 // ----------------------------------------------------------------------------
 #include "export_csv.h"
 
@@ -61,7 +60,7 @@ QString ExportCsv::ligne(const Transaction &transaction, const QString &nom_du_c
     champs << type_en_francais(transaction.type);
     champs << nom_de_la_categorie;
     champs << nom_du_compte;
-    // Le montant est deja un entier de FCFA (RT-02) : aucun formatage, aucun separateur de
+    // Le montant est deja un entier de FCFA : aucun formatage, aucun separateur de
     // milliers, aucun suffixe. C'est la valeur que le tableur doit pouvoir additionner.
     champs << QString::number(transaction.montant);
     champs << transaction.description;
@@ -106,7 +105,7 @@ Resultat ExportCsv::ecrire(const QList<Transaction> &transactions, const QString
 
     // QSaveFile : le fichier n'apparait qu'une fois completement ecrit. Un export interrompu
     // ne laisse jamais un fichier a moitie rempli sous le bon nom (meme regle que la sauvegarde
-    // de la base, RM-D1).
+    // de la base).
     QSaveFile fichier(chemin);
     if (!fichier.open(QIODevice::WriteOnly)) {
         return Resultat::erreur(QStringLiteral("Impossible d'écrire dans ce dossier : %1")

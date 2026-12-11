@@ -1,12 +1,9 @@
-# Projet de tests des ICONES (Lot 1, sprint 02 : D-1).
+# Tests Qt Widgets des icônes, de leurs ressources et du rendu en bouton désactivé.
+# Cette cible a son propre QTEST_MAIN; elle partage icones_svg.pri avec l’application
+# pour appliquer les mêmes choix de module et de ressource.
 #
-# Pourquoi un projet de plus : tests_ui.pro porte un QTEST_MAIN, donc UNE classe
-# par executable. Les cas d'icones demandent QtWidgets (un QPushButton desactive),
-# la ressource et le module Svg : ils vivent ici, et tests_ui.pro recoit quand
-# meme la ressource (icones_svg.pri), comme le demande la fiche du sprint.
-#
-# Usage : ouvrir ce fichier dans Qt Creator, Executer qmake, Construire, Ctrl+R.
-# En ligne de commande, sur une machine sans ecran :
+# Qt Creator : ouvrir ce fichier, exécuter QMake, construire et lancer.
+# En environnement sans écran, si le plug-in Qt offscreen est installé :
 #     QT_QPA_PLATFORM=offscreen ./tests_icones
 
 QT += core widgets sql testlib

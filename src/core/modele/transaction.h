@@ -2,8 +2,7 @@
 // transaction.h
 // Rôle    : une operation d'argent (achat, salaire...) ; elle porte des identifiants, jamais des
 //           noms.
-// Module  : M1 (modele)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #ifndef TRANSACTION_H
 #define TRANSACTION_H
@@ -23,14 +22,14 @@ struct Transaction
     int categorie_id = 0;
     TypeTransaction type = TypeTransaction::depense;
     qint64 montant = 0;      // strictement positif une fois enregistre : le signe vient du type
-    QDate date_operation;    // invalide par defaut : le service doit la verifier (M4)
+    QDate date_operation;    // invalide par défaut; le service vérifie la date avant enregistrement.
     QString description;
-    // Sprint 08 (BO-3) : les etiquettes portees, par identifiant, dans l'ordre d'affichage.
+    // les etiquettes portees, par identifiant, dans l'ordre d'affichage.
     // Une operation en porte PLUSIEURS (many-to-many) -- c'est tout l'interet du second axe.
-    // Liste vide = aucune etiquette : ce n'est pas une erreur (cas limite de la fiche, §7),
-    // et le tableau affiche alors une case vide, jamais une pastille grise.
+    // Une liste vide signifie qu'aucune étiquette n'est associée; le tableau affiche une case
+    // vide plutôt qu'une pastille grisée.
     QList<int> etiquettes_ids;
-    // S15 : provenance de l’occurrence. 0 / date invalide pour une transaction ordinaire.
+    // provenance de l’occurrence. 0 / date invalide pour une transaction ordinaire.
     // Ces champs ne sont pas édités par le dialogue transactionnel standard.
     int recurrence_id = 0;
     QDate echeance;

@@ -1,4 +1,4 @@
-// Dialogue de premier lancement S09, enrichi en Qt Widgets pour S20.
+// Dialogue de premier lancement, enrichi en Qt Widgets pour.
 #ifndef DIALOGUE_ACCUEIL_H
 #define DIALOGUE_ACCUEIL_H
 #include <QDialog>

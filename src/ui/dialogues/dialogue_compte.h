@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_compte.h
 // Role : creer ou modifier un compte (nom + solde initial), avec les messages du service.
-// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #ifndef DIALOGUE_COMPTE_H
 #define DIALOGUE_COMPTE_H
@@ -29,7 +28,7 @@ private slots:
     void valider();
 
 private:
-    // C3 (lot U-2) : un message d'erreur par champ, sous le champ concerne.
+    // Afficher chaque erreur sous le champ concerné.
     void montrer_erreur(QLabel *etiquette, const QString &message);
     void effacer_erreurs();
 
@@ -38,7 +37,7 @@ private:
     Compte m_existant;
     QLabel *m_erreur_nom = nullptr;
     QLabel *m_erreur_solde = nullptr;
-    // C14 : le garant « chiffres seulement » du champ solde.
+    // le garant « chiffres seulement » du champ solde.
     ChampMontant *m_saisie_solde = nullptr;
 };
 

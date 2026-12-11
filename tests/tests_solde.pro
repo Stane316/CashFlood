@@ -1,4 +1,4 @@
-# Projet de tests du DIALOGUE DE TRANSACTION (correctif C13, 11/12/2026).
+# Projet de tests du DIALOGUE DE TRANSACTION (correctif, 11/12/2026).
 #
 # Pourquoi un neuvieme projet : test_dialogue_solde.cpp porte son propre QTEST_MAIN, et un
 # projet ne peut pas avoir deux main(). Il faut aussi le coeur ET l'interface (le dialogue
@@ -8,7 +8,7 @@
 #
 # Ce que ce projet verifie : le solde du compte choisi s'affiche dans le dialogue de
 # transaction, l'avertissement de decouvert apparait quand la depense depasse le solde, et
-# l'enregistrement reste possible (decision PQ-3, aucun blocage).
+# l'enregistrement reste possible (decision, aucun blocage).
 #
 # Usage : qmake tests_solde.pro && make -j6 && QT_QPA_PLATFORM=offscreen ./tests_solde
 

@@ -1,12 +1,11 @@
 // ----------------------------------------------------------------------------
 // test_migration_v4.cpp
-// Role    : la mise a niveau v3 -> v4 (etiquettes libres, BO-3, sprint 08) : base neuve,
-//           base v3 vide, base v3 peuplee, migration deja appliquee, base plus recente,
-//           chaine complete v1 -> v4, et 5 000 transactions.
-// Module  : M1 (base) / BO-3   Auteur : Stane   Date : 13/12/2026
-// Remarque: une base v3 est FABRIQUEE en partant d'une base v4 dont on retire les deux
+// Role : la mise a niveau -> (etiquettes libres,) : base neuve,
+// base vide, base peuplee, migration deja appliquee, base plus recente,
+// chaine complete ->, et 5 000 transactions.
+// Remarque: une base est FABRIQUEE en partant d'une base dont on retire les deux
 //           tables neuves et dont on remet PRAGMA user_version a 3. Le schema obtenu est
-//           alors exactement celui de la v3 (memes tables, memes colonnes, memes index) :
+// alors exactement celui de la (memes tables, memes colonnes, memes index) :
 //           recopier 40 lignes de DDL figees aurait donne un deuxieme schema a maintenir,
 //           qui aurait fini par diverger de celui du produit.
 // ----------------------------------------------------------------------------
@@ -43,7 +42,7 @@ private:
         return requete.value(0).toString();
     }
 
-    // Fabrique une base v3 dans un fichier : schema de la v3, donnees demandees, version 3.
+    // Créer une base version 3 dans un fichier, avec les données demandées.
     static bool creer_base_v3(const QString &chemin, int nombre_transactions)
     {
         {
@@ -94,7 +93,7 @@ private:
                 return false;
             }
 
-            // Redescente en v3 : on retire d’abord les tables v5, puis les deux tables du sprint 08.
+            // Redescente en : on retire d’abord les tables, puis les deux tables.
             const QStringList retrait =
                 QStringList()
                 << QStringLiteral("DROP TABLE versements_epargne")
@@ -245,7 +244,7 @@ private slots:
 
     void la_chaine_v1_v4_tient()
     {
-        // Une base v1 minimale (celle d'avant la contrainte CHECK et avant l'ordre des
+        // Une base minimale (celle d'avant la contrainte CHECK et avant l'ordre des
         // categories). Le DDL est fige ici, comme dans test_gestionnaire_base : un test de
         // migration doit decrire l'ancien schema, pas suivre le nouveau.
         QTemporaryDir dossier;
@@ -314,14 +313,14 @@ private slots:
 
         GestionnaireBase base;
         QVERIFY(base.ouvrir(chemin).est_succes());
-        // v1 -> v2 -> v3 -> v4 : la version finale est celle du code.
+        // -> -> -> : la version finale est celle du code.
         QCOMPARE(base.version_schema(), 6);
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM transactions")),
                  qint64(1));
         QCOMPARE(texte(base.base(), QStringLiteral(
                                       "SELECT montant FROM transactions")),
                  QStringLiteral("1500"));
-        // Les deux tables du sprint 08 sont la, et vides.
+        // Les deux tables sont la, et vides.
         QCOMPARE(compter(base.base(), QStringLiteral("SELECT COUNT(*) FROM etiquettes")),
                  qint64(0));
     }
@@ -334,7 +333,7 @@ private slots:
         QVERIFY(creer_base_v3(chemin, 5000));
 
         // On chronometre UNIQUEMENT l'ouverture (donc la migration) : c'est le chiffre que
-        // la fiche demande de rapporter.
+        // la règle métier demande de rapporter.
         GestionnaireBase base;
         QElapsedTimer chronometre;
         chronometre.start();

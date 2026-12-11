@@ -1,14 +1,8 @@
 // ----------------------------------------------------------------------------
 // dialogue_etiquettes.h
-// Role : la gestion des etiquettes -- UN SEUL endroit dans le produit (fiche S08, §5).
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
-// Remarque : la fiche laissait le choix entre « la page Categories » et « une carte de la
-//            page Reglages ». C'est la page Categories, mais derriere un bouton qui ouvre
-//            cette fenetre, et non une carte de plus dans la page : a 960 x 600 la page
-//            Categories tient deja exactement dans la fenetre (mesure du sprint 04, trois
-//            lignes de tableau garanties), et une carte de plus lui aurait repris la hauteur
-//            qui lui reste. Le bouton est dans la rangee d'actions existante : zero pixel
-//            de hauteur pris, et le .ui n'est pas modifie.
+// Rôle : gérer les étiquettes dans une fenêtre accessible depuis la page Catégories.
+// Cette organisation réutilise la rangée d'actions existante et évite d'ajouter une carte à la
+// page. Elle préserve ainsi l'espace disponible pour le tableau, y compris à 960 × 600.
 // ----------------------------------------------------------------------------
 #ifndef DIALOGUE_ETIQUETTES_H
 #define DIALOGUE_ETIQUETTES_H

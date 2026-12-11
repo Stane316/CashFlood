@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // service_restauration.h
 // Rôle : inspecter et restaurer des copies SQLite avec sauvegarde et retour arrière.
-// S14 — le service n'affiche aucune boîte de dialogue.
+// le service n'affiche aucune boîte de dialogue.
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_RESTAURATION_H
 #define SERVICE_RESTAURATION_H

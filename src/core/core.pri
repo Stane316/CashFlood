@@ -1,25 +1,19 @@
 # ---------------------------------------------------------------------------
-# core.pri — la couche « core » : tout ce qui fonctionne SANS interface.
-# Inclus par Cashflood.pro ET par tests/tests.pro : le code teste est donc
-# exactement le code livre.
+# core.pri — modèle métier, accès SQLite et services sans interface graphique.
+# Inclus par l’application et par tests/tests.pro afin que ces cibles partagent
+# les mêmes fichiers métier et d’accès aux données.
 #
-# Quatre regles, apprises le 02/12/2026 (27 erreurs de liaison en une passe) :
-#   1. Un fichier n'apparait qu'UNE seule fois. Deux fois => « multiple
-#      definition of ... » a l'edition de liens, et « overriding recipe for
-#      target moc_xxx.cpp » au moment de la generation du Makefile.
-#   2. Un fichier ABSENT de cette liste => « undefined reference to ... » dans
-#      tous les fichiers qui l'appellent. La liste doit correspondre exactement
-#      aux fichiers du disque.
-#   3. Ne lister que des fichiers qui existent deja, sinon :
-#      « No rule to make target ... ».
-#   4. Une entree par ligne, sans caractere de continuation a la fin : une ligne
-#      oubliee se voit a l'oeil, et un conflit Git se resout ligne par ligne au
-#      lieu de casser silencieusement toute la suite de la liste.
+# Règles de maintenance de cette liste :
+#   1. Chaque fichier source est déclaré une seule fois pour éviter les doublons
+#      à l’édition des liens et les conflits de génération de Makefile.
+#   2. Tout fichier compilé doit figurer ici, sinon ses symboles ne seront pas liés.
+#   3. Ne référencer que des fichiers qui existent.
+#   4. Garder une entrée par ligne pour faciliter la revue et la résolution des conflits.
 #
-# Controle automatique : tools/verifier_pri.ps1 (doublons / manquants / oublis).
+# Après une modification, relancer QMake puis construire l’application et les tests.
 # ---------------------------------------------------------------------------
 
-# --- M1 : modele (structures pures) -----------------------------------------
+# --- Modèle métier (structures et règles indépendantes de l’interface) -----------------------------------------
 HEADERS += $$PWD/modele/resultat.h
 HEADERS += $$PWD/modele/type_transaction.h
 HEADERS += $$PWD/modele/compte.h
@@ -32,18 +26,18 @@ HEADERS += $$PWD/modele/filtre_transactions.h
 HEADERS += $$PWD/modele/periode_budgetaire.h
 HEADERS += $$PWD/modele/alerte_budget.h
 HEADERS += $$PWD/modele/progression_budget.h
-# --- S13 : objectifs et versements explicites d'épargne ----------------------
+# --- Objectifs d’épargne et versements ----------------------
 HEADERS += $$PWD/modele/objectif_epargne.h
 HEADERS += $$PWD/modele/versement_epargne.h
 HEADERS += $$PWD/donnees/depot_objectif_epargne.h
 SOURCES += $$PWD/donnees/depot_objectif_epargne.cpp
 HEADERS += $$PWD/services/service_epargne.h
 SOURCES += $$PWD/services/service_epargne.cpp
-# --- BO-3 : palette des couleurs de categories (noyau, sans interface) ----
+# --- Palette des catégories (règles métier, sans interface) ----
 HEADERS += $$PWD/modele/palette_categories.h
 SOURCES += $$PWD/modele/palette_categories.cpp
 
-# --- BO-3 : etiquettes libres (sprint 08, schema v4) ------------------------
+# --- Étiquettes libres et progression du schéma ------------------------
 HEADERS += $$PWD/modele/etiquette.h
 HEADERS += $$PWD/donnees/depot_etiquette.h
 SOURCES += $$PWD/donnees/depot_etiquette.cpp
@@ -54,95 +48,95 @@ SOURCES += $$PWD/modele/filtre_transactions.cpp
 SOURCES += $$PWD/modele/periode_budgetaire.cpp
 SOURCES += $$PWD/modele/progression_budget.cpp
 
-# --- M6-T1 : outil partage de la recherche par texte (EX-R1, PQ-1) --------
+# --- Normalisation partagée du texte de recherche --------
 HEADERS += $$PWD/texte_recherche.h
 SOURCES += $$PWD/texte_recherche.cpp
 
-# --- M2-U0 : outil partage, mise en forme des montants (RT-02, E4) ----------
+# --- Mise en forme partagée des montants ----------
 HEADERS += $$PWD/formatage_montant.h
 SOURCES += $$PWD/formatage_montant.cpp
 HEADERS += $$PWD/variation_periode.h
 SOURCES += $$PWD/variation_periode.cpp
 
-# --- M2 / M3 : comparaison des noms, casse et accents ignores ---------------
+# --- Comparaison des noms sans distinction de casse ni d’accents ---------------
 HEADERS += $$PWD/texte.h
 SOURCES += $$PWD/texte.cpp
 
-# --- M1 : acces a la base (une seule connexion, RT-13) ----------------------
+# --- Connexion SQLite et gestion du schéma ----------------------
 HEADERS += $$PWD/donnees/gestionnaire_base.h
 SOURCES += $$PWD/donnees/gestionnaire_base.cpp
 
-# --- M2-D : depot des comptes ----------------------------------------------
+# --- Dépôt des comptes ----------------------------------------------
 HEADERS += $$PWD/donnees/depot_compte.h
 SOURCES += $$PWD/donnees/depot_compte.cpp
 
-# --- M3-D : depot des categories -------------------------------------------
+# --- Dépôt des catégories -------------------------------------------
 HEADERS += $$PWD/donnees/depot_categorie.h
 SOURCES += $$PWD/donnees/depot_categorie.cpp
 
-# --- M4-D : depot des transactions -----------------------------------------
+# --- Dépôts des transactions et récurrences -----------------------------------------
 HEADERS += $$PWD/donnees/depot_transaction.h
 SOURCES += $$PWD/donnees/depot_transaction.cpp
 HEADERS += $$PWD/donnees/depot_recurrence.h
 SOURCES += $$PWD/donnees/depot_recurrence.cpp
 
-# --- M5-R : depot des reglages ---------------------------------------------
+# --- Dépôt des paramètres ---------------------------------------------
 HEADERS += $$PWD/donnees/depot_parametre.h
 SOURCES += $$PWD/donnees/depot_parametre.cpp
 
-# --- M2-S : service des comptes --------------------------------------------
+# --- Service des comptes --------------------------------------------
 HEADERS += $$PWD/services/service_compte.h
 SOURCES += $$PWD/services/service_compte.cpp
 
-# --- M3-S : service des categories -----------------------------------------
+# --- Service des catégories -----------------------------------------
 HEADERS += $$PWD/services/service_categorie.h
 SOURCES += $$PWD/services/service_categorie.cpp
 
-  # --- M4-S : service des transactions ----------------------------------------
+  # --- Service des transactions ----------------------------------------
   HEADERS += $$PWD/services/service_transaction.h
   SOURCES += $$PWD/services/service_transaction.cpp
 HEADERS += $$PWD/services/service_recurrence.h
 SOURCES += $$PWD/services/service_recurrence.cpp
 
-# --- M5-R : service des reglages -------------------------------------------
+# --- Service des paramètres ---
 HEADERS += $$PWD/services/service_parametres.h
 SOURCES += $$PWD/services/service_parametres.cpp
 
-# --- M5-D : depot des budgets (etapes D1-D2) --------------------------------
+# --- Dépôt des budgets --------------------------------
 HEADERS += $$PWD/donnees/depot_budget.h
 SOURCES += $$PWD/donnees/depot_budget.cpp
 
-# --- M5-S : service des budgets (etapes S1-S2) ------------------------------
+# --- Services des budgets et rapports ------------------------------
 HEADERS += $$PWD/services/service_budget.h
 SOURCES += $$PWD/services/service_budget.cpp
 HEADERS += $$PWD/services/service_rapport.h
 SOURCES += $$PWD/services/service_rapport.cpp
 
-# --- M7-S : reinitialisation et sauvegarde (etapes S1-S2) -------------------
+# --- Sauvegarde et restauration des données -------------------
 HEADERS += $$PWD/services/service_donnees.h
 SOURCES += $$PWD/services/service_donnees.cpp
 
-# S14 : inspection et restauration contrôlée de sauvegardes SQLite.
+# Inspection et restauration contrôlée des sauvegardes SQLite.
 HEADERS += $$PWD/services/service_restauration.h
 SOURCES += $$PWD/services/service_restauration.cpp
 
-# --- M8-ASM : contexte d'application (structure de pointeurs, RT-13) ------
+# --- Contexte de l’application (références vers les services) ------
 # Une structure seule : aucun .cpp, elle ne cree rien et ne possede rien.
 HEADERS += $$PWD/contexte_application.h
 
-# S09 : plan reproductible (travail en cours)
+# Données reproductibles pour les profils de démonstration
 HEADERS += $$PWD/services/plan_demo.h
 SOURCES += $$PWD/services/plan_demo.cpp
 HEADERS += $$PWD/services/service_demo.h
 SOURCES += $$PWD/services/service_demo.cpp
 
-# S10 : valeurs agregees par jour
+# Valeurs agrégées par jour
 HEADERS += $$PWD/modele/depense_jour.h
-# S10 : calculs purs d'analyse
+# Calculs métier d’analyse
 HEADERS += $$PWD/services/service_analyses.h
 SOURCES += $$PWD/services/service_analyses.cpp
 HEADERS += $$PWD/modele/activite_jour.h
 
-# S12 : analyseur pur
+# Analyseur de saisie indépendant de l’interface
 HEADERS += $$PWD/modele/analyseur_saisie.h
 SOURCES += $$PWD/modele/analyseur_saisie.cpp

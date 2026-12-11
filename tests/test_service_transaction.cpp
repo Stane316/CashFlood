@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_service_transaction.cpp
-// Role : tests de ServiceTransaction (etapes S1 a S6 de la fiche M4), sur une
+// Role: tests de ServiceTransaction (etapes de la règle des transactions), sur une
 //        base en memoire et les vrais depots.
-// Module : M4 (transactions), etage S
-// Auteur : Flavia    Date : 02/12/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>
@@ -88,7 +87,7 @@ private slots:
         m_base = nullptr;
     }
 
-    // ---- S1 : montant (RM-T1) ----
+    // ---- : montant ----
 
     void ajouter_refuse_un_montant_nul()
     {
@@ -126,7 +125,7 @@ private slots:
         QCOMPARE(nombre_transactions(), 0);
     }
 
-    // ---- S2 : date (RM-T2) ----
+    // ---- : date ----
 
     void ajouter_refuse_une_date_invalide()
     {
@@ -146,7 +145,7 @@ private slots:
         QCOMPARE(nombre_transactions(), 1);
     }
 
-    // ---- S3 : compte, categorie, description (RM-T3) ----
+    // ---- : compte, categorie, description ----
 
     void ajouter_refuse_un_compte_inexistant()
     {
@@ -195,7 +194,7 @@ private slots:
         QVERIFY(transactions.at(0).description.isEmpty());
     }
 
-    // ---- S4 : modifier (RM-T4) ----
+    // ---- : modifier ----
 
     void modifier_change_les_valeurs()
     {
@@ -232,7 +231,7 @@ private slots:
         QVERIFY(!m_service->modifier(transaction).est_succes());
     }
 
-    // ---- S5 : supprimer et rechercher ----
+    // ---- : supprimer et rechercher ----
 
     void supprimer_retire_la_transaction()
     {
@@ -256,7 +255,7 @@ private slots:
         QCOMPARE(m_service->rechercher(FiltreTransactions()).size(), 2);
     }
 
-    // ---- S6 : signal transactions_modifiees ----
+    // ---- : signal transactions_modifiees ----
 
     void signal_emis_apres_chaque_succes()
     {
@@ -336,7 +335,7 @@ private slots:
     }
 
     // ------------------------------------------------------------------
-    // Sprint 07 (N-6) : la suppression annulable
+    // la suppression annulable
     // ------------------------------------------------------------------
 
     void supprimer_puis_restaurer_rend_une_transaction_identique()
@@ -424,7 +423,7 @@ private slots:
         QCOMPARE(espion.count(), 1);
 
         Transaction refusee = transaction_valide();
-        refusee.montant = 0;                                  // refusee par RM-T1
+        refusee.montant = 0; // Le service doit refuser un montant nul.
         QVERIFY(!m_service->ajouter(refusee).est_succes());
         QCOMPARE(espion.count(), 1);                          // aucun signal sur un echec
     }

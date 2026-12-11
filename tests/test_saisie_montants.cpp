@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // test_saisie_montants.cpp
-// Rôle    : vérifier le correctif C14 (13/12/2026) :
+// Rôle : vérifier le correctif (13/12/2026) :
 //           1. un champ de montant ne contient QUE des chiffres, et le refus est dit ;
 //           2. un compte neuf n'a plus de zéro pré-rempli (c'est un texte fantôme) et un
 //              champ vide vaut 0 ;
@@ -8,8 +8,7 @@
 //           4. Dépense / Revenu se voit comme un choix ;
 //           5. la bordure d'une section (liste, tableau) ne s'allume plus au focus —
 //              seule la ligne sélectionnée s'illumine.
-// Module  : correctif C14
-// Auteur  : Stane            Date : 13/12/2026
+//
 // Remarque : ces cas ne mesurent pas l'esthétique. Ils vérifient ce qui est vérifiable :
 //            ce qui entre dans le champ, ce qui en est refusé, ce que le dialogue accepte,
 //            et ce que la feuille de style ne contient plus.
@@ -132,7 +131,7 @@ private slots:
 
     void le_signe_moins_n_est_admis_que_si_on_l_autorise()
     {
-        // Un solde initial peut être négatif (RM-C2) ; un montant d'opération, jamais.
+        // Un solde initial peut être négatif ; un montant d'opération, jamais.
         QVERIFY(!ValidateurMontant::texte_admis(QStringLiteral("-2500"), false));
         QVERIFY(ValidateurMontant::texte_admis(QStringLiteral("-2500"), true));
         // Un signe au milieu n'est pas un signe, c'est une faute de frappe.
@@ -216,7 +215,7 @@ private slots:
         QVERIFY(solde->text().isEmpty());          // rien à effacer
         QCOMPARE(solde->placeholderText(), QStringLiteral("0"));   // le fantôme dit 0
 
-        // Le validateur du champ accepte le signe moins (RM-C2), et rien d'autre.
+        // Le validateur du champ accepte le signe moins, et rien d'autre.
         const auto *validateur = dynamic_cast<const ValidateurMontant *>(solde->validator());
         QVERIFY(validateur != nullptr);
         QVERIFY(validateur->texte_admis(QStringLiteral("-1500"), true));
@@ -239,7 +238,7 @@ private slots:
 
     void un_solde_negatif_reste_modifiable()
     {
-        // Un compte à découvert existe (RM-C2). Le rouvrir ne doit pas être bloqué par le
+        // Un compte à découvert existe. Le rouvrir ne doit pas être bloqué par le
         // validateur : le signe moins est admis dans CE champ.
         Compte compte;
         compte.nom = QStringLiteral("Découvert");

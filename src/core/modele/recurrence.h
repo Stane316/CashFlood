@@ -1,5 +1,5 @@
 // ----------------------------------------------------------------------------
-// recurrence.h — modèle et calculs calendaires purs de S15 (BO-5).
+// recurrence.h — modèle et calculs calendaires purs de.
 // ----------------------------------------------------------------------------
 #ifndef RECURRENCE_H
 #define RECURRENCE_H

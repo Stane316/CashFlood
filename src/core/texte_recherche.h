@@ -1,13 +1,10 @@
 // ----------------------------------------------------------------------------
 // texte_recherche.h
-// Role : l'outil de la recherche par texte (M6, etape T1, exigence EX-R1 / PQ-1).
-// Module : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
-// Remarque : "cafe" doit trouver "Café", "CAFE" et "cafe". La regle de comparaison
-//            n'est PAS ecrite ici : elle l'est deja une seule fois, dans Texte::
-//            (decision du 02/12, defaut M6-2 du registre). Ce fichier ajoute ce que la
-//            recherche demande en plus, et rien d'autre. Une seconde normalisation
-//            donnerait tot ou tard deux recherches qui ne trouvent pas la meme chose.
-//            Aucune dependance vers la base ni vers l'interface : l'outil se teste seul.
+// Rôle : fournir les opérations de recherche textuelle utilisées par l'application.
+// La comparaison est insensible aux accents et à la casse : « cafe » correspond à « Café »,
+// « CAFE » et « cafe ». La normalisation est centralisée dans Texte afin que toutes les
+// recherches appliquent la même règle. Ce composant n'a pas de dépendance vers la base ni
+// vers l'interface et peut donc être testé séparément.
 // ----------------------------------------------------------------------------
 #ifndef TEXTE_RECHERCHE_H
 #define TEXTE_RECHERCHE_H

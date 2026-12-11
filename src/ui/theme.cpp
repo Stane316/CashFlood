@@ -1,10 +1,8 @@
 // ----------------------------------------------------------------------------
 // theme.cpp
 // Role : la feuille de style de l'application (voir theme.h).
-// Module : UI (assemblage M8)   Auteur : Stane   Date : 02/12/2026
-//          Refonte M8-U lot U-1 le 03/12/2026 : plus aucun nombre ni aucune
-//          couleur ecrits dans les regles. Tout passe par des jetons nommes
-//          (@espace-s, @typo-titre, @accent...), resolus par substituer_jetons().
+// La feuille de style utilise des jetons nommés pour les espacements, la typographie et les
+// couleurs. substituer_jetons() les remplace par les valeurs définies dans Jetons et Palette.
 // ----------------------------------------------------------------------------
 #include "theme.h"
 
@@ -24,14 +22,14 @@
 
 #include "ui/jetons.h"
 
-// --- L'etat du theme (sprint 01) --------------------------------------------
+// --- L'etat du theme --------------------------------------------
 namespace
 {
 // L'etat du theme : le jeu de couleurs courant et le mode qui l'a produit. Tout le reste
 // du fichier le lit, et `appliquer()` est le SEUL endroit qui l'ecrit, ce qui garantit
 // qu'aucun widget ne peut se retrouver avec une autre palette que celle de la feuille.
 // C'est un objet unique a liaison interne, atteint par `etat()`, et non deux variables
-// globales (Q-09, RT-13) : rien hors de ce fichier ne peut le lire ni l'ecrire.
+// globales (Q-09) : rien hors de ce fichier ne peut le lire ni l'ecrire.
 struct EtatTheme
 {
     Theme::Palette palette = Theme::Palette::claire();
@@ -44,7 +42,7 @@ EtatTheme &etat()
     return courant;
 }
 
-// Le porteur du signal : sa classe est declaree dans theme.h (sprint 06) parce que les
+// Le porteur du signal : sa classe est declaree dans theme.h parce que les
 // appelants ont besoin de son type pour se connecter en syntaxe pointeur de fonction.
 // Seule l'instance reste ici : elle nait avec le premier `notificateur()` et meurt avec
 // le programme, ce qui garantit qu'une connexion ne peut jamais viser un objet detruit.
@@ -81,8 +79,8 @@ QString Theme::reflet()   { return etat().palette.reflet; }
 QString Theme::tuileHaut()   { return etat().palette.tuile_haut; }
 QString Theme::tuileBas()   { return etat().palette.tuile_bas; }
 
-// Les teintes de l'interrupteur clair / sombre (correctif 11). Un seul jeu, fixe, calcule
-// une fois : il ne depend ni du mode ni d'un reglage de l'utilisateur.
+// Les teintes de l'interrupteur sont définies une fois et restent constantes quel que soit
+// le mode ou le réglage choisi par l'utilisateur.
 const Theme::TeintesInterrupteur &Theme::interrupteur()
 {
     static const TeintesInterrupteur teintes = TeintesInterrupteur::fixes();
@@ -184,7 +182,7 @@ QWidget {
 
 QMainWindow, QWidget#zoneCentrale, QWidget#PageComptes { background: @fond-application; }
 
-/* --- Barre de navigation du bas (C11, S8a) ------------------------------ */
+/* --- Barre de navigation ------------------------------------------------ */
 /* Le conteneur et le dock ne peignent AUCUN fond : le panneau translucide et les tuiles
    sont dessines a la main dans dock.cpp, parce que la feuille de style ne sait ni arrondir
    deux couches l'une sur l'autre ni dessiner une ombre douce. */
@@ -223,7 +221,7 @@ QLabel#sousTitrePage { font-size: @typo-petit; color: @texte-secondaire; }
 QDialog { background: @fond-application; }
 QLabel { color: @texte-principal; }
 QLabel#etiquetteErreur { color: @negatif; font-size: @typo-petit; font-weight: @graisse-moyenne; }
-/* Erreur placee SOUS le champ concerne (C3, lot U-2) : discrete mais lisible. */
+/* Placer les erreurs juste sous le champ concerné pour les associer clairement à la saisie. */
 QLabel#erreurChamp { color: @negatif; font-size: @typo-petit; padding-top: @espace-xs; }
 QLabel#aideChamp   { color: @texte-secondaire; font-size: @typo-petit; padding-top: @espace-xs; }
 
@@ -232,7 +230,7 @@ QFrame#carte {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
 }
 
-/* --- Etat vide (C6, lot U-4) -------------------------------------------- */
+/* --- État vide ---------------------------------------------------------- */
 QWidget#etatVide {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
 }
@@ -243,7 +241,7 @@ QLabel#explicationEtatVide {
     font-size: @typo-petit; color: @texte-secondaire;
 }
 
-/* --- Message d'action (C5, lot U-4) ------------------------------------- */
+/* --- Messages d’action -------------------------------------------------- */
 QFrame#messageAction { border-radius: @rayon-bouton; border: 1px solid transparent; }
 QLabel#messageActionTexte { font-size: @typo-petit; }
 
@@ -272,13 +270,8 @@ QPushButton:focus {
     padding: @espace-xs @espace-m;
 }
 
-/* --- Champs -------------------------------------------------------------
-   QSpinBox est volontairement ABSENT de ces regles : des qu'une feuille de style touche un
-   compteur, Qt cesse de dessiner ses deux fleches (elles exigeraient des images) et le champ
-   ressemble a une zone de texte morte. Mesure du 03/12/2026 (lot L8, dialogue des reglages) :
-   sans feuille, fleches visibles ; avec la feuille du produit, fleches absentes ; avec une
-   regle de fleches ajoutee, toujours absentes. Le compteur garde donc l'apparence native, et
-   l'ecart est inscrit au registre pour un correctif a base d'icones. */
+/* Conserver l’apparence native de QSpinBox : appliquer une feuille de style à ce contrôle
+   masque ses flèches, sauf si des images dédiées sont fournies. */
 QLineEdit, QComboBox, QDateEdit {
     background: @fond-surface; border: 1px solid @bordure-interaction; border-radius: @rayon-champ;
     padding: @espace-s @espace-m; selection-background-color: @accent;
@@ -292,9 +285,8 @@ QLineEdit:disabled, QComboBox:disabled, QDateEdit:disabled {
     background: @fond-application; color: @texte-secondaire;
 }
 
-/* --- Tableau (C8 lot L1, C9 lot L3) --------------------------------------
-   Les regles visent QTableView, donc aussi QTableWidget (qui en herite) : un seul
-   style pour les deux composants, c'est ce qui garantit qu'ils ne divergent pas. */
+/* Les règles communes aux tableaux ciblent QTableView; QTableWidget en hérite, ce qui
+   maintient la même apparence pour les deux composants. */
 QTableView {
     background: @fond-surface; border: 1px solid @bordure;
     border-radius: @rayon-carte; outline: 0;
@@ -310,14 +302,11 @@ QHeaderView::section {
     padding: @espace-s @espace-m; border: none;
     border-bottom: 1px solid @bordure;
 }
-/* C14 (13/12/2026) : cliquer dans le tableau allumait un anneau d'accent AUTOUR du
-   tableau -- donc autour de toute la section. Le constat de Stane : « c'est la ligne
-   uniquement qui doit s'illuminer ». Le focus garde donc exactement la bordure de repos :
-   la ligne selectionnee porte seule l'information, et rien ne bouge d'un pixel au clic. */
+/* Le focus ne doit pas entourer tout le tableau. La ligne sélectionnée porte seule
+   cette indication et le clic ne modifie pas la géométrie des lignes. */
 QTableView:focus { border: 1px solid @bordure; }
 
-/* --- Cases a cocher : le carre est une information d'interface, il prend donc la bordure
-   d'interaction et le seuil de 3:1 (critere 5, lot U-6). */
+/* La bordure des cases à cocher doit rester assez contrastée pour être repérée. */
 QCheckBox::indicator {
     width: 16px; height: 16px; border: 1px solid @bordure-interaction;
     border-radius: @rayon-champ; background: @fond-surface;
@@ -325,35 +314,26 @@ QCheckBox::indicator {
 QCheckBox::indicator:checked { background: @accent; border-color: @accent; }
 QCheckBox::indicator:disabled { border-color: @bordure; background: @fond-application; }
 
-/* Resume de la page des operations : la valeur d'un bloc (le solde, lui, porte sa
-   variante soldePositif / soldeNegatif, appliquee par le code).
-   PAS DE COULEUR ICI, et c'est une correction du sprint 01 : un selecteur d'ID gagne sur un
-   selecteur d'attribut, donc `color` posé ici battait soldeNegatif et le solde restait noir.
-   La couleur par defaut vient de `QLabel` (meme valeur), la variante gagne quand elle existe. */
+/* La couleur du résumé est déterminée par la variante positive ou négative appliquée
+   au code; ne pas définir ici une couleur qui aurait priorité sur cette variante. */
 QLabel#valeurResume {
     font-size: @typo-sous-titre; font-weight: @graisse-forte;
 }
 
 /* --- Listes ------------------------------------------------------------- */
 QListWidget { outline: 0; }
-/* C14 : meme correction que pour le tableau. Une liste qui prend le focus ne s'entoure
-   plus d'accent ; c'est l'element selectionne qui le porte. */
+/* Comme pour le tableau, la liste ne s’entoure pas d’accent au focus; l’élément
+   sélectionné porte l’indication. */
 QListWidget:focus { border: none; }
 
 /* --- Barre d'etat ------------------------------------------------------- */
 QStatusBar { background: @fond-surface; border-top: 1px solid @bordure; color: @texte-secondaire; }
 QStatusBar::item { border: none; }
 
-/* --- Variantes (sprint 01, refonte du theme) -----------------------------
-   Une variante n'est PLUS une feuille posee sur un widget : c'est une PROPRIETE
-   (`variante`) lue ici. Consequences, et c'est tout l'objet du sprint :
-     - une seule source de couleurs : changer de theme remplace CETTE feuille ;
-     - Qt repolit tous les widgets, donc chaque variante est reevaluee ;
-     - 43 widgets cessent de porter une copie figee de leur apparence.
-   Les selecteurs d'attribut sont plus specifiques que le selecteur de type : ils
-   gagnent sur les regles generiques ci-dessus. C'est verifie par les tests.
-   Prouve le 09/12/2026 sur Qt 5.12.12 : propriete posee avant show() et propriete
-   posee apres show() + repolir donnent la MEME peinture au pixel. */
+/* --- Variantes -----------------------------------------------------------
+   La propriété `variante` centralise les styles et les couleurs des widgets. Lors d’un
+   changement de thème, Qt réévalue ces sélecteurs, plus spécifiques que les règles
+   génériques définies plus haut. */
 QPushButton[variante="boutonPrincipal"] {
     background: @accent; border: 1px solid @accent; border-radius: @rayon-bouton;
     color: @texte-sur-fond-plein; font-weight: @graisse-moyenne; padding: @espace-s @espace-l;
@@ -387,8 +367,8 @@ QPushButton[variante="boutonSecondaire"]:disabled {
     background: @fond-application; border-color: @bordure; color: @texte-secondaire;
 }
 
-/* S8b : une bande de 12 px de marge interieure, pas 16. Le total restait une carte de
-   63 px pour une seule ligne ; il en fait 51 et rend 12 px a la liste. */
+/* Une marge intérieure de 12 px réduit la hauteur de la carte et libère de l’espace
+   pour afficher davantage d’éléments dans la liste. */
 QLabel[variante="soldeTotal"] {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte;
     padding: @espace-m @espace-xl; font-size: @typo-titre; font-weight: @graisse-forte;
@@ -397,8 +377,7 @@ QLabel[variante="soldeTotal"] {
 QLabel[variante="soldePositif"] { color: @positif; font-size: @typo-sous-titre; font-weight: @graisse-forte; }
 QLabel[variante="soldeNegatif"] { color: @negatif; font-size: @typo-sous-titre; font-weight: @graisse-forte; }
 QLabel[variante="titreSection"] { font-size: @typo-sous-titre; font-weight: @graisse-forte; color: @texte-principal; }
-/* Les deux variantes qui n'existaient pas avant le sprint 01, et qui laissaient donc une
-   feuille VIDE : le titre du dialogue de suppression de compte n'etait pas style. */
+/* Ces styles couvrent les titres de page et de dialogue utilisés par l’interface. */
 QLabel[variante="titrePage"]     { font-size: @typo-titre; font-weight: @graisse-forte; color: @texte-principal; }
 QLabel[variante="sousTitrePage"] { font-size: @typo-petit; color: @texte-secondaire; }
 QLabel[variante="etiquetteSecondaire"] { color: @texte-secondaire; font-size: @typo-petit; }
@@ -416,8 +395,7 @@ QProgressBar[variante="barreDepassee"]::chunk      { background-color: @negatif;
 
 /* Chaque compte est une carte : fond de surface, bord discret, coins arrondis. */
 QListWidget[variante="listeCartes"] { background: transparent; border: none; outline: 0; padding: 2px 0; }
-/* C14 : la page Comptes allumait la bordure de la LISTE entiere des qu'un compte etait
-   selectionne. La liste garde sa mise en page (meme rembourrage), sans anneau. */
+/* Le focus ne doit pas entourer la liste entière lorsqu’un compte est sélectionné. */
 QListWidget[variante="listeCartes"]:focus { border: none; padding: 2px 0; }
 QListWidget[variante="listeCartes"]::item {
     background: @fond-surface; border: 1px solid @bordure; border-radius: @rayon-carte; margin: 3px 0;
@@ -425,9 +403,7 @@ QListWidget[variante="listeCartes"]::item {
 QListWidget[variante="listeCartes"]::item:hover    { border: 1px solid @accent; }
 QListWidget[variante="listeCartes"]::item:selected { background: @accent-clair; border: 1px solid @accent; }
 
-/* Messages d'action (C5). Le selecteur garde l'identifiant `messageAction` ET l'attribut :
-   sans l'identifiant, la regle QFrame#messageAction ci-dessus (plus specifique) gagnerait
-   et la variante ne s'appliquerait pas. */
+/* Messages d’action : appliquer le style correspondant à chaque variante. */
 QFrame#messageAction[variante="messageSucces"] {
     background: @accent-clair; border: 1px solid @accent; border-radius: @rayon-bouton;
 }
@@ -441,7 +417,7 @@ QFrame#messageAction[variante="messageErreur"] {
 }
 QFrame#messageAction[variante="messageErreur"] QLabel { color: @negatif; font-size: @typo-petit; }
 
-/* --- Variantes du sprint 05 (reglages et tableau de bord, 10/12/2026) ------
+/* --- Variantes des réglages et indicateurs -------------------------------
    Quatre familles seulement, et chacune a une raison d'exister :
 
    carteChoix     la carte d'apparence (Système / Clair / Sombre). Elle se dessine
@@ -465,7 +441,7 @@ QAbstractButton[variante="carteChoix"] {
 QAbstractButton[variante="carteChoix"]:hover { border: 1px solid @bordure-interaction; }
 QAbstractButton[variante="carteChoix"]:focus { border: 2px solid @accent; }
 
-/* --- C14 : le type d'une operation (Depense / Revenu) --------------------
+/* --- Sélection du type d’opération (dépense ou revenu) ------------------
    Deux boutons radio nus se lisaient comme du texte : personne ne voyait qu'il fallait
    choisir. Ils deviennent deux pastilles de la taille d'un bouton, la choisie remplie en
    accent avec son texte en clair. La pastille ronde native est masquee : le remplissage
@@ -520,7 +496,7 @@ QLabel[variante="libelleKpi"] {
    avec une carte ordinaire est le survol, qui dit « ceci se clique ». */
 QFrame#carteKpiCliquable:hover { border: 1px solid @accent; }
 
-/* --- Notifications ephemeres (sprint 07, N-6) -------------------------------
+/* --- Notifications éphémères ---------------------------------------------
    Un toast a la surface d'une carte, et une BORDURE GAUCHE coloree qui dit la nature du
    message. La couleur ne porte jamais l'information seule : chaque variante affiche aussi
    un mot ecrit (« Enregistre », « Attention »...), pose par toast.cpp. */
@@ -584,7 +560,7 @@ void Theme::appliquer(Mode mode)
         return;
     }
 
-    // L'ordre compte, et il est celui du document D-0 : la police AVANT la feuille, sinon
+    // L'ordre compte, et il est celui du document : la police AVANT la feuille, sinon
     // les QFont() crees par le code (graphiques, modeles, QPainter) gardent la police
     // systeme et le produit affiche deux polices differentes.
     application->setFont(police_produit());
@@ -616,12 +592,9 @@ QFont Theme::police_produit()
         police = QApplication::font();
     }
 
-    // PAS de taille ici, volontairement. Fixer la taille (Jetons::Typo::base) changerait
-    // TOUT texte que la feuille ne couvre pas : infobulles, menus natifs, texte des
-    // graphiques — mesure du 09/12/2026, banc de captures : 392 pixels differents dans
-    // l'infobulle du dock, et le critere du sprint est « aucun pixel modifie en mode
-    // clair ». La typographie (taille, graisse) est une decision de design, elle viendra
-    // avec l'ecran qui la demande, pas avec le socle.
+    // Ne pas fixer ici une taille globale : cela modifierait aussi les infobulles, menus
+    // natifs et libellés des graphiques, que la feuille de style ne couvre pas. Les pages
+    // définissent leur propre hiérarchie typographique lorsque cela est nécessaire.
     return police;
 }
 

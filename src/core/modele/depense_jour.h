@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // depense_jour.h
-// Rôle : total et nombre de dépenses d'une date, résultat de l'agrégation S10.
-// Module : S10 (N-3)   Auteur : équipe Ca$hfl00d
+// Rôle : total et nombre de dépenses d'une date, résultat de l'agrégation.
 // ----------------------------------------------------------------------------
 #ifndef DEPENSE_JOUR_H
 #define DEPENSE_JOUR_H

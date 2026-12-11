@@ -1,12 +1,11 @@
 // ----------------------------------------------------------------------------
 // main.cpp
-// Role : la racine de composition de l'application (sous-sprint S2b) : elle ouvre la
+// Role : la racine de composition de l'application : elle ouvre la
 //        base, construit les cinq depots et les six services, remplit le contexte, puis
 //        passe ce contexte a la fenetre. Personne d'autre ne construit rien.
-// Module : assemblage (M8)   Auteur : Stane   Date : 06/12/2026
 // Remarque : c'est le SEUL fichier qui ouvre la base de donnees. FenetrePrincipale ne
 //            connait plus ni depot ni GestionnaireBase : elle recoit des adresses deja
-//            pretes et n'en sait pas plus (RT-13, COUCHE-02).
+// pretes et n'en sait pas plus (COUCHE-02).
 // ----------------------------------------------------------------------------
 #include <QApplication>
 #include <QIcon>
@@ -45,10 +44,9 @@
 
 namespace
 {
-// Dossier de donnees de l'utilisateur, cree au besoin. C'est le seul chemin que
-// l'application invente : il vient de QStandardPaths, donc il est correct sur Windows,
-// Linux et macOS sans une seule ligne specifique a un systeme. Deplace ici depuis
-// fenetre_principale.cpp au sous-sprint S2b : la fenetre n'ouvre plus la base.
+// Créer au besoin le dossier de données utilisateur. QStandardPaths fournit un emplacement
+// adapté à Windows, Linux et macOS sans chemin propre à un système; cette fonction centralise
+// le choix de l'emplacement avant l'ouverture de la base.
 QString chemin_par_defaut()
 {
     QString dossier = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -87,9 +85,9 @@ int main(int argc, char *argv[])
     Theme::appliquer(Theme::Mode::Clair);
 
     // ------------------------------------------------------------------------
-    // La composition (S2b). Trois etages, toujours dans cet ordre : la connexion,
+    // La composition. Trois etages, toujours dans cet ordre : la connexion,
     // les depots, les services. Chaque objet recoit ceux de l'etage precedent par
-    // pointeur (injection, RT-13) et ne les possede pas : leur duree de vie est
+    // pointeur (injection) et ne les possede pas : leur duree de vie est
     // celle de main(), donc plus longue que celle de la fenetre.
     // ------------------------------------------------------------------------
 
@@ -104,7 +102,7 @@ int main(int argc, char *argv[])
     DepotCategorie depot_categories(&base);
     DepotBudget depot_budgets(&base);
     DepotParametre depot_parametres(&base);
-    // Sprint 08 (BO-3) : le depot des etiquettes (schema v4).
+    // le depot des etiquettes (schema).
     DepotEtiquette depot_etiquettes(&base);
     DepotObjectifEpargne depot_objectifs_epargne(&base);
     DepotRecurrence depot_recurrences(&base);
@@ -120,12 +118,12 @@ int main(int argc, char *argv[])
     ServiceParametres service_parametres(&depot_parametres);
     ServiceEtiquette service_etiquettes(&depot_etiquettes, &base);
 
-    // BO-4 (10/12) : le mode d'affichage enregistre (0 clair, 1 sombre). Il se lit APRES la
+    // (10/12) : le mode d'affichage enregistre (0 clair, 1 sombre). Il se lit APRES la
     // construction du service des reglages — il faut la base — et AVANT la fenetre : aucun
     // widget n'existe encore, donc il n'y a rien a redessiner. `appliquer` a deja ete appele
     // plus haut avec `Clair` : il posait la police et la feuille, ce second appel ne fait que
     // changer de jeu de couleurs.
-    // Sprint 05 (10/12) : le mode applique au demarrage ne vient plus seulement de
+    // (10/12) : le mode applique au demarrage ne vient plus seulement de
     // mode_affichage() (0 ou 1), mais de la PREFERENCE d'apparence, qui peut valoir
     // « suivre le systeme ». Dans ce cas, la fenetre relira le systeme toutes les deux
     // secondes et suivra ses changements (DetecteurThemeSysteme) ; ici, on ne fait que
@@ -150,7 +148,7 @@ int main(int argc, char *argv[])
         }
         Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
     }
-    // S9a : le depot des categories est fourni pour que le tableau de bord puisse NOMMER la
+    // le depot des categories est fourni pour que le tableau de bord puisse NOMMER la
     // categorie la plus consommee.
     ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
                                   &depot_categories);

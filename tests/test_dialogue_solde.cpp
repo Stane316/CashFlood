@@ -2,11 +2,10 @@
 // test_dialogue_solde.cpp
 // Rôle   : vérifier que le solde du compte est visible là où l'on décide de dépenser, et
 //          que l'avertissement de découvert ne bloque rien.
-// Module : UI (dialogue de transaction) — correctif C13
-// Auteur : Stane            Date : 11/12/2026
+//
 // Remarque : ces cas ne jugent pas l'esthetique. Ils verifient ce qu'un programme PEUT
 //            prouver : le texte affiche, sa mise a jour, sa disparition, et le fait que
-//            l'enregistrement d'une depense en decouvert reste possible (decision PQ-3).
+// l'enregistrement d'une depense en decouvert reste possible (decision).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QComboBox>
@@ -236,7 +235,7 @@ private slots:
         depense.montant = 52000;             // 500 F de plus que le solde
         depense.date_operation = QDate::currentDate();
 
-        // PQ-3 : aucune regle de solde dans valider(). L'ajout doit reussir.
+        // aucune regle de solde dans valider. L'ajout doit reussir.
         QVERIFY(m_transactions->ajouter(depense).est_succes());
         QCOMPARE(m_comptes->solde(m_comptes->lister().first()), qint64(-500));
     }

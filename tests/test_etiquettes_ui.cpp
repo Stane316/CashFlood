@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_etiquettes_ui.cpp
-// Role    : la partie VISIBLE du sprint 08 : la colonne « Etiquettes » du tableau, ses
+// Role : la partie VISIBLE : la colonne « Etiquettes » du tableau, ses
 //           puces, son repli, le champ a cocher du dialogue de saisie, la gestion, et la
 //           lisibilite des douze teintes sur les deux surfaces.
-// Module  : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // Remarque: projet SEPARE (tests_etiquettes.pro) : ce fichier cree des widgets, donc il ne
 //           peut pas vivre dans tests.pro (QT -= gui). C'est la neuvieme fois que la regle
 //           s'applique -- voir la ligne correspondante dans tests/tests.pro.
@@ -176,7 +175,7 @@ private slots:
         modele.definir_transactions(services.transactions.rechercher(FiltreTransactions()));
 
         const QModelIndex cellule = modele.index(0, ModeleTransactions::ColonneEtiquettes);
-        // Case VIDE, jamais une puce grise (cas limite de la fiche).
+        // Case VIDE, jamais une puce grise (cas limite de la règle métier).
         QVERIFY(cellule.data(Qt::DisplayRole).toString().isEmpty());
         QVERIFY(cellule.data(DelegueEtiquettes::RoleNoms).toStringList().isEmpty());
     }
@@ -257,7 +256,7 @@ private slots:
         auto *vide = gestion.findChild<QLabel *>(QStringLiteral("etat_vide_etiquettes"));
         QVERIFY(vide != nullptr);
         QVERIFY(!vide->isHidden());
-        // La phrase exacte de la fiche (§7).
+        // Vérifier que la confirmation précise l'effet de la suppression sur les opérations.
         QVERIFY(vide->text().contains(QStringLiteral("Aucune étiquette. Créez-en une pour "
                                                      "classer vos transactions autrement que "
                                                      "par catégorie.")));
@@ -285,8 +284,8 @@ private slots:
         const QStringList douze = PaletteCategories::couleurs_etendues();
         QCOMPARE(douze.size(), 12);
 
-        // Les huit premieres sont EXACTEMENT celles d'avant le sprint : aucune couleur
-        // enregistree ne change de valeur, et le rang de chacune reste le meme.
+        // Les huit teintes de base gardent leur valeur et leur rang après l'ajout des
+        // quatre couleurs supplémentaires.
         const QStringList huit = PaletteCategories::couleurs();
         QCOMPARE(huit.size(), 8);
         for (int i = 0; i < huit.size(); ++i) {

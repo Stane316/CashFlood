@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_analyses.cpp
-// Rôle : calculs purs d'analyse et seuils du calendrier (S10).
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
+// Rôle : calculs purs d'analyse et seuils du calendrier.
 // ----------------------------------------------------------------------------
 #include "service_analyses.h"
 #include <QMap>

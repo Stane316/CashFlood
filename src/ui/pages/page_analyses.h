@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_analyses.h
-// Rôle : onglet autonome S10, calendrier et jusqu'à trois analyses.
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
+// Rôle : onglet autonome, calendrier et jusqu'à trois analyses.
 // ----------------------------------------------------------------------------
 #ifndef PAGE_ANALYSES_H
 #define PAGE_ANALYSES_H

@@ -1,4 +1,4 @@
-# Projet de tests des PASTILLES et du choix de couleur (BO-3, BO3-02), separe des trois autres.
+# Projet de tests des PASTILLES et du choix de couleur, separe des trois autres.
 #
 # Pourquoi un quatrieme projet : les deux modeles decores (categories, transactions) ont besoin
 # de QtGui pour rendre un QPixmap, et le dialogue des categories a besoin de QtWidgets. Ni
@@ -39,7 +39,7 @@ SOURCES += $$PWD/main_tests_ui.cpp
 # Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
 HEADERS += $$PWD/../src/ui/palette.h
 SOURCES += $$PWD/../src/ui/palette.cpp
-# Lot 1, sprint 02 : les icones SVG. Le MEME .pri que l'application, donc le meme
+# : les icones SVG. Le MEME.pri que l'application, donc le meme
 # drapeau CASHFLOOD_AVEC_ICONES_SVG et la meme ressource : un test ne peut pas
 # dessiner autre chose que le produit (lecon de graphiques.pri).
 include($$PWD/../src/ui/icones_svg.pri)
@@ -65,7 +65,7 @@ FORMS   += $$PWD/../src/ui/dialogues/dialogue_categorie.ui
 # Les cas : le modele des categories quitte tests.pro (il rend desormais un QPixmap), et les
 # pastilles arrivent.
 SOURCES += $$PWD/test_modele_categories.cpp
-# BO-1 (S11a) : les graphiques, par le MEME .pri que l'application. Le drapeau
+# les graphiques, par le MEME.pri que l'application. Le drapeau
 # CASHFLOOD_AVEC_GRAPHIQUES est donc pose ici exactement comme la-bas : un test qui
 # affirmerait autre chose que ce que l'application fait ne servirait a rien.
 # C'est ce projet-ci qui les porte, et non tests_ui.pro : il est le seul des deux a
@@ -76,10 +76,10 @@ SOURCES += $$PWD/test_graphiques.cpp
 
 SOURCES += $$PWD/test_pastilles.cpp
 
-# S22 : calcul et légende interactive.
+# calcul et légende interactive.
 SOURCES += $$PWD/test_s22_pie.cpp
 
-# S23 : interaction et exactitude des barres.
+# interaction et exactitude des barres.
 SOURCES += $$PWD/test_s23_barres.cpp
 
 # Correction UX : stabilité géométrique du pie.

@@ -2,12 +2,11 @@
 // champ_montant.h
 // Rôle : garantir qu'un champ de montant ne contient QUE des chiffres, et le dire
 //        à l'utilisateur quand il tape autre chose.
-// Module : correctif C14   Auteur : Stane   Date : 13/12/2026
 // Remarque : deux objets, deux responsabilités.
 //            - ValidateurMontant : la règle, seule, testable sans fenêtre.
 //            - ChampMontant : le branchement sur un QLineEdit + le message affiché.
 //            Le dépôt, les services et le formatage ne changent pas : lire_montant()
-//            reste l'unique lecture d'un montant (RT-02), ce fichier ne fait que
+// reste l'unique lecture d'un montant, ce fichier ne fait que
 //            l'empêcher d'avoir à refuser des lettres.
 // ---------------------------------------------------------------------------
 #ifndef CHAMP_MONTANT_H
@@ -30,9 +29,9 @@ class ValidateurMontant : public QValidator
     Q_OBJECT
 
 public:
-    // « autoriser_negatif » : un solde initial peut etre negatif (RM-C2 : un compte peut
+    // « autoriser_negatif » : un solde initial peut etre negatif (un compte peut
     // demarrer a decouvert). Un montant d'operation, un plafond de budget ou une borne de
-    // filtre, jamais (RM-T1, RM-B1) : le signe vient du TYPE, pas de la frappe.
+    // filtre, jamais : le signe vient du TYPE, pas de la frappe.
     explicit ValidateurMontant(bool autoriser_negatif = false, QObject *parent = nullptr);
 
     State validate(QString &saisie, int &position) const override;

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // fenetre_principale.cpp
 // Role : implementation de fenetre_principale.h.
-// Module : assemblage (M8)   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "fenetre_principale.h"
 
@@ -30,8 +29,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-// S10a : le module d'export est un BONUS, il vit dans src/bonus/export_csv/ (voir
-// docs/ARCHITECTURE_ARBORESCENCE.md). Son dossier est dans le chemin de recherche par son .pri.
+// L'export CSV est un module additionnel inclus par son fichier QMake; son en-tête
+// est disponible dans le chemin de recherche défini par export_csv.pri.
 #include "export_csv.h"
 #include "importateur_csv.h"
 #include "core/formatage_montant.h"
@@ -109,17 +108,14 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     , m_contexte(contexte)
 {
     setWindowTitle(tr("Ca$hfl00d — gestion de budget"));
-    // Mesure du 05/12/2026 (lot U-5) : sous 960 px de large, la barre de boutons de la page
-    // Comptes ne tient plus — « Supprimer » veut 137 px et n'en recoit que 112, « Descendre »
-    // veut 129 px et n'en recoit que 112 : les deux libelles sont coupes en plein mot. A 960 px
-    // tout est entier. Comme la taille est desormais MEMORISEE, une fenetre etroite le resterait
-    // de session en session : le minimum passe donc de 880x560 a 960x600 (mesure du 05/12,
-    // /tmp/harnais_m8u56/largeurs.cpp).
+    // La taille minimale garde les libellés des boutons de la page Comptes visibles et évite
+    // que des fenêtres étroites masquent une partie de l'interface. Elle est mémorisée avec
+    // la géométrie de fenêtre et reste donc également appliquée lors des lancements suivants.
     setMinimumSize(960, 600);
     // Taille et position : celles de la derniere fois, ou 1100 x 700 au premier lancement.
     restaurer_geometrie();
 
-    // S2b : la base a ete ouverte par main(), qui a rempli le contexte. Cette ligne remplace
+    // la base a ete ouverte par main, qui a rempli le contexte. Cette ligne remplace
     // l'ancien ouvrir_base() : la fenetre ne touche plus a la base, elle lit son etat.
     const bool est_base_ouverte = m_contexte.est_base_ouverte;
 
@@ -127,22 +123,18 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
     construire_menu();
 
     if (est_base_ouverte) {
-        // S2c : les pages ne recoivent plus aucun depot, seulement des services. C'est le
-        // sous-sprint qui ferme les 8 derniers COUCHE-02 : ce qui etait demande au depot
-        // (lister, sommer, compter) est maintenant demande au service, qui tient deja ce
-        // depot et ne l'a jamais fait suivre.
+        // Les pages reçoivent des services, pas les dépôts. Les opérations de lecture et
+        // d'agrégation passent ainsi par la couche métier, qui conserve ses dépôts en interne.
         m_page_comptes = new PageComptes(m_contexte.comptes);
-        // L9 : les pages ne sont plus posees « a la place » d'une provisoire. La pile est
-        // remplie a la fin, dans l'ordre exact de la barre laterale (bloc « L9 » plus bas) :
-        // c'est le seul moyen simple de garantir qu'une entree de navigation tombe sur une
-        // page et une seule.
+        // Les pages sont ajoutées à la pile dans le même ordre que les entrées de la barre
+        // latérale; chaque destination correspond ainsi à une seule page.
         connect(m_contexte.comptes, &ServiceCompte::comptes_modifies,
                 this, &FenetrePrincipale::rafraichir_barre_etat);
 
-        // M4-U1 : la page des operations remplace la page provisoire « Module a venir »
+        // transactions: la page des operations remplace la page provisoire « Module a venir »
         // de l'index 1. Meme precaution que pour les comptes : on INSERE a la place, puis
         // on retire la provisoire, sinon toutes les pages se decalent d'un cran.
-        // Sprint 08 : le service des etiquettes arrive en dernier argument (apres le parent,
+        // le service des etiquettes arrive en dernier argument (apres le parent,
         // qui vaut nullptr ici) : les etiquettes remplissent la colonne du tableau et le
         // champ du dialogue de saisie.
         m_page_transactions = new PageTransactions(m_contexte.transactions, m_contexte.comptes,
@@ -152,27 +144,21 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
 
         // Un ajout, une modification ou une suppression d'operation change le SOLDE du
         // compte (solde initial + revenus - depenses). La page des comptes doit donc se
-        // redessiner : sans cette ligne, la recette R5 de la fiche M4 echoue (le solde
-        // reste celui d'avant la suppression jusqu'au redemarrage).
+        // Rafraîchir cette page après toute modification afin que le solde affiché reste à jour.
         connect(m_contexte.transactions, &ServiceTransaction::transactions_modifiees,
                 m_page_comptes, &PageComptes::rafraichir);
 
-        // M3-U1 a U6 (lot L5) : la page des categories remplace la page provisoire de
-        // l'index 3. Meme precaution que pour les deux autres : on insere a la place, puis
-        // on retire la provisoire, sinon les pages suivantes se decalent d'un cran.
+        // Remplacer la page provisoire à son emplacement pour conserver l'ordre de navigation.
         m_page_categories = new PageCategories(m_contexte.categories);
-        // Sprint 08 (BO-3) : la gestion des etiquettes s'ouvre depuis la page Categories --
-        // un seul endroit dans le produit (fiche S08, §5). Le bouton ne coute aucune hauteur.
+        // Ouvrir la gestion des étiquettes depuis la page Catégories sans ajouter de hauteur.
         m_page_categories->installer_etiquettes(m_contexte.etiquettes);
 
-        // Renommer une categorie change son nom dans la liste des operations (recette R8 de
-        // la fiche M3), et supprimer une categorie deplace ses operations vers « Divers » :
-        // les deux doivent se voir sans quitter l'ecran. Le troisieme signal de la fiche M4
-        // etait deja prevu pour cela.
+        // Après un renommage ou une suppression de catégorie, actualiser la liste des opérations
+        // sans quitter la page; la suppression réaffecte les opérations à « Divers ».
         connect(m_contexte.categories, &ServiceCategorie::categories_modifiees,
                 m_page_transactions, &PageTransactions::rafraichir);
 
-        // DEF-FILTRES-01 (R-17) : la remise a zero avait deux consequences et une seule etait
+        // la remise a zero avait deux consequences et une seule etait
         // cablee. PageBudgets et PageReglages ecoutaient deja donnees_reinitialisees() ; les
         // trois pages qui montrent des comptes, des operations et des categories, non. Elles
         // gardaient donc a l'ecran — et dans la barre de filtres — des lignes qui n'existent
@@ -188,19 +174,19 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // Et la page des comptes ne bouge pas : seuls les soldes y sont, or aucune operation
         // ne change de compte ici. La ligne est volontairement absente, pas oubliee.
 
-        // M5-U4/U6 (lot L8) : la page des budgets remplace la page provisoire de l'index 2.
+        // budgets/ : la page des budgets remplace la page provisoire de l'index 2.
         // Elle recoit les six services : les trois de son affichage (budgets, categories,
         // reglages) et les trois qui changent ses chiffres (operations, comptes, remise a
-        // zero) — c'est l'etape U6 de la fiche M5, faite ici en une seule fois.
+        // zero) — c'est l'etape de la règle des budgets, faite ici en une seule fois.
         m_page_budgets = new PageBudgets(m_contexte.budgets, m_contexte.categories,
                                          m_contexte.parametres, m_contexte.transactions,
                                          m_contexte.comptes, m_contexte.donnees,
                                          m_contexte.epargne);
         m_page_budgets->installer_recurrences(m_contexte.recurrences);
-        // L9 (M5-U-2) : la page des reglages REMPLACE l'entree qui n'existait pas encore.
+        // L9 (budgets-2): la page des reglages REMPLACE l'entree qui n'existait pas encore.
         // Jusqu'ici la barre laterale annoncait « Reglages » (index 4) alors que la pile ne
         // comptait que quatre pages : cliquer sur l'entree ne faisait rien du tout. C'est le
-        // defaut M5-U-2 du registre, corrige ici.
+        // defaut budgets-2 du registre, corrige ici.
         m_page_reglages = new PageReglages(m_contexte.parametres, m_contexte.budgets,
                                            m_contexte.donnees);
 
@@ -211,7 +197,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_pages->addWidget(m_page_budgets);      // 2
         m_pages->addWidget(m_page_categories);   // 3
         m_pages->addWidget(m_page_reglages);     // 4
-        // BO-8 (S9b) : la sixieme destination, AJOUTEE a la fin de la pile. Les cinq premieres
+        // la sixieme destination, AJOUTEE a la fin de la pile. Les cinq premieres
         // gardent leur numero : rien de ce qui les nomme ne change.
         m_page_tableau_de_bord = new PageTableauDeBord(m_contexte.budgets);
         m_page_tableau_de_bord->installer_analyses(m_contexte.transactions, m_contexte.categories);
@@ -232,9 +218,9 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         }
         m_pages->addWidget(m_page_tableau_de_bord); // 5
 
-        // --- sprint 05 / 06 : les deux pages refondues ---------------------------
+        // --- / 06 : les deux pages refondues ---------------------------
         // La page Reglages DIT ce que l'utilisateur veut ; la fenetre applique et enregistre.
-        // Un seul chemin, comme pour l'interrupteur de l'en-tete (correctif 11).
+        // Centraliser l'application du thème dans un seul chemin, comme pour l'interrupteur de l'en-tête.
         connect(m_page_reglages, &PageReglages::apparence_choisie, this,
                 &FenetrePrincipale::choisir_apparence);
         // L'export CSV n'existe qu'une fois : la page demande, la fenetre execute sa propre
@@ -245,7 +231,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
                 &FenetrePrincipale::importer_transactions_csv);
         connect(m_page_reglages, &PageReglages::restauration_demande, this,
                 &FenetrePrincipale::restaurer_sauvegarde);
-        // Ces deux informations appartiennent a la fenetre (RT-13) : la page ne fait que
+        // Ces deux informations appartiennent a la fenetre : la page ne fait que
         // les afficher.
         m_page_reglages->set_informations_base(m_contexte.chemin_base,
                                               m_contexte.version_schema);
@@ -256,7 +242,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         connect(m_page_tableau_de_bord, &PageTableauDeBord::aller_aux_comptes, this,
                 [this]() { afficher_page(PagesFenetre::Comptes); });
 
-        // BO-8 (S9b) : le tableau de bord se rafraichit sur les MEMES signaux que les
+        // le tableau de bord se rafraichit sur les MEMES signaux que les
         // pastilles. Un chiffre qui date de l'operation precedente est un chiffre faux.
         //
         // CES TROIS CONNEXIONS ETAIENT ECRITES AVANT LA CREATION DE LA PAGE — donc avec un
@@ -294,10 +280,8 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         m_pages->setCurrentIndex(0);
     }
     rafraichir_barre_etat();
-    // S9b : le produit s'ouvre sur le tableau de bord. C'est la demande de la fiche BO-8
-    // (« ouvert au lancement ») : la premiere chose qu'on voit est l'etat de ses comptes, pas
-    // une liste vide. Sans base ouverte, il n'y a rien a montrer : on reste alors sur la page
-    // qui explique l'erreur (index 0, « Mes comptes »).
+    // Lorsque la base est ouverte, afficher le tableau de bord au démarrage afin de présenter
+    // immédiatement l'état des comptes. Sans base, afficher la page qui explique le problème.
     afficher_page(est_base_ouverte ? PagesFenetre::TableauDeBord : PagesFenetre::Comptes);
     // Le démarrage est différé : fenêtres, pages et signaux sont déjà branchés avant toute écriture.
     if (est_base_ouverte && m_contexte.recurrences != nullptr)
@@ -327,7 +311,7 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
 
 void FenetrePrincipale::construire_barre_navigation()
 {
-    // C11 : les cinq destinations, dans l'ordre de l'ecran. C'est le SEUL endroit ou la
+    // les cinq destinations, dans l'ordre de l'ecran. C'est le SEUL endroit ou la
     // correspondance « libelle -> index de page » est ecrite ; afficher_page() ne la relit
     // pas, et les cinq afficher_page(0..4) de l'application n'ont pas bouge.
     struct Destination
@@ -337,7 +321,7 @@ void FenetrePrincipale::construire_barre_navigation()
         Icones::Nom icone;
     };
     const Destination destinations[] = {
-        // S9b : le tableau de bord est en TETE du dock — c'est l'ecran d'accueil, et c'est la
+        // le tableau de bord est en TETE du dock — c'est l'ecran d'accueil, et c'est la
         // place qu'un utilisateur lui cherche. Son index de page reste 5 (voir PagesFenetre).
         { "Tableau de bord", PagesFenetre::TableauDeBord, Icones::Nom::TableauDeBord },
         { "Comptes", 0, Icones::Nom::Comptes },
@@ -458,7 +442,7 @@ void FenetrePrincipale::construire_interface()
     auto *centrale = new QWidget;
     centrale->setObjectName(QStringLiteral("zoneCentrale"));
 
-    // S8a : plus de barre laterale. La fenetre empile, de haut en bas, la colonne de
+    // plus de barre laterale. La fenetre empile, de haut en bas, la colonne de
     // contenu (en-tete + pages) puis la barre de navigation : la zone utile gagne les
     // 232 px que la barre laterale occupait.
     auto *disposition = new QVBoxLayout(centrale);
@@ -469,13 +453,13 @@ void FenetrePrincipale::construire_interface()
     auto *colonne = new QWidget;
     auto *colonne_disposition = new QVBoxLayout(colonne);
     // Grille de 4 px (jeton) : plus aucune marge inventee dans l'ecran.
-    // S8b : 24 px en haut et en bas suffisent ; 32 px en largeur, parce que le texte se lit
+    // 24 px en haut et en bas suffisent ; 32 px en largeur, parce que le texte se lit
     // mal colle au bord. La hauteur gagnee va aux pages, donc au tableau des operations.
     colonne_disposition->setContentsMargins(Jetons::Espace::xxl, Jetons::Espace::m,
                                             Jetons::Espace::xxl, Jetons::Espace::m);
     colonne_disposition->setSpacing(Jetons::Espace::m);
 
-    // L'en-tete de page : le titre, le sous-titre, rien d'autre. S8b a retire la ligne de
+    // L'en-tete de page : le titre, le sous-titre, rien d'autre. a retire la ligne de
     // marque « Ca$hfl00d · gestion de budget » qui occupait 33 px en haut de CHAQUE page :
     // elle repetait le titre de la fenetre et la barre d'etat, et le tableau des operations
     // n'avait plus qu'une ligne visible a 720 px. Une information, un endroit.
@@ -511,7 +495,7 @@ void FenetrePrincipale::construire_interface()
 
     m_pages = new QStackedWidget;
 
-    // Sprint 05 : le detecteur de theme systeme vit aussi longtemps que la fenetre. Il est
+    // le detecteur de theme systeme vit aussi longtemps que la fenetre. Il est
     // cree ici, avant les pages, pour que la page Reglages puisse afficher son etat des sa
     // construction (et non deux secondes plus tard, au premier passage du minuteur).
     m_detecteur_theme = new DetecteurThemeSysteme(this);
@@ -526,18 +510,14 @@ void FenetrePrincipale::construire_interface()
                "accessible en écriture, puis relancez l'application.")
                 .arg(m_contexte.chemin_base, m_contexte.message_ouverture)));
     }
-    // L9 : quand la base est ouverte, la pile reste VIDE ici. Les cinq vraies pages sont
-    // ajoutees a la suite, dans l'ordre de la barre laterale. Plus aucune page « Module a
-    // venir » ne traine dans le produit (le seul utilisateur de construire_page_a_venir()
-    // restant est ce message d'erreur, qui n'est pas une page de module).
+    // Si la base est ouverte, les pages réelles sont ajoutées à la pile dans l'ordre de la
+    // barre latérale. Une page provisoire n'est créée que pour expliquer l'absence de base.
 
     colonne_disposition->addWidget(m_pages, 1);
 
     // ------------------------------------------------------------------
-    // Sprint 07 (N-6) : la pile de notifications.
-    // Elle est posee DANS la zone des pages, pas dans la fenetre : le dock de navigation et
-    // la barre d'etat sont en dessous dans la meme colonne, donc la pile ne peut
-    // structurellement pas les recouvrir, meme a 960 x 600 (critere de sortie).
+    // Placer les notifications dans la zone des pages, au-dessus du dock et de la barre
+    // d'état, afin qu'elles ne recouvrent pas ces éléments.
     // ------------------------------------------------------------------
     m_pile_toasts = new PileToasts(m_pages);
     if (m_page_transactions != nullptr) {
@@ -552,15 +532,14 @@ void FenetrePrincipale::construire_interface()
 
     disposition->addWidget(colonne, 1);
 
-    // La navigation ferme la fenetre, en bas : c'est elle qui donne toute sa largeur a la
-    // zone de contenu (critere de sortie de S8a).
+    // La barre de navigation occupe la largeur disponible sous la zone de contenu.
     construire_barre_navigation();
     disposition->addWidget(m_barre_navigation);
 
     setCentralWidget(centrale);
 
     m_etiquette_etat = new QLabel;
-    // Sprint 04 : un nom d'objet, pour que la recette et les tests puissent demander
+    // un nom d'objet, pour que la recette et les tests puissent demander
     // « ce texte tient-il ? » sans chercher un QLabel au hasard dans la barre d'etat.
     // Nommee « etiquette_base » et non « etiquette_etat » : la page Reglages a DEJA un
     // enfant de ce nom-la (son propre retour d'enregistrement), et deux widgets du meme nom
@@ -706,7 +685,7 @@ void FenetrePrincipale::appliquer_texte_etat()
         return;
     }
 
-    // Sprint 04 : mesure du 10/12 -- avec un chemin de base long (« .../Documents/CashFlood/
+    // mesure du 10/12 -- avec un chemin de base long («.../Documents/CashFlood/
     // donnees/ma_base_cashflood.db "), le texte depassait la largeur de la fenetre en
     // 960 x 600 et Qt le coupait net au bord : « ... schema v » et le nombre de comptes
     // disparaissait. Une etiquette ne coupe pas toute seule, elle rogne. On coupe donc
@@ -726,7 +705,7 @@ void FenetrePrincipale::resizeEvent(QResizeEvent *evenement)
 }
 
 // ------------------------------------------------------------------------------------------
-// Menu, clavier et geometrie (chantier M8-U, lots U-5 et U-6)
+// Construction du menu, raccourcis clavier et géométrie de la fenêtre.
 // ------------------------------------------------------------------------------------------
 void FenetrePrincipale::construire_menu()
 {
@@ -755,7 +734,7 @@ void FenetrePrincipale::construire_menu()
     connect(m_actions.a_propos, &QAction::triggered, this, &FenetrePrincipale::a_propos);
     connect(m_actions.charger_exemple, &QAction::triggered, this, &FenetrePrincipale::charger_exemple_menu);
     m_actions.charger_exemple->setEnabled(m_contexte.est_base_ouverte && m_contexte.demo);
-    // BO-4 : `triggered` et non `toggled` — `setChecked()` (appele par rafraichir_action_theme)
+    // `triggered` et non `toggled` — `setChecked` (appele par rafraichir_action_theme)
     // emet `toggled`, et le brancher la-dessus ferait une boucle. `triggered` ne part que
     // d'un vrai geste : le menu, le raccourci, ou action->trigger().
     connect(m_actions.theme_sombre, &QAction::triggered, this, &FenetrePrincipale::basculer_theme);
@@ -829,7 +808,7 @@ void FenetrePrincipale::exporter_transactions()
         return;
     }
 
-    // BO-2 (S10) : ce que l'utilisateur VOIT part dans le fichier (filtres et tri compris).
+    // ce que l'utilisateur VOIT part dans le fichier (filtres et tri compris).
     const QList<Transaction> operations = m_page_transactions->transactions_affichees();
     if (operations.isEmpty()) {
         Composants::informer(this, tr("Rien à exporter"),
@@ -855,7 +834,7 @@ void FenetrePrincipale::exporter_transactions()
         }
     }
 
-    // Le selecteur Qt, non natif : meme choix que la sauvegarde de la base (R-09), donc le
+    // Le selecteur Qt, non natif : meme choix que la sauvegarde de la base, donc le
     // meme comportement sur tous les postes et une recette qui peut le piloter.
     QString dossier = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     if (!QDir(dossier).exists()) {
@@ -966,11 +945,9 @@ void FenetrePrincipale::sauvegarder_base()
     if (m_contexte.donnees == nullptr) {
         return;
     }
-    // Les memes deux fonctions que la page Reglages : un seul endroit connait le filtre de
-    // fichiers et le dossier de depart (SauvegardeBase, fiche M7 etape U3).
-    // Sprint 07 : la sauvegarde garde sa boite de confirmation. Un toast EN PLUS aurait
-    // annonce deux fois le meme geste (constat ecrit dans le bilan du sprint) ; c'est la
-    // reinitialisation, qui n'avait qu'un message de barre d'etat, qui recoit un toast.
+    // SauvegardeBase centralise le filtre de fichiers et l'emplacement initial utilisés
+    // aussi par la page Réglages. La sauvegarde conserve sa confirmation; la réinitialisation,
+    // qui n'en a pas, affiche un message temporaire après l'opération.
     SauvegardeBase::sauvegarder_avec_dialogue(m_contexte.donnees, this);
 }
 
@@ -985,7 +962,7 @@ void FenetrePrincipale::reinitialiser_donnees()
         return;
     }
 
-    // Les pages se rechargent par le signal donnees_reinitialisees() (RT-17) ; la barre d'etat,
+    // Les pages se rechargent par le signal donnees_reinitialisees ; la barre d'etat,
     // elle, se contente de dire ce qui vient de se passer.
     statusBar()->showMessage(tr("Vos données ont été effacées."), 4000);
     if (m_contexte.budgets != nullptr) {
@@ -1032,11 +1009,11 @@ void FenetrePrincipale::basculer_theme(bool sombre)
 {
     Theme::appliquer(sombre ? Theme::Mode::Sombre : Theme::Mode::Clair);
 
-    // Persistance (BO-4) : le choix survit a la fermeture. Le service est le seul a connaitre
-    // la table `parametres` (RT-13) ; sans base ouverte, le theme s'applique quand meme pour
+    // Persistance : le choix survit a la fermeture. Le service est le seul a connaitre
+    // la table `parametres` ; sans base ouverte, le theme s'applique quand meme pour
     // la session — on ne refuse pas un changement d'affichage parce que la base est absente.
     //
-    // Sprint 05 : un geste EXPLICITE de l'utilisateur (interrupteur de l'en-tete, menu,
+    // un geste EXPLICITE de l'utilisateur (interrupteur de l'en-tete, menu,
     // raccourci) est une preference EXPLICITE. Il enregistre donc clair ou sombre, et cesse
     // de suivre le systeme — c'est ce que l'utilisateur vient de demander. La preference
     // « Suivre le systeme » ne se pose que dans la page Reglages.
@@ -1061,7 +1038,7 @@ void FenetrePrincipale::choisir_apparence(Apparence apparence)
     }
 
     // La traduction widget -> metier se fait ICI, et nulle part ailleurs : la page ne
-    // connait pas ServiceParametres (RT-13).
+    // connait pas ServiceParametres.
     ServiceParametres::PreferenceTheme preference = ServiceParametres::PreferenceTheme::Clair;
     switch (apparence) {
     case Apparence::Systeme: preference = ServiceParametres::PreferenceTheme::Systeme; break;

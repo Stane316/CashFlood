@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_icones.cpp
-// Rôle    : cas de test du module d'icônes (Lot 1, sprint 02 : D-1).
-// Auteur  : Stane   Date : 09/12/2026
-// Remarque: quatre choses seulement, et ce sont celles de la fiche : les icônes
+// Rôle : cas de test du module d'icônes .
+// Remarque: quatre choses seulement, et ce sont celles de la règle métier: les icônes
 //           se rendent, aucune ne manque dans la ressource, l'état désactivé
 //           DIFFÈRE de l'état normal, et une icône posée suit le changement de
 //           thème. Le jugement esthétique (« les pictogrammes se ressemblent-ils ? »)
@@ -145,8 +144,8 @@ private slots:
     // -----------------------------------------------------------------------
     void le_module_annonce_les_icones_attendues()
     {
-        // 36 depuis le 10/12 : les 34 du sprint 02 + le soleil et la lune de la bascule
-        // clair / sombre (BO-4). Le compte est ecrit ici pour qu'un ajout d'icone se voie.
+        // 36 depuis le 10/12 : les 34 + le soleil et la lune de la bascule
+        // clair / sombre. Le compte est ecrit ici pour qu'un ajout d'icone se voie.
         QCOMPARE(Icones::toutes().size(), 36);
         // Aucun doublon : deux noms sur le même fichier donneraient 34 entrées
         // mais 33 images, et personne ne le verrait.
@@ -183,7 +182,7 @@ private slots:
                          qPrintable(QStringLiteral("%1 : pixmap nul à %2 px")
                                         .arg(Icones::nom(nom)).arg(taille)));
                 // Deux fois la résolution demandée : c'est ce qui rend l'icône nette
-                // à 125 % et 150 % (D-ICONES).
+                // à 125 % et 150 %.
                 QCOMPARE(image.devicePixelRatio(), 2.0);
                 QVERIFY2(pixels_opaques(image) > 0,
                          qPrintable(QStringLiteral("%1 : rien n'est dessiné à %2 px")

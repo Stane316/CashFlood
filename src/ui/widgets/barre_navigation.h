@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // barre_navigation.h
-// Rôle    : la barre de navigation en bas de la fenêtre (composant C11 du chantier
-//           M8-U). Cinq destinations, un séparateur, une seule destination active, un menu
+// Rôle : la barre de navigation en bas de la fenêtre (composant du chantier
+//           interface). Cinq destinations, un séparateur, une seule destination active, un menu
 //           par destination et une pastille d'alerte.
-// Module  : M8-U (design I, S8a)   Auteur : Stane   Date : 07/12/2026
 // Remarque : ce composant ne connaît AUCUNE page : il annonce « on a demandé la destination 3 »
 //            et la fenêtre décide. C'est ce qui permet de remplacer le contenant sans toucher
 //            aux cinq afficher_page(0..4).
@@ -27,7 +26,7 @@
 
 class DockNavigation;
 
-// Les mesures de la barre, nommées une seule fois (RT-15). Elles viennent de la lecture de la
+// Les mesures de la barre, nommées une seule fois. Elles viennent de la lecture de la
 // référence React Bits (tuile 46, grossissement 1,35, panneau 60, écart 16) et de deux constats
 // du 07/12 : les tuiles étaient trop petites et trop serrées.
 namespace BarreNavigationMesures {
@@ -73,7 +72,7 @@ public:
     void set_page_courante(int page);
 
 public slots:
-    // BO-4 (10/12) : les icônes du dock portent des couleurs lues à la construction
+    // (10/12) : les icônes du dock portent des couleurs lues à la construction
     // (texte secondaire / accent). Sans ce slot, un passage en sombre laissait des
     // pictogrammes sombres sur un panneau sombre. Il reconstruit les éléments ET redemande
     // au dock de relire ses deux teintes cachées.

@@ -1,4 +1,4 @@
-# Projet de tests des NOTIFICATIONS EPHEMERES (sprint 07, N-6), separe de tests.pro.
+# Projet de tests des NOTIFICATIONS EPHEMERES, separe de tests.pro.
 #
 # Pourquoi un dixieme projet : test_toast.cpp porte son propre QTEST_MAIN, et un projet ne
 # peut pas avoir deux main(). Il faut aussi le socle visuel (theme, jetons, icones) sans la

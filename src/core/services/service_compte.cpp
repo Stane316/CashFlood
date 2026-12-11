@@ -1,12 +1,11 @@
 // ----------------------------------------------------------------------------
 // service_compte.cpp
 // Role : appliquer les regles metier des comptes, puis deleguer le stockage au depot.
-// Module : M2 (comptes) Exigences : EX-C1, EX-C2, EX-C3, EX-C4, RM-C1, RM-C2, RM-C3
-// Auteur : Flavia Date : 01/12/2026
+//
 //          CORRIGE le 02/12/2026 (audit B3) :
 //          1. QVector -> QList (5 occurrences) : le depot livre renvoie QList<Compte>
-//             et prend const QList<int>& (defaut M2-5, la branche ne compilait pas).
-//          2. creer() : ordre = dernier ordre + 1 au lieu de taille + 1 (defaut M2-8 :
+//             et prend const QList<int>& (defaut comptes, la branche ne compilait pas).
+//          2. creer: ordre = dernier ordre + 1 au lieu de taille + 1 (defaut comptes:
 //             avec des ordres 5 et 6, taille + 1 donnait 3 et le compte passait devant).
 //          Aucune autre ligne n'a change.
 // ----------------------------------------------------------------------------
@@ -21,7 +20,7 @@
 
 namespace
 {
-// Longueur maximale du nom d'un compte (RM-C1).
+// Longueur maximale du nom d'un compte.
 const int LONGUEUR_NOM_MAXIMUM = 50;
 }
 
@@ -57,7 +56,7 @@ int ServiceCompte::nombre_transactions(int compte_id) const
 
 Resultat ServiceCompte::creer(const QString &nom, qint64 solde_initial)
 {
-    // RM-C1 : les espaces de debut et de fin ne font pas partie du nom.
+    // les espaces de debut et de fin ne font pas partie du nom.
     const QString nom_nettoye = nom.trimmed();
 
     const Resultat verification = verifier_nom(nom_nettoye, 0);
@@ -68,9 +67,9 @@ Resultat ServiceCompte::creer(const QString &nom, qint64 solde_initial)
 
     Compte compte;
     compte.nom = nom_nettoye;
-    compte.solde_initial = solde_initial;       // RM-C2 : entier, negatif autorise
+    compte.solde_initial = solde_initial;       // entier, negatif autorise
 
-    // RM-C3 : le nouveau compte va en dernier. On part du DERNIER ordre, pas du nombre de
+    // le nouveau compte va en dernier. On part du DERNIER ordre, pas du nombre de
     // comptes : si un trou existe (compte supprime par le depot directement, ordre pose a
     // la main), « taille + 1 » placerait le nouveau compte devant les anciens.
     const QList<Compte> comptes = lister();
@@ -82,7 +81,7 @@ Resultat ServiceCompte::creer(const QString &nom, qint64 solde_initial)
         return Resultat::erreur(tr("Impossible d'enregistrer le compte."));
     }
 
-    emit comptes_modifies();                    // S5 : un signal, apres le succes
+    emit comptes_modifies();                    // un signal, apres le succes
     return Resultat::ok(id);
 }
 
@@ -104,7 +103,7 @@ Resultat ServiceCompte::modifier(const Compte &compte)
 
     Compte modifie = compte;
     modifie.nom = nom_nettoye;
-    modifie.ordre = existant.ordre;             // RM-C3 : modifier ne change pas l'ordre
+    modifie.ordre = existant.ordre;             // modifier ne change pas l'ordre
 
     if (!m_depotCompte->mettre_a_jour(modifie))
     {
@@ -122,7 +121,7 @@ Resultat ServiceCompte::supprimer(int id)
         return Resultat::erreur(tr("Ce compte n'existe plus."));
     }
 
-    // R-TX : c'est le service qui ouvre la transaction, jamais le depot.
+    // c'est le service qui ouvre la transaction, jamais le depot.
     if (!m_gestionnaireBase->commencer())
     {
         return Resultat::erreur(tr("Impossible de démarrer la suppression du compte."));
@@ -134,7 +133,7 @@ Resultat ServiceCompte::supprimer(int id)
         return Resultat::erreur(tr("Impossible de supprimer le compte."));
     }
 
-    // RM-C3 : les comptes restants reprennent les ordres 1, 2, 3...
+    // les comptes restants reprennent les ordres 1, 2, 3...
     QList<int> ids;
     const QList<Compte> restants = m_depotCompte->lister();
     ids.reserve(restants.size());
@@ -180,7 +179,7 @@ Resultat ServiceCompte::deplacer(int id, DirectionDeplacement direction)
 
     const int voisin = (direction == haut) ? position - 1 : position + 1;
 
-    // Aux extremites : rien a faire, et ce n'est pas une erreur (RM-C3).
+    // Aux extremites : rien a faire, et ce n'est pas une erreur.
     if (voisin < 0 || voisin >= comptes.size())
     {
         return Resultat::ok();

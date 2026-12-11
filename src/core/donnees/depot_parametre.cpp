@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // depot_parametre.cpp
 // Rôle    : requêtes SQL de la table « parametres ».
-// Module  : M5 (budgets et réglages)   Auteur : Stane   Date : 01/12/2026
 // ----------------------------------------------------------------------------
 #include "depot_parametre.h"
 

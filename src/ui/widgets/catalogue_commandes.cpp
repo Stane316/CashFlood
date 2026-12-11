@@ -1,5 +1,4 @@
 // Rôle : construire et filtrer le catalogue sans effectuer de geste utilisateur.
-// Module : S11   Auteur : équipe Ca$hfl00d
 #include "catalogue_commandes.h"
 #include "core/texte_recherche.h"
 #include <QObject>

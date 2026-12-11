@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_agregats_graphiques.cpp
-// Rôle    : les deux series des graphiques (BO-1, S11b) disent-elles la verite ?
-// Module  : BO-1 (graphiques sous garde)   Auteur : Stane   Date : 08/12/2026
+// Rôle : les deux series des graphiques disent-elles la verite ?
 //
 // Ces tests vivent dans tests.pro : ils ne creent aucun widget, seulement des donnees.
 // C'est la contrepartie de la regle du produit — une somme se teste dans le service,
@@ -196,7 +195,7 @@ private slots:
     void les_series_repondent_zero_sans_service_pret()
     {
         // Un service construit sans depot doit repondre par une liste vide, jamais
-        // planter : meme convention que les trois chiffres de S9a.
+        // planter : meme convention que les trois chiffres de.
         ServiceBudget orphelin(nullptr, nullptr, nullptr, nullptr);
         QVERIFY(orphelin.depenses_par_categorie(jour_de_reference()).isEmpty());
         QVERIFY(orphelin.totaux_par_mois(jour_de_reference(), 6).isEmpty());

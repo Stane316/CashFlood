@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_importateur_csv.cpp
-// Tests du parseur CSV S14. Les validations métier et l'écriture sont testées séparément.
+// Tests du parseur CSV. Les validations métier et l'écriture sont testées séparément.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 

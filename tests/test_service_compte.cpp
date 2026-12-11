@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_service_compte.cpp
-// Role : verifier les regles metier des comptes (RM-C1 a RM-C3) et le signal S5.
-// Module : M2 (comptes) Exigences : EX-C1 a EX-C4, RM-C1 a RM-C3
-// Auteur : audit du 02/12/2026 (etape B3) — ces tests n'existaient pas dans la branche
-//          m2-comptes : le service y etait livre sans un seul cas de test (defaut M2-7).
+// Role : verifier les regles metier des comptes et le signal.
+//
+//          comptes: le service y etait livre sans un seul cas de test (defaut comptes).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>
@@ -75,7 +74,7 @@ private slots:
         m_gestionnaire.fermer();
     }
 
-    // --- RM-C1 : le nom ---
+    // --- le nom ---
 
     void lister_est_vide_au_depart()
     {
@@ -141,7 +140,7 @@ private slots:
         QVERIFY(!m_service->creer(QStringLiteral("   wave   "), 0).est_succes());
     }
 
-    // --- RM-C3 : l'ordre ---
+    // --- l'ordre ---
 
     void la_creation_place_le_compte_en_dernier()
     {
@@ -237,9 +236,9 @@ private slots:
 
     void la_suppression_emporte_les_transactions_du_compte()
     {
-        // Comportement attendu du depot (D-07, cascade). Ce que le service NE fait PAS :
-        // demander confirmation ou annoncer le nombre de transactions (defaut M2-9, a
-        // traiter en M2-U3). Ce test fixe le comportement actuel pour le rendre visible.
+        // Comportement attendu du depot (cascade). Ce que le service NE fait PAS :
+        // demander confirmation ou annoncer le nombre de transactions (defaut comptes, a
+        // traiter en comptes). Ce test fixe le comportement actuel pour le rendre visible.
         QVERIFY(m_service->creer(QStringLiteral("Wave"), 0).est_succes());
         const int id = identifiants().first();
 
@@ -306,7 +305,7 @@ private slots:
         QCOMPARE(resultat.message(), QStringLiteral("Un compte porte déjà ce nom."));
     }
 
-    // --- S5 : le signal ---
+    // --- le signal ---
 
     void la_creation_reussie_emet_un_signal()
     {
@@ -325,11 +324,11 @@ private slots:
         QVERIFY(!m_service->creer(QStringLiteral("    "), 0).est_succes());
         QCOMPARE(espion.count(), 0);
     }
-    // --- S2c : les deux lectures que les pages faisaient a travers le depot ---
+    // --- les deux lectures que les pages faisaient a travers le depot ---
 
     void le_solde_additionne_revenus_et_depenses()
     {
-        // Depuis S2c, la page des comptes ne calcule plus le solde elle-meme : elle appelle
+        // Depuis, la page des comptes ne calcule plus le solde elle-meme : elle appelle
         // ce service. Le calcul deplace est donc fixe ici, une fois pour toutes.
         QVERIFY(m_service->creer(QStringLiteral("Courant"), 10000).est_succes());
         const Compte compte = m_service->lister().first();
@@ -357,7 +356,7 @@ private slots:
 
     void le_nombre_de_transactions_est_celui_du_depot()
     {
-        // S2c : c'est le nombre que la confirmation de suppression annonce avant d'agir.
+        // c'est le nombre que la confirmation de suppression annonce avant d'agir.
         QVERIFY(m_service->creer(QStringLiteral("Livret"), 0).est_succes());
         const Compte compte = m_service->lister().first();
         QCOMPARE(m_service->nombre_transactions(compte.id), 0);

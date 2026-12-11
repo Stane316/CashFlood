@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_service_import_transactionnel.cpp
-// Contrat S14 : lot atomique et notifications regroupées via ServiceTransaction.
+// Contrat : lot atomique et notifications regroupées via ServiceTransaction.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlQuery>

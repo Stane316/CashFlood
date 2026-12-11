@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // main_tests_ui.cpp
 // Rôle    : le main() unique des tests d'INTERFACE qui utilisent le registre.
-// Module  : socle des tests (BO-3, BO3-02)
-// Auteur  : Stane            Date : 08/12/2026
+//
 // Remarque: main_tests.cpp crée un QCoreApplication, ce qui suffit au coeur mais interdit
 //           QPixmap et QWidget. Les deux projets de tests d'interface déjà présents
 //           (tests_ui, tests_dock) portent chacun un QTEST_MAIN et n'ont donc qu'une classe ;

@@ -1,11 +1,9 @@
 // ----------------------------------------------------------------------------
 // page_budgets.h
-// Role : la page « Budgets » : le suivi de chaque budget sur la periode en cours, avec les
-//        boutons Nouveau / Modifier / Supprimer et l'acces aux reglages. Etape U4 de la fiche
-//        M5, abonnements de l'etape U6.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
+// Rôle : afficher les budgets de la période en cours, avec les actions de création,
+// modification et suppression, ainsi qu'un accès aux réglages.
 // Remarque : la page ne calcule RIEN. Elle affiche ce que ServiceBudget::progressions()
-//            fournit (RT-01) ; l'arrondi, le reste et le depassement viennent du modele.
+// fournit ; l'arrondi, le reste et le depassement viennent du modele.
 // ----------------------------------------------------------------------------
 #ifndef PAGE_BUDGETS_H
 #define PAGE_BUDGETS_H
@@ -36,9 +34,9 @@ class PageBudgets : public QWidget
     Q_OBJECT
 
 public:
-    // Les six services de l'etape U6 : budgets et categories pour l'affichage, reglages pour le
-    // jour de debut, et les trois autres pour que la page dise la verite quand une depense, un
-    // compte ou une remise a zero change les chiffres.
+    // Les services fournissent les budgets et catégories à afficher, les paramètres de période
+    // ainsi que les données de transactions, comptes et épargne nécessaires au recalcul des
+    // montants après chaque opération pertinente.
     PageBudgets(ServiceBudget *service_budget, ServiceCategorie *service_categorie,
                 ServiceParametres *service_parametres, ServiceTransaction *service_transaction,
                 ServiceCompte *service_compte, ServiceDonnees *service_donnees,
@@ -50,12 +48,12 @@ public:
     bool selection_active() const { return id_selectionne() > 0; }
 
 public slots:
-    // Reconstruit tout l'affichage depuis les services (RT-14 : jamais de mise a jour
+    // Reconstruit tout l'affichage depuis les services (jamais de mise a jour
     // partielle). Appelee par les signaux, jamais par les boutons de la page.
     void recharger();
 
 public slots:
-    // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
+    // Raccourcis clavier : la fenêtre transmet Ctrl+N, Suppr, F5 et Échap
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
     // d'un geste le declare quand meme : son slot ne fait rien, et le menu reste utilisable.
     void action_principale();   // Ctrl+N : le geste principal de l'ecran

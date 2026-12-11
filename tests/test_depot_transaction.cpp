@@ -1,11 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_depot_transaction.cpp
-// Rôle    : vérifie l'étage D de M4 (DepotTransaction), étapes D1 à D7.
-// Module  : M4 (transactions)         Exigences : EX-T1 à T5 · EX-R2
-// Auteur  : Fulbert                   Date : 02/12/2026
-// Remarque: base « :memory: » à chaque test : aucun fichier partagé, aucun test
-//           ne dépend de l'ordre des autres. Les règles métier (RM-T1 à RM-T4)
-//           ne sont PAS testées ici : elles appartiennent à ServiceTransaction.
+// Rôle: vérifie l'étage D de transactions (DepotTransaction), étapes D1 à D7.
+//
+// Remarque : chaque test utilise une base « :memory: » indépendante et ne dépend pas de son
+// ordre d'exécution. Les règles métier sont vérifiées par ServiceTransaction.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlDatabase>
@@ -85,7 +83,7 @@ private:
         return depot.inserer(transaction) > 0;
     }
 
-    // Jeu d'essai commun de la fiche M4, § 3.2 : six transactions, un compte.
+    // Jeu de données commun : six transactions associées à un compte.
     static bool preparer_jeu(GestionnaireBase &gestionnaire,
                              DepotTransaction &depot,
                              JeuEssai &jeu)
@@ -196,7 +194,7 @@ private slots:
 
         const int identifiant = depot.inserer(transaction);
         QVERIFY(identifiant > 0);
-        // L'apostrophe est le piège des requêtes concaténées (RT-05) : elle doit
+        // L'apostrophe est le piège des requêtes concaténées : elle doit
         // passer par addBindValue, à l'écriture comme à la lecture.
         QCOMPARE(depot.trouver(identifiant).description, QStringLiteral("L'achat d'Élise"));
     }
@@ -634,7 +632,7 @@ private slots:
 
         FiltreTransactions avec_texte;
         avec_texte.texte = QStringLiteral("Salaire");
-        // Le texte est un critère de M6, pas du socle M4 : il ne filtre pas ici.
+        // Le texte est un critère de recherche, pas du socle transactions: il ne filtre pas ici.
         QCOMPARE(depot.lister(avec_texte).size(), 6);
     }
 

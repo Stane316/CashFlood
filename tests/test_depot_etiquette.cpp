@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_depot_etiquette.cpp
-// Role    : l'etage D des etiquettes (schema v4) : CRUD, liaisons many-to-many, cascades,
+// Role : l'etage D des etiquettes (schema) : CRUD, liaisons many-to-many, cascades,
 //           et le filtre par etiquette cote requete.
-// Module  : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // Remarque: base « :memory: » a chaque test. Aucune regle metier ici (elles sont dans
 //           test_service_etiquette) : ce fichier verifie ce que le SQL fait vraiment,
 //           y compris les deux cascades, qui ne se voient pas dans le code C++.
@@ -341,7 +340,7 @@ private slots:
         QVERIFY(transactions.mettre_a_jour(relue));
         QVERIFY(transactions.trouver(id).etiquettes_ids.isEmpty());
 
-        // Restauration (sprint 07) : l'operation revient avec ses etiquettes.
+        // Restauration : l'operation revient avec ses etiquettes.
         Transaction a_restaurer = transactions.trouver(id);
         a_restaurer.etiquettes_ids = QList<int>() << remb;
         QVERIFY(transactions.supprimer(id));

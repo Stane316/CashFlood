@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // service_donnees.cpp
-// Rôle    : sauvegarder la base puis effacer les données, dans cet ordre (M7, S1).
-// Module  : M7 (réinitialisation et sauvegarde)   Exigences : EX-D1 à EX-D3 · RM-D1 · RM-D2 · D-11
-// Auteur  : Fulbert                     Date : 03/12/2026
-// Remarque: la sauvegarde copie un fichier : elle se fait HORS de toute transaction SQL (R-TX).
+// Rôle: sauvegarder la base puis effacer les données, dans cet ordre (sauvegarde).
+//
+// Remarque: la sauvegarde copie un fichier : elle se fait HORS de toute transaction SQL.
 //           La réinitialisation, elle, est déjà groupée par GestionnaireBase::vider_donnees().
 // ----------------------------------------------------------------------------
 #include "service_donnees.h"
@@ -47,7 +46,7 @@ bool meme_chemin(const QString &gauche, const QString &droite)
 
 // Lit la version de schéma d'un fichier SQLite, ou -1 s'il n'est pas lisible. La connexion
 // est ouverte, utilisée puis retirée DANS cette fonction : aucune copie de QSqlDatabase
-// ne survit (RT-19).
+// ne survit.
 int lire_version_schema(const QString &chemin)
 {
     const QString nom_connexion = QStringLiteral("cashflood_verif_sauvegarde");
@@ -148,7 +147,7 @@ bool ServiceDonnees::copier_la_base(const QString &source, const QString &partie
     // Le mode de journalisation décide de ce qu'est « la base » : en "delete", tout est dans le
     // fichier ".db" ; en WAL, les dernières transactions vivent dans le fichier "-wal" tant
     // qu'aucun point de reprise n'a eu lieu. Copier le seul ".db" donnerait alors une sauvegarde
-    // silencieusement incomplète (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
+    // silencieusement incomplète (mesuré au sauvegarde: 1 compte dans la base, 0 dans la copie).
     bool en_wal = false;
     QSqlQuery mode(m_gestionnaire->base());
     if (mode.exec(QStringLiteral("PRAGMA journal_mode")) && mode.next()) {
@@ -236,7 +235,7 @@ Resultat ServiceDonnees::sauvegarder(const QString &destination)
 Resultat ServiceDonnees::reinitialiser(const QString &destination_sauvegarde)
 {
     // Sauvegarde HORS de toute transaction SQL : elle copie un fichier, elle n'écrit rien dans
-    // la base. Si elle échoue, on s'arrête ici et AUCUNE donnée n'est effacée (RM-D2).
+    // la base. Si elle échoue, on s'arrête ici et AUCUNE donnée n'est effacée.
     const Resultat sauvegarde = sauvegarder(destination_sauvegarde);
     if (!sauvegarde.est_succes()) {
         return Resultat::erreur(tr("%1 Rien n'a été effacé.").arg(sauvegarde.message()));
@@ -257,7 +256,7 @@ Resultat ServiceDonnees::reinitialiser_sans_sauvegarde()
     }
 
     // Signal émis après le succès seulement : un échec de vider_donnees() ne doit pas faire
-    // croire aux pages que la base a été réinitialisée (RT-17).
+    // croire aux pages que la base a été réinitialisée.
     emit donnees_reinitialisees();
     return Resultat::ok();
 }

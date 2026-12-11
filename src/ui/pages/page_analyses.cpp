@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_analyses.cpp
 // Rôle : cartes d'analyse conditionnelles et calendrier thermique.
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include "page_analyses.h"
 #include <QHBoxLayout>

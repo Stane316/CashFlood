@@ -1,4 +1,4 @@
-// Règles métier des objectifs et versements explicites d'épargne (S13, N-8).
+// Règles métier des objectifs et versements explicites d'épargne.
 #ifndef SERVICE_EPARGNE_H
 #define SERVICE_EPARGNE_H
 

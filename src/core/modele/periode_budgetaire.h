@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // periode_budgetaire.h
 // Rôle    : une periode de suivi d'un budget : un « mois » qui commence au jour choisi (1 a 28).
-// Module  : M5 (budgets)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #ifndef PERIODE_BUDGETAIRE_H
 #define PERIODE_BUDGETAIRE_H

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // palette.h
 // Role : les deux jeux de couleurs du produit (clair et sombre), et rien d'autre.
-// Module : refonte du design, Lot 1 (sprint 01)   Auteur : Stane   Date : 09/12/2026
 // Remarque : c'est le SEUL fichier, avec palette.cpp, ou une couleur est ecrite.
 //            theme.cpp ne fait que lire la palette courante ; aucun widget n'ecrit
 //            de couleur. Les noms des membres disent l'USAGE, pas la teinte :
@@ -71,13 +70,13 @@ struct Palette
     static Palette sombre();
 };
 
-// --- Les teintes de l'interrupteur de theme (correctif 11) -------------------
+// --- Teintes de l'interrupteur de thème -------------------------------------
 // C'est le SEUL bloc qui ne depend pas du mode, et c'est voulu : ces six teintes sont
 // celles du composant de JkHuger (Uiverse.io, licence MIT), pas celles du produit. Un
 // interrupteur qui changerait de couleurs avec le theme ne dirait plus rien : sa piste est
 // l'information (nuit bleu marine / jour cyan), et elle doit rester la meme en clair comme
 // en sombre. Elles vivent ici pour la meme raison que les autres : aucune couleur ecrite
-// dans un .cpp (regle RT-02, verifiee par tests_theme).
+// dans un.cpp (regle, verifiee par tests_theme).
 struct TeintesInterrupteur
 {
     QString glissiere_sombre;   // background rgb(4,52,73)   — piste, mode sombre

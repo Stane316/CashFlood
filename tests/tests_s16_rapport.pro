@@ -1,4 +1,4 @@
-# Tests d'intégration S16 : service de rapport et génération PDF / repli HTML.
+# Tests d'intégration : service de rapport et génération PDF / repli HTML.
 QT += core gui widgets sql testlib
 !contains(CONFIG, no_printsupport):qtHaveModule(printsupport) {
     QT += printsupport

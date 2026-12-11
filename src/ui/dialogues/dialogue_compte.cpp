@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_compte.cpp
 // Role : implementation de dialogue_compte.h.
-// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_compte.h"
 #include "ui_dialogue_compte.h"
@@ -24,8 +23,8 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     , m_existant(existant)
 {
     m_ui->setupUi(this);
-    // La maquette reserve une hauteur fixe ; on laisse la disposition calculer la taille
-    // exacte du dialogue, sinon une bande vide apparait sous les boutons.
+    // Laisser la disposition calculer la taille exacte du dialogue pour éviter une bande vide
+    // sous les boutons.
     m_ui->disposition_principale->setSizeConstraint(QLayout::SetFixedSize);
 
     const bool creation = m_existant.id == 0;
@@ -36,8 +35,8 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     m_ui->etiquette_erreur->clear();
 
-    // C3 : deux messages d'erreur, places SOUS leur champ. L'etiquette globale de la
-    // maquette reste en place mais ne sert plus (on ne dit plus « erreur » sans dire ou).
+    // Afficher les messages d'erreur sous les champs concernés plutôt que dans une étiquette
+    // générale qui ne préciserait pas où se trouve le problème.
     m_ui->etiquette_erreur->setVisible(false);
     m_erreur_nom = new QLabel(this);
     m_erreur_nom->setObjectName(QStringLiteral("erreurChamp"));
@@ -68,7 +67,7 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     disposition_solde->addWidget(m_erreur_solde);
     m_ui->disposition_champs->setWidget(1, QFormLayout::FieldRole, conteneur_solde);
 
-    // C14 (13/12/2026) : plus de zero PRE-REMPLI. Il fallait le supprimer avant de taper
+    // (13/12/2026) : plus de zero PRE-REMPLI. Il fallait le supprimer avant de taper
     // le premier chiffre ; c'est desormais un texte fantome, qui s'efface a la premiere
     // frappe. Sur un compte neuf, le champ est donc VIDE, et vide vaut 0 : creer un compte
     // sans argent reste possible sans rien effacer.
@@ -82,13 +81,13 @@ DialogueCompte::DialogueCompte(ServiceCompte *service, const Compte &existant, Q
     m_ui->champ_solde_initial->setToolTip(
         tr("Solde du compte à sa création. Laisser vide pour un compte à 0."));
 
-    // Un solde initial PEUT etre negatif (RM-C2) : ce champ-la accepte le signe moins,
+    // Un solde initial PEUT etre negatif : ce champ-la accepte le signe moins,
     // les autres champs de montant du produit ne l'acceptent pas.
     m_saisie_solde = ChampMontant::installer(m_ui->champ_solde_initial, m_erreur_solde, true);
 
     if (!creation) {
         m_ui->champ_nom->setText(m_existant.nom);
-        // Le montant est affiche avec la meme fonction que partout (RT-02) : l'utilisateur
+        // Le montant est affiche avec la meme fonction que partout : l'utilisateur
         // relit exactement ce qu'il a lu dans la liste.
         m_ui->champ_solde_initial->setText(formater_montant(m_existant.solde_initial));
     }
@@ -135,13 +134,13 @@ void DialogueCompte::valider()
 
     // Champ vide = compte a 0 (cas reel : un compte qu'on vient d'ouvrir). C'est la seule
     // valeur ou l'on accepte l'absence de frappe ; un « 0 » tape a la main reste un
-    // montant nul, et il est accepte ici aussi -- un solde initial nul est legitime,
-    // contrairement au montant d'une operation (voir le bilan C14, § 2).
+    // montant nul, et il est accepté ici aussi. Un solde initial nul est valide, contrairement
+    // au montant d'une opération.
     const QString texte_solde = m_ui->champ_solde_initial->text().trimmed();
     bool lisible = texte_solde.isEmpty();
     const qint64 solde = texte_solde.isEmpty() ? 0 : lire_montant(texte_solde, &lisible);
     if (!lisible) {
-        // Le message est sous LE champ fautif, pas sous le formulaire (C3).
+        // Le message est sous LE champ fautif, pas sous le formulaire.
         montrer_erreur(m_erreur_solde, tr("Le solde initial doit être un montant valide."));
         m_ui->champ_solde_initial->setFocus();
         m_ui->champ_solde_initial->selectAll();
@@ -160,7 +159,7 @@ void DialogueCompte::valider()
 
     if (!resultat.est_succes()) {
         // Le message vient du service : l'interface ne reecrit aucune regle metier.
-        // Toutes les regles de RM-C1 a RM-C3 portent sur le NOM (obligatoire, 50
+        // Toutes les regles de a portent sur le NOM (obligatoire, 50
         // caracteres, pas de doublon) : le message va donc sous le champ du nom.
         montrer_erreur(m_erreur_nom, resultat.message());
         m_ui->champ_nom->setFocus();

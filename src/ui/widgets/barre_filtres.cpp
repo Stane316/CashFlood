@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // barre_filtres.cpp
 // Role : implementation de barre_filtres.h.
-// Module : M6 (recherche et filtres)   Auteur : Stane   Date : 03/12/2026 (lot L7)
 // ----------------------------------------------------------------------------
 #include "barre_filtres.h"
 
@@ -32,7 +31,7 @@
 namespace {
 // Pause, en millisecondes, apres la derniere lettre tapee avant de lancer la recherche :
 // assez courte pour paraitre immediate, assez longue pour ne pas relancer a chaque touche.
-// Nommee (RT-15) : jamais 300 en clair dans le code.
+// Nommee : jamais 300 en clair dans le code.
 const int DELAI_TEXTE_MS = 300;
 
 }  // namespace
@@ -48,7 +47,7 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
 {
     m_ui->setupUi(this);
 
-    // S8b : la barre vit DANS la page, qui a deja ses marges. Les 9 px par defaut de Qt
+    // la barre vit DANS la page, qui a deja ses marges. Les 9 px par defaut de Qt
     // faisaient 18 px de marge doublee, pris sur la hauteur du tableau (mesure du 07/12 :
     // la barre occupait 141 px, dont 18 de marge inutile).
     m_ui->verticalLayout->setContentsMargins(0, 0, 0, 0);
@@ -59,23 +58,22 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     afficher_erreur(QString());
 
-    // C14 : les deux bornes de montant n'acceptent que des chiffres, et le disent dans
+    // les deux bornes de montant n'acceptent que des chiffres, et le disent dans
     // l'etiquette d'erreur de la barre (celle qui sert deja aux bornes incoherentes).
     m_saisie_montant_min = ChampMontant::installer(m_ui->champ_montant_min,
                                                    m_ui->etiquette_erreur, false);
     m_saisie_montant_max = ChampMontant::installer(m_ui->champ_montant_max,
                                                    m_ui->etiquette_erreur, false);
 
-    // BO-3 (CO-9) : la liste des categories porte la pastille de chacune. Le delegue est pose
+    // la liste des categories porte la pastille de chacune. Le delegue est pose
     // une fois ; les icones sont reposees a chaque remplissage (rafraichir_listes() y repasse).
     m_ui->liste_deroulante_categorie->setItemDelegate(
         new DeleguePastille(m_ui->liste_deroulante_categorie));
     m_ui->liste_deroulante_categorie->setIconSize(
         QSize(DeleguePastille::COTE_PASTILLE, DeleguePastille::COTE_PASTILLE));
 
-    // Sprint 08 : le critere « Etiquette » est cree ICI, au code. Il n'entre pas dans le .ui
-    // (critere de sortie du sprint) et il vit sur sa propre ligne de la zone repliee, posee
-    // par installer_bouton_filtres().
+    // Le critère « Étiquette » est ajouté dynamiquement sur sa propre ligne dans la zone
+    // repliable créée par installer_bouton_filtres().
     {
         auto *ligne = new QWidget(this);
         ligne->setObjectName(QStringLiteral("ligne_etiquette"));
@@ -124,7 +122,7 @@ BarreFiltres::BarreFiltres(ServiceCompte *comptes, ServiceCategorie *categories,
     connect(m_ui->case_date_max, &QCheckBox::toggled, this, &BarreFiltres::sur_critere_modifie);
 
     // Les montants attendent la FIN de la saisie : on n'interprete pas « 1 », puis « 10 »,
-    // puis « 100 » a chaque chiffre (fiche M6, U2).
+    // puis « 100 » a chaque chiffre (règle de recherche).
     connect(m_ui->champ_montant_min, &QLineEdit::editingFinished,
             this, &BarreFiltres::emettre_filtre);
     connect(m_ui->champ_montant_max, &QLineEdit::editingFinished,
@@ -174,7 +172,7 @@ void BarreFiltres::rafraichir_listes()
         }
         remplir_listes();
 
-        // Etiquette supprimee (R-17) : la liste retombe sur sa valeur neutre, et le compteur
+        // Etiquette supprimee : la liste retombe sur sa valeur neutre, et le compteur
         // du bouton le dit -- comme pour les categories.
         if (m_liste_etiquettes != nullptr) {
             const int ligne = m_liste_etiquettes->findData(etiquette_id);
@@ -182,7 +180,7 @@ void BarreFiltres::rafraichir_listes()
         }
 
         // findData rend -1 quand la ligne a disparu : on retombe alors sur l'entree 0,
-        // qui est la valeur neutre (c'est exactement ce que demande R-17).
+        // qui est la valeur neutre (c'est exactement ce que demande).
         const int ligne_compte = m_ui->liste_deroulante_compte->findData(compte_id);
         m_ui->liste_deroulante_compte->setCurrentIndex(ligne_compte >= 0 ? ligne_compte : 0);
 
@@ -193,8 +191,8 @@ void BarreFiltres::rafraichir_listes()
         m_ui->liste_deroulante_type->setCurrentIndex(ligne_type >= 0 ? ligne_type : 0);
     }
 
-    // Une liste qui retombe sur sa valeur neutre (categorie supprimee, R-17) fait tomber
-    // un critere : le compteur du bouton doit le dire, meme si personne n'a rien clique.
+    // Si une catégorie supprimée ramène une liste à sa valeur neutre, actualiser le compteur
+    // du bouton même si l'utilisateur n'a pas changé le filtre manuellement.
     mettre_a_jour_bouton_filtres();
 }
 
@@ -271,9 +269,8 @@ bool BarreFiltres::lire_filtre(FiltreTransactions *filtre, QString *erreur) cons
 {
     FiltreTransactions lu;
 
-    // Le texte fait partie du filtre depuis le lot L7 : la page le passe au service, qui
-    // le compare sans casse ni accents (M6-S1). Pas de trim() ici : c'est le service qui
-    // normalise les espaces (mots_de_recherche), une seule fois, a un seul endroit.
+    // La page transmet le texte au service, qui le compare sans tenir compte de la casse ni
+    // des accents. Ne pas supprimer les espaces ici : le service les normalise en un seul lieu.
     lu.texte = m_ui->champ_texte->text();
 
     lu.compte_id = m_ui->liste_deroulante_compte->currentData().toInt();
@@ -283,7 +280,7 @@ bool BarreFiltres::lire_filtre(FiltreTransactions *filtre, QString *erreur) cons
                           : 0;
     lu.type = TypeFiltre(m_ui->liste_deroulante_type->currentData().toInt());
 
-    // Une date sans sa case cochee n'est pas un critere : c'est tout l'interet des cases.
+    // N'inclure une date dans le filtre que si sa case est cochée.
     if (m_ui->case_date_min->isChecked()) {
         lu.date_min = m_ui->selecteur_date_min->date();
     }
@@ -381,13 +378,13 @@ void BarreFiltres::reinitialiser()
     activer_dates();
     // Plus rien a reinitialiser : le bouton le dit, au lieu de rester cliquable et muet.
     m_ui->bouton_reinitialiser->setEnabled(a_des_filtres());
-    // Sprint 03 : le libelle revient a « Filtres » — un compteur qui resterait a 3 apres
+    // le libelle revient a « Filtres » — un compteur qui resterait a 3 apres
     // une remise a zero serait un mensonge. La zone, elle, reste ouverte : l'utilisateur
     // est en train de la regarder.
     mettre_a_jour_bouton_filtres();
 }
 
-// --- Sprint 03 : replier les filtres avances ---------------------------------
+// --- replier les filtres avances ---------------------------------
 void BarreFiltres::installer_bouton_filtres()
 {
     if (m_bouton_filtres != nullptr) {
@@ -431,7 +428,7 @@ void BarreFiltres::installer_bouton_filtres()
     // saisie que l'utilisateur ne voit plus.
     m_ui->verticalLayout->removeItem(m_ui->ligne_messages);
     colonne->addLayout(m_ui->ligne_listes);
-    // Sprint 08 : la ligne du critere etiquette, entre les listes et les montants. Elle est
+    // la ligne du critere etiquette, entre les listes et les montants. Elle est
     // dans le conteneur repliable comme les autres : replier ne perd donc pas le critere.
     if (m_ligne_etiquette != nullptr) {
         colonne->addWidget(m_ligne_etiquette);
@@ -477,7 +474,7 @@ bool BarreFiltres::filtres_avances_visibles() const
 void BarreFiltres::definir_filtres_avances_visibles(bool visibles)
 {
     if (m_zone_filtres_avances == nullptr) {
-        return;   // pas encore installe : la barre est celle d'avant le sprint 03
+        return; // Les filtres avancés ne sont pas installés sur cette instance.
     }
 
     m_zone_filtres_avances->setVisible(visibles);
@@ -525,7 +522,7 @@ QVector<bool> BarreFiltres::criteres_avances() const
     // changement de valeur, parce que c'est bien elle qui filtre.
     QVector<bool> poses;
     poses.reserve(8);
-    // Sprint 08 : le critere etiquette est le huitieme. « Filtres · N » le compte donc
+    // le critere etiquette est le huitieme. « Filtres · N » le compte donc
     // comme les autres, sans une seconde definition du nombre de criteres.
     poses << (m_liste_etiquettes != nullptr && m_liste_etiquettes->currentIndex() > 0)
           << (m_ui->liste_deroulante_compte->currentIndex() > 0)
@@ -580,7 +577,7 @@ void BarreFiltres::emettre_filtre()
     if (!lire_filtre(&filtre, &erreur)) {
         // Rien n'est annonce : le tableau garde son contenu, le message dit pourquoi.
         m_erreur_de_saisie = true;
-        // SPRINT 03 : le champ fautif est un montant, donc il est dans la zone repliee.
+        // le champ fautif est un montant, donc il est dans la zone repliee.
         // Afficher le reproche sans ouvrir la zone laisserait l'utilisateur devant une
         // phrase sans champ pour la corriger. On ouvre, puis on montre.
         definir_filtres_avances_visibles(true);
@@ -588,7 +585,7 @@ void BarreFiltres::emettre_filtre()
         return;
     }
 
-    // On n'efface QUE notre propre message : un refus du service (RM-R1) est efface par
+    // On n'efface QUE notre propre message : un refus du service est efface par
     // la page, quand elle a valide le nouveau filtre.
     if (m_erreur_de_saisie) {
         m_erreur_de_saisie = false;
@@ -617,7 +614,7 @@ void BarreFiltres::sur_critere_modifie()
 void BarreFiltres::sur_reinitialiser()
 {
     reinitialiser();
-    // EX-R3 : la liste complete revient, et l'annonce part une seule fois.
+    // la liste complete revient, et l'annonce part une seule fois.
     emit filtre_modifie();
 }
 

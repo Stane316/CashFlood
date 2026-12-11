@@ -1,4 +1,4 @@
-// S20 : adaptation native de l'interaction AnimatedList, sans dependance React.
+// adaptation native de l'interaction AnimatedList, sans dependance React.
 #include "dialogue_accueil.h"
 #include "ui_dialogue_accueil.h"
 #include <QBoxLayout>
@@ -159,7 +159,7 @@ DialogueAccueil::DialogueAccueil(ServiceParametres *parametres, QWidget *parent)
     connect(m_ui->bouton_creer, &QPushButton::clicked, this, [this]() { done(Creer); });
     connect(m_ui->bouton_exemple, &QPushButton::clicked, this, [this]() { done(Exemple); });
     connect(m_ui->bouton_passer, &QPushButton::clicked, this, &QDialog::reject);
-    // Le combo historique reste synchronise pour les appelants et tests S09 existants.
+    // Le combo historique reste synchronise pour les appelants et tests existants.
     connect(m_ui->liste_deroulante_profil, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, [this](int i) { if (i >= 0) m_choix->setCurrentRow(i); });
     connect(Theme::notificateur(), &NotificateurTheme::theme_change, this, &DialogueAccueil::appliquer_theme);
@@ -175,7 +175,7 @@ void DialogueAccueil::construire_parcours()
     m_ui->etiquette_introduction->hide();
     m_ui->verticalLayout->removeItem(m_ui->formLayout);
     m_ui->etiquette_profil->hide(); m_ui->liste_deroulante_profil->hide();
-    // Ces boutons et objets S09 restent disponibles ; la nouvelle interface les commande.
+    // Ces boutons et objets restent disponibles ; la nouvelle interface les commande.
     m_ui->bouton_creer->hide(); m_ui->bouton_exemple->hide();
 
     m_etapes = new QStackedWidget(this); m_etapes->setObjectName(QStringLiteral("etapesAccueil"));

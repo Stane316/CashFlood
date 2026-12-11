@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_categorie.cpp
-// Rôle    : RM-K1 (nom et unicité) et suppression sûre des catégories (M3, étapes S1-S3, S6).
-// Module  : M3 (catégories)   Auteur : Stane (reprise de la tâche de Kiri — D8)   Date : 01/12/2026
+// Rôle: (nom et unicité) et suppression sûre des catégories (catégories, étapes).
 // ----------------------------------------------------------------------------
 #include "service_categorie.h"
 
@@ -55,7 +54,7 @@ int ServiceCategorie::nombre_transactions(int id) const
 Resultat ServiceCategorie::verifier_nom(const QString &nom, int ignorer_id,
                                         QString *nom_propre) const
 {
-    // RM-K1 : les espaces de debut et de fin sont retires AVANT toute autre verification,
+    // les espaces de debut et de fin sont retires AVANT toute autre verification,
     // sinon «  Transport  » passerait pour un nom different de « Transport ».
     const QString propre = nom.trimmed();
 
@@ -80,7 +79,7 @@ Resultat ServiceCategorie::verifier_nom(const QString &nom, int ignorer_id,
 
 QStringList ServiceCategorie::couleurs_prises() const
 {
-    // BO-3 (CO-6) : ce que la palette doit eviter. Une couleur vide n'occupe rien : deux
+    // ce que la palette doit eviter. Une couleur vide n'occupe rien : deux
     // categories sans couleur ne doivent pas etre comptees comme un doublon de « vide ».
     QStringList prises;
     const QList<Categorie> existantes = m_depot->lister();
@@ -104,14 +103,14 @@ Resultat ServiceCategorie::creer(const QString &nom, const QString &couleur)
         return controle;
     }
 
-    // BO-3 (CO-5) : la couleur est verifiee AVANT toute ecriture. Un refus ici ne laisse
+    // la couleur est verifiee AVANT toute ecriture. Un refus ici ne laisse
     // donc rien derriere lui — ni categorie a moitie creee, ni signal emis.
     if (!PaletteCategories::est_acceptee(couleur)) {
         return Resultat::erreur(
             tr("La couleur « %1 » n'est pas au format #RRGGBB.").arg(couleur));
     }
 
-    // CO-6 : une couleur vide recoit la premiere teinte libre de la palette. C'est le service
+    // une couleur vide recoit la premiere teinte libre de la palette. C'est le service
     // qui decide, pas l'interface : un appel venu d'ailleurs obtient la meme couleur.
     QString couleur_propre = PaletteCategories::normaliser(couleur);
     if (couleur_propre.isEmpty()) {
@@ -156,7 +155,7 @@ Resultat ServiceCategorie::renommer(int id, const QString &nom, const QString &c
         return controle;
     }
 
-    // BO-3 (CO-5) : meme regle qu'a la creation. Une couleur vide conserve celle qui est
+    // meme regle qu'a la creation. Une couleur vide conserve celle qui est
     // enregistree (l'interface passe un texte vide par defaut : renommer ne doit pas effacer
     // le choix fait), une couleur valide est ecrite en minuscules, une couleur mal ecrite est
     // refusee sans rien modifier.
@@ -227,7 +226,7 @@ Resultat ServiceCategorie::deplacer(int id, Sens sens)
     ordre[position] = ordre.at(cible);
     ordre[cible] = tampon;
 
-    // Un rang est ecrit par categorie : plusieurs lignes, donc une transaction SQL (R-TX).
+    // Un rang est ecrit par categorie : plusieurs lignes, donc une transaction SQL.
     if (!m_gestionnaire->commencer()) {
         return Resultat::erreur(tr("Impossible de démarrer le déplacement."));
     }
@@ -262,7 +261,7 @@ Resultat ServiceCategorie::supprimer(int id)
             tr("La catégorie « Divers » ne peut être ni renommée ni supprimée."));
     }
 
-    // S5, et c'est le point important : « Divers » est cherchée AVANT d'ouvrir quoi que ce
+    // et c'est le point important : « Divers » est cherchée AVANT d'ouvrir quoi que ce
     // soit. Si elle manquait (base abîmée, réinitialisation à venir), on ne peut pas
     // réaffecter ; on refuse alors en n'ayant rien touché du tout. Refuser après avoir ouvert
     // la transaction marcherait aussi, mais laisserait croire que quelque chose a été tenté.
@@ -273,7 +272,7 @@ Resultat ServiceCategorie::supprimer(int id)
                "ne peuvent pas être déplacées."));
     }
 
-    // S4 : une seule transaction SQL pour les deux écritures (RM-K2, R-TX). Entre le moment
+    // une seule transaction SQL pour les deux écritures. Entre le moment
     // où les opérations changent de catégorie et celui où la catégorie disparaît, personne ne
     // doit pouvoir lire un état intermédiaire.
     if (!m_gestionnaire->commencer()) {
@@ -281,7 +280,7 @@ Resultat ServiceCategorie::supprimer(int id)
     }
 
     // reaffecter_categorie() renvoie vrai même quand aucune opération n'est déplacée : une
-    // catégorie vide doit pouvoir être supprimée (RM-K2). Un échec ici est une vraie erreur.
+    // catégorie vide doit pouvoir être supprimée. Un échec ici est une vraie erreur.
     if (!m_depot_transactions->reaffecter_categorie(id, divers.id)) {
         m_gestionnaire->annuler();
         return Resultat::erreur(tr("Impossible de déplacer les opérations de cette catégorie."));

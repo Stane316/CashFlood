@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_pastilles.cpp
-// Rôle    : les pastilles des catégories et le choix de la couleur (BO-3, CO-9 à CO-11).
-// Auteur  : Stane   Date : 08/12/2026
+// Rôle : les pastilles des catégories et le choix de la couleur.
 // Remarque: ces cas ont besoin de QtGui (QPixmap) et de QtWidgets (le dialogue) : ils vivent
 //           donc dans tests_pastilles.pro, pas dans tests.pro qui compile sans interface.
 // ----------------------------------------------------------------------------
@@ -46,7 +45,7 @@ private:
     }
 
 private slots:
-    // CO-9 : une couleur valide donne un disque PLEIN de cette couleur.
+    // une couleur valide donne un disque PLEIN de cette couleur.
     void une_couleur_valide_donne_une_pastille_pleine()
     {
         const QPixmap pastille = Composants::pastille_categorie(QStringLiteral("#32d74b"), 16);
@@ -63,7 +62,7 @@ private slots:
         QCOMPARE(teinte(pastille, 0, 0).alpha(), 0);
     }
 
-    // CO-10 : une categorie SANS couleur a une pastille CERCLÉE ET VIDE -- pas un gris plein,
+    // une categorie SANS couleur a une pastille CERCLÉE ET VIDE -- pas un gris plein,
     // qui se confondrait avec la teinte neutre de « Divers ».
     void une_categorie_sans_couleur_a_une_pastille_cercee()
     {
@@ -76,11 +75,11 @@ private slots:
         QVERIFY(teinte(vide, 8, 1).alpha() > 0);
 
         // Et elle est bien differente d'une pastille pleine de la teinte neutre : c'est tout
-        // l'objet de CO-10.
+        // l'objet de.
         QCOMPARE(teinte(pleine, 8, 8).alpha(), 255);
     }
 
-    // CO-9 : la taille demandee est respectee, dans les bornes annoncees.
+    // la taille demandee est respectee, dans les bornes annoncees.
     void la_pastille_respecte_la_taille_demandee()
     {
         QCOMPARE(Composants::pastille_categorie(QStringLiteral("#0a84ff"), 20).size(),
@@ -96,7 +95,7 @@ private slots:
                  QSize(12, 12));
     }
 
-    // CO-9 : le tableau des categories decore la colonne du NOM, et elle seule.
+    // le tableau des categories decore la colonne du NOM, et elle seule.
     void le_modele_des_categories_decore_la_colonne_nom()
     {
         Categorie alimentation;
@@ -124,14 +123,14 @@ private slots:
                            Qt::DecorationRole)
                      .isValid());
 
-        // Une categorie sans couleur a quand meme une pastille : la cerclée (CO-10).
+        // Une categorie sans couleur a quand meme une pastille : la cerclée.
         const QVariant cercee =
             modele.data(modele.index(1, ModeleCategories::ColonneNom), Qt::DecorationRole);
         QVERIFY(cercee.isValid());
         QVERIFY(!cercee.value<QPixmap>().isNull());
     }
 
-    // CO-9 : le tableau des operations decore la colonne Categorie, a partir de la table
+    // le tableau des operations decore la colonne Categorie, a partir de la table
     // identifiant -> couleur fournie par la page.
     void le_modele_des_transactions_decore_la_colonne_categorie()
     {
@@ -167,7 +166,7 @@ private slots:
                      .isValid());
     }
 
-    // CO-9 : le delegue agrandit la pastille, il ne la laisse pas a la taille de style (16 px
+    // le delegue agrandit la pastille, il ne la laisse pas a la taille de style (16 px
     // dans une ligne de 18 px, ou le cercle des categories sans couleur disparait).
     void le_delegue_agrandit_la_pastille()
     {
@@ -194,7 +193,7 @@ private slots:
         peintre.end();
     }
 
-    // CO-11 : neuf choix, et la couleur courante rappelee a l'ouverture.
+    // neuf choix, et la couleur courante rappelee a l'ouverture.
     void le_selecteur_rappelle_la_couleur_courante()
     {
         Categorie existante;
@@ -219,8 +218,8 @@ private slots:
         QCOMPARE(pastilles, 9);
     }
 
-    // CO-11 : a la creation, aucune teinte n'est imposee a l'utilisateur -- c'est le service
-    // qui attribuera la premiere libre (CO-6), pas le dialogue.
+    // a la creation, aucune teinte n'est imposee a l'utilisateur -- c'est le service
+    // qui attribuera la premiere libre, pas le dialogue.
     void la_creation_part_sur_aucune_couleur()
     {
         DialogueCategorie dialogue(nullptr, Categorie());

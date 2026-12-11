@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // activite_jour.h
-// Rôle : groupe journalier par catégorie et type pour les calculs S10.
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
+// Rôle : groupe journalier par catégorie et type pour les calculs.
 // ----------------------------------------------------------------------------
 #ifndef ACTIVITE_JOUR_H
 #define ACTIVITE_JOUR_H

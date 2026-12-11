@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_service_donnees.cpp
-// Rôle    : vérifie la sauvegarde et la réinitialisation de ServiceDonnees (M7, S2).
-// Module  : M7 (réinitialisation et sauvegarde)   Exigences : EX-D1 à EX-D3 · RM-D1 · RM-D2 · D-11
-// Auteur  : Fulbert                     Date : 03/12/2026
+// Rôle: vérifie la sauvegarde et la réinitialisation de ServiceDonnees (sauvegarde).
+//
 // Remarque: un VRAI fichier dans un dossier temporaire : une sauvegarde copie un fichier, ce
 //           qui est impossible à tester avec ":memory:".
 // ----------------------------------------------------------------------------
@@ -39,7 +38,7 @@ class TestServiceDonnees : public QObject
     Q_OBJECT
 
 public:
-    // Nombre de catégories créées par GestionnaireBase (décision PQ-5). Un enum, pas un
+    // Nombre de catégories créées par GestionnaireBase (décision). Un enum, pas un
     // "static const int" : QCOMPARE prend ses arguments par référence.
     enum { NB_CATEGORIES_PAR_DEFAUT = 9 };
 
@@ -159,7 +158,7 @@ private slots:
     void cleanup()
     {
         // Ordre inverse de la création : le service d'abord, les dépôts ensuite, puis fermer().
-        // Une requête encore vivante empêcherait la fermeture propre (M1).
+        // Une requête encore vivante empêcherait la fermeture propre (accès aux données).
         delete m_service;
         delete m_depot_categorie;
         delete m_depot_budget;
@@ -328,10 +327,10 @@ private slots:
         QCOMPARE(compter(QStringLiteral("transactions")), 0);
         QCOMPARE(compter(QStringLiteral("budgets")), 0);
         QCOMPARE(compter(QStringLiteral("budget_categories")), 0);
-        QVERIFY(compter(QStringLiteral("categories")) > 0); // EX-D2 : état initial utilisable
+        QVERIFY(compter(QStringLiteral("categories")) > 0); // état initial utilisable
 
         // « Divers » est la catégorie système recréée, reconnue par est_systeme (jamais par son nom
-        // seul : fiche M3, piège 3).
+        // seul: règle des catégories, piège 3).
         QSqlQuery divers(m_gestionnaire.base());
         QVERIFY(divers.exec(QStringLiteral(
                     "SELECT COUNT(*) FROM categories WHERE nom = 'Divers' AND est_systeme = 1"))
@@ -471,7 +470,7 @@ private slots:
     {
         // La base de l'application est en mode "delete", mais rien ne garantit qu'elle le reste.
         // En WAL, les dernières transactions vivent dans le fichier "-wal" : une copie du seul
-        // ".db" les perdrait (mesuré au M7 : 1 compte dans la base, 0 dans la copie).
+        // ".db" les perdrait (mesuré au sauvegarde: 1 compte dans la base, 0 dans la copie).
         QSqlQuery mode(m_gestionnaire.base());
         QVERIFY(mode.exec(QStringLiteral("PRAGMA journal_mode=WAL")) && mode.next());
         QCOMPARE(mode.value(0).toString().toLower(), QStringLiteral("wal"));
@@ -485,7 +484,7 @@ private slots:
         QVERIFY(!QFileInfo::exists(chemin(QStringLiteral("copie.db.partiel"))));
     }
 
-    // ---- messages (RM-D2 : un message clair, pas seulement un échec) ----
+    // ---- messages (un message clair, pas seulement un échec) ----
     void message_du_chemin_vide_est_explicite()
     {
         QCOMPARE(m_service->sauvegarder(QString()).message(),

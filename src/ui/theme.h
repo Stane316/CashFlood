@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // theme.h
 // Role : l'unique endroit ou vivent les couleurs et la feuille de style de l'application.
-// Module : UI (assemblage M8)   Auteur : Stane   Date : 02/12/2026
 // Remarque : aucune autre classe n'ecrit de couleur en dur. Changer l'identite visuelle du
-//            logiciel doit se faire ici, et nulle part ailleurs (regle RT-02 appliquee au
+// logiciel doit se faire ici, et nulle part ailleurs (regle appliquee au
 //            style, comme formater_montant() l'est aux montants).
 // ----------------------------------------------------------------------------
 #ifndef THEME_H
@@ -18,7 +17,7 @@
 
 class QWidget;
 
-// --- Le porteur du signal de changement de theme (sprint 06) ----------------
+// --- Le porteur du signal de changement de theme ----------------
 // Il est declare ICI, et non plus dans theme.cpp, pour une seule raison : la
 // connexion typee. `&NotificateurTheme::theme_change` est verifie a la
 // compilation, la ou `SIGNAL(theme_change())` n'etait verifie qu'a l'execution ;
@@ -43,10 +42,10 @@ signals:
 
 namespace Theme
 {
-// --- Le mode du produit (sprint 01) ----------------------------------------
+// --- Le mode du produit ----------------------------------------
 // Deux jeux de couleurs, un seul actif a la fois. `Clair` est le mode par defaut :
 // `main.cpp` l'applique explicitement au demarrage, et rien ne change tant que
-// personne n'appelle `appliquer(Mode::Sombre)` (ce sera BO-4).
+// personne n'appelle `appliquer(Mode::Sombre)` (ce sera).
 enum class Mode
 {
     Clair,
@@ -60,7 +59,7 @@ Mode mode_courant();
 
 // Applique un mode a TOUTE l'application : police, palette Qt, feuille de style, puis
 // emission de `theme_change()`. Sans effet visible en clair tant que les valeurs de
-// `Palette::claire()` sont celles du produit (c'est le critere de non-regression du sprint).
+// `Palette::claire()` sont celles du produit (les essais sans changement de thème doivent donc conserver l'apparence attendue).
 void appliquer(Mode mode);
 
 // La QPalette Qt correspondant a une palette du produit. La feuille de style ne couvre
@@ -76,7 +75,7 @@ QFont police_produit();
 // element dessine au code (icones, graphiques, dock) s'y connecte pour se redessiner :
 //     connect(Theme::notificateur(), &NotificateurTheme::theme_change,
 //             this, &MaClasse::se_redessiner);
-// La connexion typée remplace SIGNAL()/SLOT() partout depuis le sprint 06 : une faute de
+// La connexion typée remplace SIGNAL/SLOT partout : une faute de
 // nom ne compile plus, au lieu de ne rien connecter en silence. Le retour est le type
 // exact du porteur (et non QObject*) : c'est ce que demande connect() en syntaxe pointeur
 // de fonction, et cela interdit de connecter autre chose que lui.
@@ -88,7 +87,7 @@ QString fondApplication();
 QString fondSurface();
 QString fondLaterale();
 QString textePrincipal();
-// Texte secondaire : voir la mesure de contraste dans theme.cpp (critere 5).
+// Texte secondaire : voir la mesure de contraste documentée dans theme.cpp.
 QString texteSecondaire();
 QString texteSurLaterale();
 // Texte pose sur un fond plein (accent, negatif) : blanc, et c est un ROLE.
@@ -107,8 +106,8 @@ QString negatif();
 QString negatifPlein();   // fond plein (bouton danger) : autre role, autre contraste
 QString bordure();
 // Bordure des ELEMENTS INTERACTIFS (champ de saisie, liste deroulante, bouton a cocher).
-// Distincte de `bordure()` pour une raison mesuree (lot U-6, critere 5 du chantier M8-U) :
-// la bordure decorative des cartes donne 1,15:1 sur le fond de l'application — parfait pour
+// Distincte de `bordure` pour maintenir un contraste lisible : la bordure décorative des
+// cartes donne 1,15:1 sur le fond de l'application — parfait pour
 // une separation discrete, insuffisant pour delimiter un champ que l'oeil doit trouver. Le
 // repere WCAG 1.4.11 demande 3:1 pour cette information-la : cette teinte donne 3,64:1 sur
 // blanc et 3,37:1 sur le fond de l'application.
@@ -117,7 +116,7 @@ QString accentSurvol();
 QString fondLateraleSurvol();
 QString texteSurLateraleFaible();
 QString texteSurLateraleEteint();
-// Ajoutee par le lot U-4 : la seule couleur d'avertissement du produit.
+// Ajoutee par le lot : la seule couleur d'avertissement du produit.
 QString avertissement();
 // Ajoutee le 08/12/2026 (FIX_DOCK-02) : la couleur de l'INDICATEUR d'alerte, c'est-a-dire la
 // pastille pleine posee sur une tuile du dock. A ne pas confondre avec la palette des
@@ -131,9 +130,8 @@ QString reflet();
 QString tuileHaut();
 QString tuileBas();
 
-// Les teintes de l'interrupteur clair / sombre (correctif 11). Elles ne dependent PAS du
-// mode courant : ce sont celles du composant de JkHuger, et la piste doit rester la meme
-// dans les deux modes. Voir TeintesInterrupteur dans palette.h.
+// Les teintes de l'interrupteur ne dépendent pas du mode courant : la piste conserve la même
+// couleur dans les deux modes. Voir TeintesInterrupteur dans palette.h.
 const TeintesInterrupteur &interrupteur();
 
 // Feuille de style unique de l'application (QSS). Elle est volontairement lisible et

@@ -2,11 +2,8 @@
 // jetons.h
 // Role : les jetons de design (espacements, rayons, tailles de texte, focus,
 //        mouvement). Une seule echelle pour toute l'application.
-// Module : M8-U, lot U-1   Auteur : Stane   Date : 03/12/2026
-// Remarque : AUCUNE couleur ici : les couleurs vivent uniquement dans theme.cpp
-//            (critere de sortie 1 du chantier M8-U). Ce fichier ne contient que
-//            des nombres, pour que l'inventaire des marges et des tailles se
-//            verifie en une seule lecture.
+// Les couleurs sont centralisées dans theme.cpp. Ce fichier ne contient que les nombres
+// d'espacement, de tailles et de rayons utilisés de façon cohérente dans l'interface.
 // ----------------------------------------------------------------------------
 #ifndef JETONS_H
 #define JETONS_H
@@ -15,7 +12,7 @@
 
 namespace Jetons
 {
-// --- Espacement : grille de 4 px (critere de sortie 4) ----------------------
+// --- Espacement : grille de 4 px ------------------------------------------
 namespace Espace
 {
 enum : int {
@@ -38,7 +35,7 @@ enum : int {
 };
 }
 
-// --- Typographie : six tailles nommees, pas une de plus (critere 3) --------
+// --- Typographie : six tailles nommées ------------------------------------
 namespace Typo
 {
 enum : int {
@@ -58,7 +55,7 @@ enum Graisse
 };
 }
 
-// --- Focus : anneau visible au clavier (critere 6) -------------------------
+// --- Focus : anneau visible au clavier ------------------------------------
 namespace Focus
 {
 enum : int {
@@ -77,7 +74,7 @@ enum : int {
 };
 }
 
-// --- Icones : deux tailles, une seule epaisseur de trait (critere 9) ------
+// --- Icônes : deux tailles et une épaisseur de trait ----------------------
 namespace Icone
 {
 enum : int {

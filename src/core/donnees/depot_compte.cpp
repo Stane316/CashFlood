@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // depot_compte.cpp
 // Rôle : implémentation de DepotCompte (voir depot_compte.h).
-// Module : M2 (comptes), étage D    Exigences : EX-C1 à EX-C5
-// Auteur : Fulbert                  Date : 30/11/2026
+//
 // ----------------------------------------------------------------------------
 #include "depot_compte.h"
 
@@ -26,7 +25,7 @@ Compte lire_compte(const QSqlQuery &requete)
     Compte compte;
     compte.id = requete.value(0).toInt();
     compte.nom = requete.value(1).toString();
-    compte.solde_initial = requete.value(2).toLongLong(); // qint64 : jamais de double (RT-01)
+    compte.solde_initial = requete.value(2).toLongLong(); // qint64 : jamais de double
     compte.ordre = requete.value(3).toInt();
     return compte;
 }
@@ -38,7 +37,7 @@ QString texte_non_nul(const QString &valeur)
     return valeur.isNull() ? QStringLiteral("") : valeur;
 }
 
-// Journalise l'échec d'une requête (RT-08) : le texte du pilote dit la règle violée.
+// Journalise l'échec d'une requête : le texte du pilote dit la règle violée.
 void signaler_echec(const char *action, const QSqlQuery &requete)
 {
     qWarning() << "DepotCompte :" << action << "impossible :" << requete.lastError().text();
@@ -128,7 +127,7 @@ int DepotCompte::inserer(const Compte &compte)
 bool DepotCompte::mettre_a_jour(const Compte &compte)
 {
     QSqlQuery requete(m_gestionnaire->base());
-    // Volontairement : ni « ordre » ni « cree_le » dans la requête (piège 1 de la fiche M2).
+    // Volontairement: ni « ordre » ni « cree_le » dans la requête (piège 1 de la règle des comptes).
     if (!requete.prepare(QStringLiteral("UPDATE comptes SET nom = ?, solde_initial = ? "
                                         "WHERE id = ?"))) {
         signaler_echec("préparation de la modification d'un compte", requete);
@@ -162,7 +161,7 @@ bool DepotCompte::supprimer(int id)
     }
     requete.addBindValue(id);
 
-    // Pas de DELETE sur les transactions ici : la clé étrangère en CASCADE s'en charge (D-07).
+    // Pas de DELETE sur les transactions ici : la clé étrangère en CASCADE s'en charge.
     if (!requete.exec()) {
         signaler_echec("suppression d'un compte", requete);
         return false;
@@ -179,7 +178,7 @@ bool DepotCompte::enregistrer_ordre(const QList<int> &ids)
         return false;
     }
 
-    // Pas de transaction ici (R-TX) : si une ligne échoue en cours de route, le service
+    // Pas de transaction ici : si une ligne échoue en cours de route, le service
     // annule le tout avec GestionnaireBase::annuler().
     int ordre = 1;
     for (int id : ids) {

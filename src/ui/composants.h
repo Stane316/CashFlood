@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // composants.h
-// Role : les briques d'interface communes (lots U-2 et U-4 du chantier M8-U).
-//        C1 Carte · C2 Bouton · C6 EtatVide · C5 MessageAction.
-// Module : M8-U, lots U-2 et U-4   Auteur : Stane   Date : 03/12/2026
+// Rôle : les composants d'interface réutilisés dans plusieurs pages.
+// Carte · Bouton · EtatVide · MessageAction.
 // Remarque : un ecran ne compose plus son style a la main : il demande un
 //            composant. Les jetons viennent de jetons.h, les couleurs de
 //            theme.h — jamais l'inverse.
@@ -30,7 +29,7 @@ class QTableView;
 
 namespace Composants
 {
-// C2 : les trois variantes de bouton du produit. Il n'y en a pas d'autre.
+// les trois variantes de bouton du produit. Il n'y en a pas d'autre.
 enum class Variante
 {
     Principal,
@@ -38,24 +37,22 @@ enum class Variante
     Danger
 };
 
-// C2 : donne a un bouton existant sa variante, son icone et sa hauteur.
-//       On habille le bouton de la maquette au lieu de le remplacer : aucune
-//       ligne de .ui n'est perdue, et le nom d'objet reste celui que le code
-//       connait deja.
+// Appliquer à un bouton existant sa variante visuelle, son icône et sa hauteur sans changer
+// son nom d'objet.
 void habiller_bouton(QPushButton *bouton, Variante variante,
                      Icones::Nom icone = Icones::Nom::Aucune);
 
-// C1 : une carte (surface, bordure, rayon, marge interne standard).
+// une carte (surface, bordure, rayon, marge interne standard).
 QFrame *carte(QWidget *parent = nullptr);
 
-// C2 bis : bouton de navigation de la barre laterale (icone + texte, etat coche).
+// bis : bouton de navigation de la barre laterale (icone + texte, etat coche).
 QPushButton *bouton_navigation(const QString &texte, Icones::Nom icone, QWidget *parent = nullptr);
 
-// C8 : le tableau du produit (lot L1 / M4-U2). En-tetes, selection par ligne, pas de
+// le tableau du produit (transactions). En-tetes, selection par ligne, pas de
 // grille, colonnes numeriques alignees a droite, aucune retouche possible au clavier.
 // « Chiffres tabulaires » : Qt 5.12 n'expose pas les options de police OpenType
 // (QFont::setFeature date de Qt 6) ; on obtient l'alignement des colonnes par la
-// largeur fixe des colonnes numeriques et l'alignement a droite. Voir lot U-6.
+// largeur fixe des colonnes numeriques et l'alignement a droite.
 QTableWidget *tableau(const QStringList &entetes, QWidget *parent = nullptr);
 
 // Une cellule de texte, alignee verticalement au centre.
@@ -65,13 +62,13 @@ QTableWidgetItem *cellule(const QString &texte,
 // Une cellule de montant : alignee a droite, en vert si positif, en rouge si negatif.
 QTableWidgetItem *cellule_montant(const QString &texte, bool negatif);
 
-// C9 : la meme allure que C8, mais pour une VUE branchee sur un modele et un proxy
-// (fiche M4, 2.4). C'est ce que demande tout ecran qui doit trier ou filtrer sans
+// la meme allure que, mais pour une VUE branchee sur un modele et un proxy
+// (règle des transactions, 2.4). C'est ce que demande tout ecran qui doit trier ou filtrer sans
 // recharger la base. Les styles sont communs (theme.cpp vise QTableView, donc aussi
 // QTableWidget qui en herite).
 QTableView *vue_tableau(QWidget *parent = nullptr);
 
-// C10 : les deux boites du produit. Les boutons standards de Qt s'affichent en anglais
+// les deux boites du produit. Les boutons standards de Qt s'affichent en anglais
 // tant qu'aucun fichier de traduction n'est charge (« Yes », « No », « OK ») : on nomme
 // donc les notres, en francais, et on les habille comme le reste.
 // Renvoie vrai si l'utilisateur confirme.
@@ -81,14 +78,14 @@ bool confirmer(QWidget *parent, const QString &titre, const QString &texte,
 // Informe et attend le clic sur « Compris ».
 void informer(QWidget *parent, const QString &titre, const QString &texte);
 
-// C11 (BO-3, CO-9 et CO-10) : la pastille d'une categorie -- un disque plein de sa couleur,
+// la pastille d'une categorie -- un disque plein de sa couleur,
 // ou CERCLÉ ET VIDE quand la categorie n'a pas de couleur. Jamais un gris plein : il se
 // confondrait avec la teinte neutre de « Divers », et l'utilisateur croirait avoir choisi.
 // Une seule definition pour tout le produit : la meme image sert de decoration dans les deux
 // tableaux et d'icone dans les deux listes deroulantes.
 QPixmap pastille_categorie(const QString &couleur, int taille = 12);
 
-// Police des montants : chiffres tabulaires (critere 5 du chantier M8-U, lot U-6).
+// Police des montants : privilégier des chiffres tabulaires pour aligner les valeurs.
 // Qt 5.12 n'expose PAS les options OpenType (QFont::setFeature date de Qt 6) : on ne peut pas
 // demander « tnum ». On MESURE donc la police : si ses dix chiffres n'ont pas la meme avance,
 // on essaie les familles installees sur la machine, dans l'ordre d'une liste courte, et on
@@ -96,10 +93,9 @@ QPixmap pastille_categorie(const QString &couleur, int taille = 12);
 // d'origine : le produit reste lisible, et c'est la mesure qui le dit, pas une impression.
 QFont police_montants();
 
-// La MEME fonction, mais avec sa mesure et sa liste de familles INJECTEES (correctif M8U-4 du
-// 05/12). Sans cette surcharge, le repli vers une famille de secours n'est pas verifiable : sur
-// une machine dont la police a deja des chiffres tabulaires, l'appel normal rend la police
-// d'origine et les deux chemins sont indiscernables. Le harnais injecte donc la mesure.
+// Même recherche, avec une liste de familles et une fonction de mesure fournies par l'appelant.
+// Cette surcharge permet de tester le repli vers une police de secours indépendamment des
+// polices installées sur la machine.
 QFont police_montants(const QFont &depart, const QStringList &familles,
                       const std::function<bool(const QFont &)> &mesure);
 
@@ -117,9 +113,8 @@ bool chiffres_tabulaires(const QFont &police);
 // Idempotent : un second appel ne pose pas un second filtre.
 bool permettre_deselection(QAbstractItemView *vue);
 
-// Ordre de tabulation (critere 8 de M8-U, correctif du 05/12) : remet la chaine de focus du
-// conteneur dans l'ordre VISUEL (de haut en bas, puis de gauche a droite). Rend le nombre de
-// widgets chaines. A appeler quand la geometrie est connue (page affichee, fenetre montree).
+// Ordonner la navigation clavier selon la disposition visuelle, de haut en bas puis de gauche
+// à droite. À appeler une fois la géométrie connue, lorsque la page et la fenêtre sont affichées.
 int declarer_ordre_tabulation(QWidget *conteneur);
 }
 

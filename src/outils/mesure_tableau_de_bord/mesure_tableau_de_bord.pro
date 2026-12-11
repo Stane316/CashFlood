@@ -1,4 +1,4 @@
-# Harnais de mesure du tableau de bord (BO-8, S9b) : temps de rafraichissement sur 5 000
+# Harnais de mesure du tableau de bord : temps de rafraichissement sur 5 000
 # transactions. Il se compile a part, comme captures_ecrans : la mesure ne pese jamais sur le
 # build du produit.
 QT += core gui widgets sql

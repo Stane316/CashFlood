@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // delegue_etiquettes.cpp
 // Role : implementation de delegue_etiquettes.h.
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // ----------------------------------------------------------------------------
 #include "delegue_etiquettes.h"
 
@@ -41,8 +40,7 @@ DelegueEtiquettes::DelegueEtiquettes(QObject *parent)
 
 QString DelegueEtiquettes::libelle(const QString &nom)
 {
-    // Regle 1 du Tech Lead (11/12/2026) : « la categorie garde son intitule, l'etiquette
-    // s'affiche precedee d'un # ». Un signe, pas un mot de plus.
+    // Préfixer le nom d'une étiquette par « # » pour la distinguer d'une catégorie.
     return QStringLiteral("#") + nom;
 }
 
@@ -155,7 +153,7 @@ void DelegueEtiquettes::paint(QPainter *peintre, const QStyleOptionViewItem &opt
     const QStringList noms = index.data(RoleNoms).toStringList();
     const QStringList couleurs = index.data(RoleCouleurs).toStringList();
     if (noms.isEmpty()) {
-        // Aucune etiquette : case VIDE, pas de puce grise (cas limite de la fiche). Une puce
+        // Aucune etiquette: case VIDE, pas de puce grise (cas limite de la règle métier). Une puce
         // grise laisserait croire a une etiquette sans nom.
         return;
     }
@@ -172,10 +170,9 @@ void DelegueEtiquettes::paint(QPainter *peintre, const QStyleOptionViewItem &opt
     peintre->save();
     peintre->setRenderHint(QPainter::Antialiasing, true);
 
-    // La troisieme regle du Tech Lead : « plusieurs etiquettes, sur une seule ligne avec +2
-    // si la place manque ». On MESURE d'abord (puces_visibles), on peint ensuite : un nom
-    // n'est jamais rogne en deux morceaux, un nom tronque ne se lit pas alors qu'un « +2 » se
-    // comprend, et l'infobulle donne les noms complets.
+    // Mesurer les puces visibles avant de les dessiner. Ne pas couper un nom en deux; lorsque
+    // l'espace manque, indiquer le nombre d'étiquettes masquées et conserver leurs noms complets
+    // dans l'infobulle.
     const int visibles = puces_visibles(zone.width(), noms, metriques);
 
     for (int i = 0; i < noms.size(); ++i) {

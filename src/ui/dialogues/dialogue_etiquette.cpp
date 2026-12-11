@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_etiquette.cpp
 // Role : implementation de dialogue_etiquette.h.
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_etiquette.h"
 
@@ -24,7 +23,7 @@
 namespace {
 // Largeur du champ du nom : la meme que les autres dialogues de saisie du produit.
 const int LARGEUR_CHAMP = 260;
-// Cote d'une pastille de couleur : 24 px, comme le selecteur des categories (CO-11).
+// Cote d'une pastille de couleur : 24 px, comme le selecteur des categories.
 const int COTE_PASTILLE = 24;
 // Nombre de pastilles par ligne : douze teintes + « aucune » = treize, donc 7 puis 6.
 const int COLONNES_PASTILLES = 7;
@@ -53,7 +52,7 @@ QString DialogueEtiquette::couleur_choisie() const
     }
     const int choisi = m_boutons_couleur->checkedId();
     const QStringList douze = PaletteCategories::couleurs_etendues();
-    // Index 0 = « aucune » : c'est le service qui attribuera la premiere teinte libre (CO-6),
+    // Index 0 = « aucune » : c'est le service qui attribuera la premiere teinte libre,
     // pas le dialogue. -1 (rien de coche) se comporte comme « aucune ».
     if (choisi <= 0 || choisi > douze.size()) {
         return QString();
@@ -77,7 +76,7 @@ void DialogueEtiquette::construire()
     m_champ_nom->setMaxLength(ServiceEtiquette::LONGUEUR_NOM_MAX);
     m_champ_nom->setMinimumWidth(LARGEUR_CHAMP);
     // Le texte d'aide est le SEUL endroit ou l'on explique la difference avec une categorie
-    // cote saisie (regle 4 du Tech Lead, 11/12/2026) : une phrase, une fois.
+    // côte du champ de saisie afin que l'explication soit visible pendant la rédaction.
     m_champ_nom->setPlaceholderText(tr("Maison, Remboursable, Projet…"));
     colonne->addWidget(m_champ_nom);
 

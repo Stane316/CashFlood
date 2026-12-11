@@ -1,10 +1,8 @@
 // ----------------------------------------------------------------------------
 // page_tableau_de_bord.h
-// Rôle    : l'écran d'accueil du produit (BO-8 + sprint 06 du 10/12/2026) : quatre
-//           indicateurs financiers, les dépassements, et les graphiques sous garde.
-// Module  : BO-8 (tableau de bord) · sprint 06   Auteur : Stane   Date : 10/12/2026
+// Rôle : afficher les indicateurs financiers, les alertes de budget et les graphiques.
 //
-// CE QUI A CHANGÉ AU SPRINT 06, ET CE QUI N'A PAS CHANGÉ
+// CE QUI A CHANGÉ, ET CE QUI N'A PAS CHANGÉ
 //   Trois chiffres sont devenus quatre indicateurs, et surtout ils ont changé de NATURE :
 //   « Total dépensé », « Reste à dépenser » et « Catégorie la plus consommée » décrivaient
 //   les BUDGETS. Un tableau de bord financier doit d'abord dire l'argent qui entre et qui
@@ -16,7 +14,7 @@
 //   n'écrit aucun SQL, elle se rafraîchit sur SIGNAL et jamais par minuterie, et les
 //   graphiques restent sous garde (sans Qt Charts, aucun onglet, une ligne qui explique).
 //
-// CE QUE LA PAGE REFUSE D'INVENTER (directive §7.4 et §8)
+// INFORMATIONS QUE LE MODÈLE NE PERMET PAS DE CALCULER
 //   - pas d'épargne : le modèle n'a aucune notion d'épargne (un compte peut s'APPELER
 //     « Épargne », il n'en est pas une). Un solde d'épargne calculé au jugé serait faux ;
 //   - pas de pourcentage de variation quand la période précédente est vide ou nulle : on
@@ -89,7 +87,7 @@ private:
     PageAnalyses *m_analyses = nullptr;
     QLabel *m_ligne_epargne = nullptr;
 
-    // --- les quatre indicateurs (sprint 06) ------------------------------
+    // --- les quatre indicateurs ------------------------------
     QWidget *m_rangee_kpi = nullptr;
     QGridLayout *m_grille_kpi = nullptr;
     // L'etat COURANT de la rangee (false = quatre en ligne, true = deux par deux) et un
@@ -136,14 +134,14 @@ private:
     QLabel *m_texte_alertes = nullptr;
     QListWidget *m_alertes = nullptr;
 
-    // Sprint 06 : le suivi budget par budget, à côté des alertes. Les deux blocs sont des
+    // le suivi budget par budget, à côté des alertes. Les deux blocs sont des
     // listes, donc les deux peuvent grandir honnêtement — c'est le principe retenu au
-    // sprint 04 (le vide tombe dans une carte qui sert à quelque chose). Sans lui, la moitié
+    // (le vide tombe dans une carte qui sert à quelque chose). Sans lui, la moitié
     // basse du tableau de bord était un cadre vide de 500 px.
     QWidget *m_bloc_budgets = nullptr;
     QListWidget *m_suivi_budgets = nullptr;
 
-    // BO-1 (S11a) : la ligne qui remplace les graphiques quand Qt Charts est absent.
+    // la ligne qui remplace les graphiques quand Qt Charts est absent.
     QLabel *m_texte_sans_graphiques = nullptr;
     QWidget *m_vue_graphiques = nullptr;
 

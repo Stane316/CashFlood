@@ -1,5 +1,4 @@
 // Rôle : interprétation pure d'une phrase courte, sans accès aux données.
-// Module : S12 (N-5)   Auteur : équipe Ca$hfl00d
 #ifndef ANALYSEUR_SAISIE_H
 #define ANALYSEUR_SAISIE_H
 #include <QDate>

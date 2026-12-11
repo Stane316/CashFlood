@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // choix_theme.h
 // Rôle    : la carte de choix d'apparence (Système / Clair / Sombre) et son aperçu peint.
-// Module  : UI / widgets (sprint 05, réglages)   Auteur : Stane   Date : 10/12/2026
 //
 // POURQUOI DEUX CLASSES ICI
 //   - ApercuApparence : une vignette de 96 x 56 qui MONTRE l'apparence, dessinée au
@@ -15,7 +14,7 @@
 // CE QUE CE FICHIER NE FAIT PAS
 //   Il n'applique aucun thème et n'écrit rien en base : il émet `choisi(apparence)` et se
 //   contente de refléter l'état qu'on lui donne (`set_actif`). Un seul chemin décide, c'est
-//   FenetrePrincipale (même règle que l'interrupteur de l'en-tête, correctif 11).
+//   FenetrePrincipale est seule responsable de la décision.
 // ----------------------------------------------------------------------------
 #ifndef CHOIX_THEME_H
 #define CHOIX_THEME_H
@@ -25,7 +24,7 @@
 class QLabel;
 
 // Les trois apparences proposées. Volontairement distinct de
-// ServiceParametres::PreferenceTheme : un widget ne connaît pas la couche métier (RT-13),
+// ServiceParametres::PreferenceTheme : un widget ne connaît pas la couche métier,
 // et c'est l'appelant qui traduit l'un en l'autre.
 enum class Apparence
 {

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_categorie.h
-// Role : creer ou renommer une categorie (etape U2 de la fiche M3).
-// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
+// Role: creer ou renommer une categorie (etape de la règle des catégories).
 // Remarque : accept() est redefini : la fenetre ne se ferme QUE si le service a accepte.
 //            C'est la meme regle que DialogueCompte et DialogueTransaction — un nom refuse
 //            laisse la fenetre ouverte, avec le message du service sous le champ.
@@ -30,12 +29,11 @@ public:
     ~DialogueCategorie() override;
 
     // Le nom tel qu'il a ete ENREGISTRE (espaces retires), vide si le dialogue a ete annule.
-    // La page s'en sert pour son message de confirmation : deduire le nom de « la derniere de
-    // la liste » etait faux, « Divers » fermant desormais la marche (constate a la capture du
-    // 03/12 : le message annoncait « Divers » pour une categorie nommee « Abonnements »).
+    // La page utilise le nom retourné pour afficher un message de confirmation fidèle à la
+    // catégorie créée ou renommée.
     QString nom_enregistre() const { return m_nom_enregistre; }
 
-    // BO-3 (CO-11) : la couleur choisie, « » pour « aucune couleur ». C'est cette valeur que
+    // la couleur choisie, « » pour « aucune couleur ». C'est cette valeur que
     // valider() transmet au service : le dialogue ne decide pas du format, il ne fait que
     // rapporter un choix pris dans la palette du noyau.
     QString couleur_choisie() const { return m_couleur_choisie; }
@@ -48,7 +46,7 @@ private slots:
     void valider();
 
 private:
-    // C3 : un message d'erreur sous le champ concerne, jamais une boite modale.
+    // un message d'erreur sous le champ concerne, jamais une boite modale.
     void montrer_erreur(const QString &message);
 
     Ui::DialogueCategorie *m_ui;

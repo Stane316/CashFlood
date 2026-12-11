@@ -1,4 +1,4 @@
-# Projet de tests des ETIQUETTES LIBRES (sprint 08, BO-3), separe de tests.pro.
+# Projet de tests des ETIQUETTES LIBRES, separe de tests.pro.
 #
 # Pourquoi un onzieme projet : test_etiquettes_ui.cpp cree des widgets (DialogueTransaction,
 # DialogueEtiquettes, PageTransactions, un QPixmap de puce). Un projet QT -= gui ne compile
@@ -45,7 +45,7 @@ HEADERS += $$PWD/../src/ui/dialogues/dialogue_etiquette.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_etiquette.cpp
 HEADERS += $$PWD/../src/ui/dialogues/dialogue_etiquettes.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_etiquettes.cpp
-# Correctif C14 : le dialogue d'une operation pose un ChampMontant sur son champ montant,
+# Correctif : le dialogue d'une operation pose un ChampMontant sur son champ montant,
 # et la barre de filtres sur ses bornes. Meme dependance que tests_ui.pro.
 HEADERS += $$PWD/../src/ui/champs/champ_montant.h
 SOURCES += $$PWD/../src/ui/champs/champ_montant.cpp
@@ -69,6 +69,6 @@ SOURCES += $$PWD/../src/ui/pages/page_transactions.cpp
 # QTEST_MAIN, comme test_toast.cpp et test_theme.cpp.
 SOURCES += $$PWD/test_etiquettes_ui.cpp
 
-# S12 : la page Transactions utilise aussi la boite de saisie rapide.
+# la page Transactions utilise aussi la boite de saisie rapide.
 HEADERS += $$PWD/../src/ui/widgets/dialogue_saisie_rapide.h
 SOURCES += $$PWD/../src/ui/widgets/dialogue_saisie_rapide.cpp

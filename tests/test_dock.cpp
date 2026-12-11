@@ -2,9 +2,8 @@
 // test_dock.cpp
 // Rôle    : le comportement de survol du dock — l'étiquette doit apparaître DÈS LE SURVOL,
 //           pas au clic (demande de Stane du 07/12/2026, corrigée le même jour).
-// Module  : M8-U (design I)   Auteur : Stane   Date : 07/12/2026
-// Exigences : EX-R2 (l'utilisateur sait où il va) ; critère 6 du chantier (clavier et souris) ;
-//             recette S8a-v3, étapes V-05 et V-06.
+// Exigences : (l'utilisateur sait où il va) ; critère 6 du chantier (clavier et souris) ;
+// recette, étapes et.
 //
 // Ce que ces cas vérifient, et pourquoi ils existent :
 //   L'étiquette du dock était une petite fenêtre (Qt::ToolTip) posée au-dessus du panneau. Sur

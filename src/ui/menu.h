@@ -1,13 +1,12 @@
 // ----------------------------------------------------------------------------
 // menu.h
-// Role : le composant C9 du chantier M8-U — la barre de menus du produit et ses raccourcis.
-//        Quatre menus depuis le 10/12 : Fichier, Édition, Affichage (thème), Aide. Le clavier est complet (critere 8) :
-//        Ctrl+N, Suppr, F5, Echap, Ctrl+S, Ctrl+Q.
-// Module : M8-U, lots U-5 et U-6   Auteur : Stane   Date : 05/12/2026
+// Rôle : construire la barre de menus et ses raccourcis clavier.
+// Les menus couvrent les commandes Fichier, Édition, Affichage et Aide; les raccourcis
+// principaux permettent de créer, supprimer, actualiser, sauvegarder et quitter.
 // Remarque : ce fichier CONSTruit les actions et ne les branche pas. La fenetre les relie a
 //            ses propres slots : un menu ne sait pas ce que fait « Nouveau », et il ne doit
-//            pas le savoir (RT-01). Une seule exception, voulue : les boutons sont des
-//            actions du produit, donc habillees par le composant C2 comme les autres.
+// pas le savoir. Une seule exception, voulue : les boutons sont des
+// actions du produit, donc habillees par le composant comme les autres.
 // ----------------------------------------------------------------------------
 #ifndef MENU_H
 #define MENU_H
@@ -27,13 +26,13 @@ struct Actions
     QAction *effacer_filtres = nullptr;// Echap   : revient a la liste complete
     QAction *sauvegarder = nullptr;    // Ctrl+S  : sauvegarde la base
     QAction *reinitialiser = nullptr;  //         : remise a zero, double confirmation
-    QAction *exporter = nullptr;       // Ctrl+E  : exporte les operations filtrees (BO-2)
-    QAction *importer_csv = nullptr;   // S14 : importe un fichier CSV de transactions
-    QAction *rapport_mensuel = nullptr; // S16 : produit le rapport de la période budgétaire
+    QAction *exporter = nullptr;       // Ctrl+E : exporte les operations filtrees
+    QAction *importer_csv = nullptr;   // importe un fichier CSV de transactions
+    QAction *rapport_mensuel = nullptr; // produit le rapport de la période budgétaire
     QAction *quitter = nullptr;        // Ctrl+Q
-    QAction *charger_exemple = nullptr; // S09 : Aide > Charger un exemple
+    QAction *charger_exemple = nullptr; // Aide > Charger un exemple
     QAction *a_propos = nullptr;       //         : Aide > A propos
-    QAction *theme_sombre = nullptr;   // Ctrl+Maj+T : bascule clair / sombre (BO-4, Lot 2)
+    QAction *theme_sombre = nullptr;   // Ctrl+Maj+T : bascule clair / sombre
 };
 
 // Pose la barre de menus sur la fenetre et renvoie les actions, pretes a etre reliees.

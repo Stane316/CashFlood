@@ -2,8 +2,7 @@
 // test_demarrage.cpp
 // Rôle    : le test temoin : il prouve que la chaine de test fonctionne, de la compilation au
 //           comptage.
-// Module  : socle des tests
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "registre_tests.h"

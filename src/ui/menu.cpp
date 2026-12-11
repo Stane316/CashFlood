@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // menu.cpp
 // Role : implementation de menu.h.
-// Module : M8-U, lots U-5 et U-6   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "menu.h"
 
@@ -52,7 +51,7 @@ Actions construire(QMainWindow *fenetre)
     actions.reinitialiser->setStatusTip(
         QObject::tr("Efface les comptes, les opérations, les budgets et les catégories"));
 
-    // BO-2 (S10) : l'export CSV des operations affichees. Ctrl+E (« Exporter »), et le libelle
+    // l'export CSV des operations affichees. Ctrl+E (« Exporter »), et le libelle
     // dit « affichées » : c'est ce que l'utilisateur voit a l'ecran, filtres compris, qui part
     // dans le fichier. Un export qui ignorerait le filtre serait un piege.
     actions.exporter = new QAction(QObject::tr("&Exporter les opérations affichées…"), fenetre);
@@ -78,7 +77,7 @@ Actions construire(QMainWindow *fenetre)
     actions.charger_exemple = new QAction(QObject::tr("Charger un exemple…"), fenetre);
     actions.a_propos = new QAction(QObject::tr("À &propos de Ca$hfl00d"), fenetre);
 
-    // BO-4 (10/12) : la bascule clair / sombre. L'action est COCHABLE : la coche dit l'etat,
+    // (10/12) : la bascule clair / sombre. L'action est COCHABLE : la coche dit l'etat,
     // et le libelle ne change pas (un libelle qui bascule d'un clic a l'autre ne se lit pas).
     // L'icone, elle, suit l'etat : soleil en clair, lune en sombre. Elle est posee par la
     // fenetre (elle seule sait dans quel mode on est), pas ici.
@@ -88,13 +87,9 @@ Actions construire(QMainWindow *fenetre)
     actions.theme_sombre->setStatusTip(
         QObject::tr("Passe l'application en thème sombre, ou revient au thème clair"));
 
-    // Correctif 12 (10/12) : le menu « Affichage » est SUPPRIME. Depuis le correctif 11, la
-    // bascule de theme est un interrupteur en haut a droite de la fenetre ; garder en plus
-    // une entree de menu pour la meme chose, c'est deux endroits pour un seul reglage, et
-    // un menu qui n'existe que pour une ligne. L'ACTION reste vivante (elle porte le
-    // raccourci Ctrl+Maj+T et la coche que lit la fenetre), mais elle n'est plus dans aucun
-    // menu : on l'attache a la fenetre pour que son raccourci continue de fonctionner.
-    // Consequence a retenir pour la recette : la barre de menus passe de quatre a TROIS
+    // Le changement de thème est accessible depuis l'interrupteur de l'en-tête. Cette action
+    // reste attachée à la fenêtre pour conserver son raccourci clavier et son état coché, sans
+    // ajouter une seconde entrée dans les menus.
     // menus (Fichier, Edition, Aide). Le compte de menus ne dit donc plus si le binaire est
     // a jour — le repere fiable est desormais l'interrupteur, en haut a droite.
     fenetre->addAction(actions.theme_sombre);

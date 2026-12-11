@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // detecteur_theme_systeme.h
 // Rôle    : savoir ce que le système d'exploitation demande, et le savoir À TEMPS.
-// Module  : UI / widgets (sprint 05, réglages)   Auteur : Stane   Date : 10/12/2026
 //
 // POURQUOI CE FICHIER
 //   L'option « Suivre le système » de la page Réglages ne peut pas être une valeur figée au

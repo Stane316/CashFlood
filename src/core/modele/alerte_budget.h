@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // alerte_budget.h
-// Rôle    : ce qu'une depense vient de faire franchir a un budget (N-6, sprint 07).
-// Module  : M5 (budgets)   Exigences : EX-B3 (progression) · N-6 · PQ-3
-// Auteur  : Stane            Date : 11/12/2026
+// Rôle : ce qu'une depense vient de faire franchir a un budget.
+//
 // Remarque: ce n'est PAS un message pret a afficher. La structure porte des faits (nom,
 //           pourcentage, depassement) ; le texte francais est construit par l'interface.
 //           Le coeur ne redige pas de phrase : il n'a pas a connaitre la typographie du

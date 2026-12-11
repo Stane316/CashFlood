@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // service_donnees.h
-// Rôle    : sauvegarder le fichier de base puis réinitialiser toutes les données (M7, S1).
-// Module  : M7 (réinitialisation et sauvegarde)   Exigences : EX-D1 à EX-D3 · RM-D1 · RM-D2 · D-11
-// Auteur  : Fulbert                     Date : 03/12/2026
+// Rôle: sauvegarder le fichier de base puis réinitialiser toutes les données (sauvegarde).
+//
 // Remarque: aucune fenêtre ici (pas de QtWidgets) : la double confirmation est le travail de
 //           DialogueReinitialisation. Règle de sécurité : si la sauvegarde demandée échoue,
 //           RIEN n'est effacé.
@@ -24,7 +23,7 @@ class GestionnaireBase;
 class DepotObjectifEpargne;
 class DepotRecurrence;
 
-// La sauvegarde de la base et sa réinitialisation (RM-D1, RM-D2). N'affiche rien (pas de
+// La sauvegarde de la base et sa réinitialisation. N'affiche rien (pas de
 // QtWidgets) : la confirmation de l'utilisateur est demandée par DialogueReinitialisation.
 // Le service ne touche à la base que par GestionnaireBase et par les lister() des dépôts.
 class ServiceDonnees : public QObject
@@ -57,7 +56,7 @@ public:
     // dépendances renvoie un résumé vide, jamais un plantage.
     Resume resume() const;
 
-    // S13 : permet d'inclure les objectifs financiers dans le résumé de réinitialisation.
+    // permet d'inclure les objectifs financiers dans le résumé de réinitialisation.
     // Facultatif pour préserver les appelants de tests et outils sans page d'épargne.
     void definir_depot_objectifs(DepotObjectifEpargne *depot);
     void definir_depot_recurrences(DepotRecurrence *depot);
@@ -67,7 +66,7 @@ public:
     // un nom vide du type "cashflood_.db".
     QString nom_sauvegarde_propose(const QDate &date) const;
 
-    // Copie la base vers "destination" (D-11). Le fichier final n'apparaît qu'une fois la copie
+    // Copie la base vers "destination". Le fichier final n'apparaît qu'une fois la copie
     // vérifiée : on ne laisse jamais une sauvegarde à moitié écrite sous le bon nom.
     // Refuse un chemin vide, un dossier, la base elle-même et une base :memory: (aucun fichier).
     Resultat sauvegarder(const QString &destination);
@@ -76,11 +75,11 @@ public:
     // ouverte. Public pour pouvoir être testé à part.
     // Virtuelle pour une seule raison : sauvegarder() refuse de renommer la copie quand cette
     // vérification échoue, et ce refus ne peut être mis à l'épreuve qu'en le faisant répondre
-    // faux (sous-classe de test). Sans cela, retirer la garde ne casse aucun test (audit M7).
+    // faux (sous-classe de test). Sans cela, retirer la garde ne casse aucun test (audit sauvegarde).
     virtual bool verifier_sauvegarde(const QString &chemin) const;
 
     // Sauvegarde d'abord, efface ensuite. Si la sauvegarde échoue : erreur et AUCUNE donnée
-    // effacée (RM-D2). Le message précise toujours que rien n'a été effacé.
+    // effacée. Le message précise toujours que rien n'a été effacé.
     Resultat reinitialiser(const QString &destination_sauvegarde);
 
     // Efface sans sauvegarde : l'appelant n'y recourt que sur accord explicite de l'utilisateur.
@@ -88,18 +87,18 @@ public:
 
 signals:
     // Émis après une réinitialisation réussie, jamais après un échec : toutes les pages
-    // se rechargent (RT-14, RT-17).
+    // se rechargent.
     void donnees_reinitialisees();
 
 private:
     // Copie la base ouverte vers "partiel". Copie de fichier en mode "delete" ; VACUUM INTO
     // en mode WAL, où les dernières écritures vivent dans le fichier "-wal" et seraient perdues
-    // par une simple copie du fichier ".db" (mesuré au M7 : 1 compte, 0 dans la copie).
+    // par une simple copie du fichier ".db" (mesuré au sauvegarde: 1 compte, 0 dans la copie).
     bool copier_la_base(const QString &source, const QString &partiel);
 
     // Vrai si les cinq dépendances sont là. Un service construit avant ses dépôts (page
     // branchée trop tôt, test mal initialisé) doit répondre par un message, jamais planter :
-    // même convention que ServiceBudget, durcie le 03/12 (M5-S2).
+    // même convention que ServiceBudget, durcie le 03/12 (budgets).
     bool est_pret() const;
 
     GestionnaireBase *m_gestionnaire;

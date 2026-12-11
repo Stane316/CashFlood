@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // toast.cpp
-// Rôle    : le widget d'une notification et la pile qui les empile (N-6, sprint 07).
-// Module  : M8-U   Exigences : N-6 · criteres de sortie du sprint 07
-// Auteur  : Stane            Date : 12/12/2026
+// Rôle : le widget d'une notification et la pile qui les empile.
+//
 // Remarque: aucune couleur n'est ecrite ici : les quatre variantes sont des proprietes lues
 //           par la feuille globale (theme.cpp), comme soldePositif sur la page Comptes.
 //           La durée par défaut dépend du type ; les durées explicites restent respectées.
@@ -337,7 +336,7 @@ Toast *PileToasts::notifier(const QString &texte, Toast::Type type, const QStrin
     demande.duree = duree_en_ms;
 
     if (m_visibles.size() >= VISIBLES_MAX) {
-        // Trois visibles au maximum : le quatrieme attend son tour (cas limite de la fiche).
+        // Trois visibles au maximum: le quatrieme attend son tour (cas limite de la règle métier).
         m_attente.append(demande);
         return nullptr;
     }

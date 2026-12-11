@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // graphiques.h
 // Rôle    : la seule porte d'entree vers les graphiques du tableau de bord.
-// Module  : BO-1 (graphiques sous garde)   Exigence : R-2 du Dossier 01.
-// Auteur  : Stane                          Date : 08/12/2026
+//
 //
 // Pourquoi cette petite porte plutot que des #ifdef partout : la page du tableau
 // de bord doit compiler dans LES DEUX configurations, et ne doit pas connaitre

@@ -1,4 +1,4 @@
-# Bonus BO-2 — parseur du CSV CashFlood, sans SQL ni Qt Widgets.
+# Bonus — parseur du CSV CashFlood, sans SQL ni Qt Widgets.
 INCLUDEPATH += $$PWD
 HEADERS += $$PWD/parseur_csv.h
 HEADERS += $$PWD/importateur_csv.h

@@ -19,14 +19,28 @@ qrc_*.cpp
 *.o
 *.obj
 
-# Executables et bases locales
+# Binaires produits localement (Windows et Unix)
 *.exe
+*.dll
+*.so
+*.dylib
+*.lib
+*.a
+*.pdb
 *.db
+*.sqlite
+*.sqlite3
 
-# Fichiers annexes crees par SQLite a cote de la base (.db-journal, .db-wal, .db-shm)
+# Fichiers annexes crees par SQLite a cote de la base
 *.db-journal
 *.db-wal
 *.db-shm
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 # Caches de Python (le script de controle est en Python 3)
 __pycache__/
 *.pyc

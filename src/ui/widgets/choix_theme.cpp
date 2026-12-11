@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // choix_theme.cpp
 // Rôle    : implementation de choix_theme.h.
-// Module  : UI / widgets (sprint 05)   Auteur : Stane   Date : 10/12/2026
 // ----------------------------------------------------------------------------
 #include "ui/widgets/choix_theme.h"
 

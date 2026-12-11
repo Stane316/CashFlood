@@ -1,111 +1,15 @@
-Ca$hfl00d - application de gestion financiere personnelle
-Groupe 16 - IFRI/UAC - version 0.7 (MVP)
+CASHFLOOD — DOCUMENTATION DU DEPOT
 
-Etiquette git de cette version : mvp-gele   (git checkout mvp-gele)
+Le présent fichier est conservé pour les outils qui recherchent un LISEZMOI.txt.
+Pour éviter de maintenir deux guides divergents, la documentation à jour est
+centralisée dans les fichiers suivants :
 
----------------------------------------------------------------------------
-CE QUE FAIT L'APPLICATION
----------------------------------------------------------------------------
-Cinq ecrans, une seule base de donnees locale, aucune connexion reseau :
+  LISEZ_MOI.md               présentation, démarrage et arborescence
+  DEPENDANCES_PROFESSEUR.md  Qt, MinGW, compilation, tests et déploiement
+  docs/CONTRIBUTIONS.md      attribution et limites des éléments vérifiables
+  docs/S17_AUDIT_ET_VALIDATION.md
+                              base Git analysée et résultats des contrôles S17
 
-  Comptes       le solde de chacun de vos comptes, et le solde total
-  Transactions  vos depenses et vos revenus, avec filtres et recherche
-  Budgets       un plafond par categorie, et sa progression sur la periode
-  Categories    vos categories personnelles (les categories par defaut sont la)
-  Reglages      le jour de debut de periode, la sauvegarde, la reinitialisation
-
-Une modification se voit partout tout de suite : renommer une categorie change
-son nom dans les transactions et les budgets, sans redemarrer.
-
----------------------------------------------------------------------------
-OU SONT MES DONNEES
----------------------------------------------------------------------------
-Un seul fichier :
-
-  Windows :  %APPDATA%\IFRI-G16\Cashflood\cashflood.db
-  Linux   :  ~/.local/share/IFRI-G16/Cashflood/cashflood.db
-
-Le chemin exact est affiche en bas de la fenetre, dans la barre d'etat.
-Pour l'ouvrir : taper %APPDATA% dans la barre d'adresse de l'Explorateur.
-
-  Sauvegarder       Fichier > Sauvegarder la base...   (ou page Reglages)
-  Reinitialiser     Fichier > Reinitialiser les donnees...  (mot EFFACER)
-
-La reinitialisation sauvegarde d'abord si vous le demandez, puis efface les
-comptes, les operations, les budgets et les categories, et recree les
-categories par defaut. Vos reglages (jour de periode) sont conserves.
-
----------------------------------------------------------------------------
-COMPILER ET LANCER
----------------------------------------------------------------------------
-1. Ouvrir Qt Creator (version du professeur : Qt 5.12.12).
-2. Fichier > Ouvrir un fichier ou un projet > Cashflood.pro
-3. Choisir le kit "Desktop Qt 5.12.12 MinGW", puis "Configurer le projet".
-4. Ctrl+B pour compiler, Ctrl+R pour lancer.
-
-Attendu : 0 erreur, 0 avertissement. Aucun module Qt optionnel n'est requis
-(modules : core gui widgets sql). La base est creee au premier lancement.
-
----------------------------------------------------------------------------
-TESTS (projet separe)
----------------------------------------------------------------------------
-Ouvrir tests/tests.pro dans Qt Creator, compiler, lancer.
-Attendu : 423 tests, 0 echec.
-
-Il existe un SECOND projet de tests, tests/tests_ui.pro : il verifie l'INTERFACE
-(aujourd'hui : la barre de filtres, 12 cas). Il est separe parce qu'il a besoin de
-QtWidgets alors que tests.pro compile sans interface. Ouvrir tests_ui.pro, Executer
-qmake, compiler, lancer.
-
-Attendu : 12 tests, 0 echec.
-Sur une machine sans ecran (serveur, integration continue) :
-    QT_QPA_PLATFORM=offscreen ./tests_ui
-
----------------------------------------------------------------------------
-CONTROLE DE QUALITE (outils/controle_qualite.py)
----------------------------------------------------------------------------
-    python outils/controle_qualite.py
-
-Attendu sur un depot propre : 0 ERREUR, 311 AVERT, 2 constat(s) justifie(s)
-par qualite:ignore. Si le total affiche 2 ERREUR, ce sont des artefacts de la
-machine (.pro.user, base .db ou dossier build-*) : voir docs/recette/.
-
----------------------------------------------------------------------------
-RECETTE ET DEFAUTS CONNUS
----------------------------------------------------------------------------
-  docs/recette/RECETTE_M8_R01_R26.md   la recette M8 : 26 lignes PASS/FAIL,
-                                       les 9 captures, l'en-tete signe
-  docs/recette/REGISTRE_DEFAUTS.md     les defauts connus, avec leur gravite
-  docs/recette/captures/               les captures et leurs regles de nommage
-
----------------------------------------------------------------------------
-CE QUE L'APPLICATION NE FAIT PAS (hors perimetre du MVP)
----------------------------------------------------------------------------
-  - pas d'import ni d'export CSV
-  - pas de compte en ligne, pas de synchronisation, plusieurs utilisateurs ne
-    partagent pas une base
-  - pas de budget sur une categorie systeme, pas de budget multi-mois
-
----------------------------------------------------------------------------
-OU EST LE CODE, OU SONT LES DOCUMENTS
----------------------------------------------------------------------------
-  src/core/         le coeur : modele, depots, services (sans QtWidgets)
-  src/ui/           l'interface : fenetre, pages, dialogues, widgets, theme
-  src/bonus/        les fonctionnalites bonus, une par sous-dossier + son .pri
-  src/outils/       les outils Qt : banc_design/ (captures et mesures),
-                    pilote_recette/ (le pilote qui deroule la recette)
-  tests/            les tests automatises (tests.pro, tests_ui.pro, tests_dock.pro)
-  outils/           les scripts d'assurance qualite (controle_qualite.py)
-  docs/             UNIQUEMENT de la documentation (.md, .pdf, .docx, .txt, .png)
-                    docs/fiches/     les fiches de module (M1 a M9)
-                    docs/recette/    la recette et ses preuves
-                    docs/design/     les documents de design et les captures
-                    docs/rapport/    le rapport
-
-  Regle (08/12/2026) : aucun fichier de code (.cpp, .h, .pro, .pri, .sh) sous docs/.
-  Voir docs/ARCHITECTURE_ARBORESCENCE.md.
-
----------------------------------------------------------------------------
-AUTEURS
----------------------------------------------------------------------------
-Stane, Fulbert, Kyrielle - Groupe 16, IFRI/UAC.
+Le dépôt cible Windows 11, Qt 5.12.12 et MinGW 7.3 32 bits. Les résultats
+obtenus sur d’autres plateformes ou versions de Qt ne constituent pas une
+preuve de recette sur cet environnement cible.

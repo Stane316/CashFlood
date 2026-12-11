@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_service_budget.cpp
-// Rôle    : vérifie les règles RM-B1/RM-B2 et l'écriture atomique de ServiceBudget.
-// Module  : M5 (budgets et réglages)   Exigences : EX-B2 à EX-B5 · RM-B1 · RM-B2
-// Auteur  : Fulbert                     Date : 03/12/2026
+// Rôle : vérifie les règles / et l'écriture atomique de ServiceBudget.
+//
 // Remarque: base « :memory: » à chaque test. Le jeu d'essai de progression vient de la
-//           fiche M5, partie 3.4 (catégories 1 = Alimentation, 2 = Transport, 9 = Divers).
+//           règle des budgets, partie 3.4 (catégories 1 = Alimentation, 2 = Transport, 9 = Divers).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSignalSpy>
@@ -53,7 +52,7 @@ private:
         QVERIFY(m_depot_transaction->inserer(t) > 0);
     }
 
-    // Le jeu d'essai commun aux tests de progression (voir la fiche M5, partie 3.4).
+    // Le jeu d'essai commun aux tests de progression (voir la règle des budgets, partie 3.4).
     void remplir_le_jeu_d_essai()
     {
         ajouter(TypeTransaction::depense, 20000, 1, QDate(2026, 11, 3));
@@ -99,7 +98,7 @@ private slots:
         m_gestionnaire.fermer();
     }
 
-    // ---- créer : les règles RM-B1 ----
+    // ---- créer : les règles ----
     void creer_un_budget_valide()
     {
         const Resultat r = m_service->creer(QStringLiteral("Courses"), 50000, QList<int>() << 1);
@@ -159,7 +158,7 @@ private slots:
 
     void une_categorie_d_identifiant_nul_donne_le_message_six()
     {
-        // La fiche ne prévoit que six messages : un identifiant qui n'existe pas (0, négatif,
+        // La règle métier ne prévoit que six messages: un identifiant qui n'existe pas (0, négatif,
         // ou 999) est une catégorie inconnue, donc le message 6, et rien ne reste en base.
         const Resultat r = m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 0);
         QVERIFY(!r.est_succes());
@@ -188,7 +187,7 @@ private slots:
 
     void une_categorie_inconnue_est_refusee_et_ne_laisse_aucun_budget()
     {
-        // Le cœur de l'atomicité (E15) : le budget est écrit AVANT l'échec de la liaison,
+        // Le cœur de l'atomicité : le budget est écrit AVANT l'échec de la liaison,
         // et la transaction du service l'efface.
         const Resultat r = m_service->creer(QStringLiteral("X"), 1000, QList<int>() << 1 << 999);
         QVERIFY(!r.est_succes());
@@ -284,7 +283,7 @@ private slots:
         QCOMPARE(espion.count(), 3);
     }
 
-    // ---- progressions (RM-B2) ----
+    // ---- progressions ----
     void aucune_progression_sans_budget()
     {
         QVERIFY(m_service->progressions(QDate(2026, 11, 15)).isEmpty());
@@ -388,7 +387,7 @@ private slots:
 
     void un_service_sans_depot_ne_plante_pas()
     {
-        // Même convention que ServiceTransaction (M4-S2) : un message, jamais un plantage.
+        // Même convention que ServiceTransaction (transactions): un message, jamais un plantage.
         // Avant ce garde, lister() donnait une segmentation fault.
         ServiceBudget sans_depot(nullptr, nullptr, nullptr, nullptr);
 
@@ -417,11 +416,11 @@ private slots:
         QCOMPARE(espion.count(), 0);
     }
 
-    // ---- PQ-6 : un budget dont la dernière catégorie a été supprimée ----------
+    // ---- : un budget dont la dernière catégorie a été supprimée ----------
 
     void un_budget_sans_categorie_ne_compte_pas_tout_l_historique()
     {
-        // Tant que M3-S7 n'existe pas, un budget peut survivre sans catégorie. Sa
+        // Tant que le service de suppression des catégories n'est pas en place, un budget peut survivre sans catégorie. Sa
         // progression doit alors valoir 0 — et surtout pas la somme de toutes les dépenses,
         // ce que ferait un total_depenses() appelé sans filtre de catégorie.
         QVERIFY(m_service->creer(QStringLiteral("Seul"), 1000, QList<int>() << 1).est_succes());
@@ -438,7 +437,7 @@ private slots:
         QCOMPARE(p.first().pourcentage(), 0);
     }
 
-    // ---- RM-B1 : la longueur se compte en caractères, pas en octets -----------
+    // ---- : la longueur se compte en caractères, pas en octets -----------
 
     void un_nom_de_cinquante_caracteres_accentues_passe()
     {
@@ -454,7 +453,7 @@ private slots:
     }
 
     // ------------------------------------------------------------------
-    // Sprint 07 (N-6) : ce qu'une depense fait franchir
+    // ce qu'une depense fait franchir
     //
     // La question se pose APRES l'enregistrement : la transaction est deja en base, donc
     // deja comptee par progressions(). C'est la situation reelle, et c'est ce que ces cas
@@ -525,9 +524,9 @@ private slots:
 
     void un_budget_sans_plafond_ne_peut_pas_exister()
     {
-        // Cas limite de la fiche : « budget sans plafond (0) -> aucune alerte ».
+        // Cas limite de la règle métier: « budget sans plafond (0) -> aucune alerte ».
         // Le schema repond avant le code : la colonne est « CHECK (plafond > 0) ». Un tel
-        // budget ne peut donc pas naitre, ni par le service (RM-B1) ni par le depot.
+        // budget ne peut donc pas naitre, ni par le service ni par le depot.
         // La garde « plafond <= 0 » de alertes_de_depense() reste ECRITE, en defense : elle
         // ne sera jamais atteinte par une donnee de la base, et c'est tant mieux.
         Budget impossible;
