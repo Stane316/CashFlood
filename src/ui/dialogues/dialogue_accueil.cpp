@@ -281,10 +281,14 @@ void DialogueAccueil::choisir(int index)
 {
     if (index < 0 || index > 4) { m_suivant->setEnabled(false); return; }
     const QStringList details = QStringList()
-        << tr("Gestion équilibrée\n\nRevenus : 250 000 FCFA/période. Dépenses : 235 000 FCFA/période. Trois périodes pour découvrir l'application.")
-        << tr("Dépenses élevées\n\nRevenus : 180 000 FCFA/période. Dépenses : 265 000 FCFA/période. Identifiez un budget sous pression.")
-        << tr("Épargne régulière\n\nRevenus : 400 000 FCFA/période. Dépenses : 210 000 FCFA/période. Découvrez une marge positive.")
-        << tr("Épargne intensive\n\nRevenus : 400 000 FCFA/période. Dépenses : 80 000 FCFA/période. Découvrez une marge très élevée.")
+        << tr("Gestion équilibrée\n\nRevenus : 250 000 FCFA/période. Dépenses : 235 000 FCFA/période. "
+              "Trois périodes pour découvrir l'application. Le jeu inclut aussi un objectif d'épargne et des échéances futures.")
+        << tr("Dépenses élevées\n\nRevenus : 180 000 FCFA/période. Dépenses : 265 000 FCFA/période. "
+              "Identifiez un budget sous pression. Le jeu inclut aussi un objectif peu alimenté et des échéances futures.")
+        << tr("Épargne régulière\n\nRevenus : 400 000 FCFA/période. Dépenses : 210 000 FCFA/période. "
+              "Découvrez une marge positive et un objectif à progression régulière, avec des échéances futures.")
+        << tr("Épargne intensive\n\nRevenus : 400 000 FCFA/période. Dépenses : 80 000 FCFA/période. "
+              "Découvrez une marge très élevée et un objectif prioritaire, avec des échéances futures.")
         << tr("Créer mon propre profil\n\nCréez votre premier compte. Aucun jeu d'exemple ne sera ajouté.");
     if (index < 4) { QSignalBlocker bloque(m_ui->liste_deroulante_profil); m_ui->liste_deroulante_profil->setCurrentIndex(index); }
     m_resume->setText(details[index]);

@@ -18,6 +18,8 @@
 #include "core/donnees/depot_compte.h"
 #include "core/donnees/depot_etiquette.h"
 #include "core/donnees/depot_parametre.h"
+#include "core/donnees/depot_objectif_epargne.h"
+#include "core/donnees/depot_recurrence.h"
 #include "core/donnees/depot_transaction.h"
 #include "core/donnees/gestionnaire_base.h"
 #include "core/services/service_budget.h"
@@ -26,6 +28,8 @@
 #include "core/services/service_demo.h"
 #include "core/services/service_donnees.h"
 #include "core/services/service_etiquette.h"
+#include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_restauration.h"
 #include "core/services/service_transaction.h"
@@ -43,11 +47,15 @@ public:
     DepotBudget *depot_budgets = nullptr;
     DepotParametre *depot_parametres = nullptr;
     DepotEtiquette *depot_etiquettes = nullptr;
+    DepotObjectifEpargne *depot_objectifs = nullptr;
+    DepotRecurrence *depot_recurrences = nullptr;
     ServiceCompte *comptes = nullptr;
     ServiceCategorie *categories = nullptr;
     ServiceTransaction *transactions = nullptr;
     ServiceParametres *parametres = nullptr;
     ServiceEtiquette *etiquettes = nullptr;
+    ServiceEpargne *epargne = nullptr;
+    ServiceRecurrence *recurrences = nullptr;
     ServiceBudget *budgets = nullptr;
     ServiceDonnees *donnees = nullptr;
     ServiceRestauration *restauration = nullptr;
@@ -66,19 +74,26 @@ public:
         depot_budgets = new DepotBudget(base);
         depot_parametres = new DepotParametre(base);
         depot_etiquettes = new DepotEtiquette(base);
+        depot_objectifs = new DepotObjectifEpargne(base);
+        depot_recurrences = new DepotRecurrence(base);
         comptes = new ServiceCompte(depot_comptes, depot_transactions, base);
         categories = new ServiceCategorie(depot_categories, depot_transactions, base);
         transactions = new ServiceTransaction(depot_transactions, depot_comptes,
                                               depot_categories, nullptr, base);
         parametres = new ServiceParametres(depot_parametres);
         etiquettes = new ServiceEtiquette(depot_etiquettes, base);
+        epargne = new ServiceEpargne(depot_objectifs, base);
+        recurrences = new ServiceRecurrence(depot_recurrences, depot_transactions,
+                                             transactions, base);
         budgets = new ServiceBudget(depot_budgets, depot_transactions, parametres, base,
                                     depot_categories);
         donnees = new ServiceDonnees(base, depot_comptes, depot_transactions,
                                      depot_budgets, depot_categories);
+        donnees->definir_depot_objectifs(depot_objectifs);
+        donnees->definir_depot_recurrences(depot_recurrences);
         restauration = new ServiceRestauration(base, donnees, transactions, budgets);
         demo = new ServiceDemo(base, comptes, categories, transactions, budgets,
-                               etiquettes, parametres);
+                               etiquettes, parametres, epargne, recurrences);
 
         contexte.chemin_base = chemin;
         contexte.base = base;
@@ -90,12 +105,16 @@ public:
         contexte.depot_budgets = depot_budgets;
         contexte.depot_parametres = depot_parametres;
         contexte.depot_etiquettes = depot_etiquettes;
+        contexte.depot_objectifs_epargne = depot_objectifs;
+        contexte.depot_recurrences = depot_recurrences;
         contexte.comptes = comptes;
         contexte.categories = categories;
         contexte.transactions = transactions;
         contexte.parametres = parametres;
         contexte.etiquettes = etiquettes;
         contexte.budgets = budgets;
+        contexte.epargne = epargne;
+        contexte.recurrences = recurrences;
         contexte.donnees = donnees;
         contexte.restauration = restauration;
         contexte.demo = demo;
@@ -107,11 +126,15 @@ public:
         delete restauration;
         delete donnees;
         delete budgets;
+        delete recurrences;
+        delete epargne;
         delete etiquettes;
         delete parametres;
         delete transactions;
         delete categories;
         delete comptes;
+        delete depot_recurrences;
+        delete depot_objectifs;
         delete depot_etiquettes;
         delete depot_parametres;
         delete depot_budgets;

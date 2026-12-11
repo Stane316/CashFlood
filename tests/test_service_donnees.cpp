@@ -358,28 +358,38 @@ private slots:
         QCOMPARE(depot.valeur(QStringLiteral("jour_debut_mois")), QStringLiteral("15"));
     }
 
-    void reinitialisation_reactive_accueil_et_garde_autres_preferences()
+    void reinitialisation_reactive_accueil_efface_marqueurs_demo_et_garde_preferences()
     {
         garnir(); DepotParametre depot(&m_gestionnaire);
         QVERIFY(depot.definir(QStringLiteral("premier_lancement_fait"),QStringLiteral("1")));
+        QVERIFY(depot.definir(QStringLiteral("profil_demo"),QStringLiteral("équilibré")));
+        QVERIFY(depot.definir(QStringLiteral("comptes_demo"),QStringLiteral("12,13")));
         QVERIFY(m_service->reinitialiser_sans_sauvegarde().est_succes());
         QCOMPARE(depot.valeur(QStringLiteral("premier_lancement_fait")),QStringLiteral("reinitialise"));
+        QVERIFY(depot.valeur(QStringLiteral("profil_demo")).isEmpty());
+        QVERIFY(depot.valeur(QStringLiteral("comptes_demo")).isEmpty());
         QCOMPARE(depot.valeur(QStringLiteral("jour_debut_mois")),QStringLiteral("15"));
         m_gestionnaire.fermer();
         QVERIFY(m_gestionnaire.ouvrir(chemin(QStringLiteral("base.db"))).est_succes());
         QCOMPARE(depot.valeur(QStringLiteral("premier_lancement_fait")),QStringLiteral("reinitialise"));
+        QVERIFY(depot.valeur(QStringLiteral("profil_demo")).isEmpty());
+        QVERIFY(depot.valeur(QStringLiteral("comptes_demo")).isEmpty());
         QCOMPARE(depot.valeur(QStringLiteral("jour_debut_mois")),QStringLiteral("15"));
     }
     void echec_marqueur_annule_la_reinitialisation()
     {
         garnir(); DepotParametre depot(&m_gestionnaire);
         QVERIFY(depot.definir(QStringLiteral("premier_lancement_fait"),QStringLiteral("1")));
+        QVERIFY(depot.definir(QStringLiteral("profil_demo"),QStringLiteral("équilibré")));
+        QVERIFY(depot.definir(QStringLiteral("comptes_demo"),QStringLiteral("12,13")));
         QSqlQuery q(m_gestionnaire.base());
         QVERIFY(q.exec(QStringLiteral("CREATE TRIGGER bloquer_accueil BEFORE INSERT ON parametres WHEN NEW.cle='premier_lancement_fait' BEGIN SELECT RAISE(ABORT, 'refus'); END")));
         QSignalSpy espion(m_service, &ServiceDonnees::donnees_reinitialisees);
         QVERIFY(!m_service->reinitialiser_sans_sauvegarde().est_succes());
         QCOMPARE(compter(QStringLiteral("comptes")),1); QCOMPARE(compter(QStringLiteral("transactions")),2);
         QCOMPARE(depot.valeur(QStringLiteral("premier_lancement_fait")),QStringLiteral("1"));
+        QCOMPARE(depot.valeur(QStringLiteral("profil_demo")),QStringLiteral("équilibré"));
+        QCOMPARE(depot.valeur(QStringLiteral("comptes_demo")),QStringLiteral("12,13"));
         QCOMPARE(espion.count(),0);
     }
 
