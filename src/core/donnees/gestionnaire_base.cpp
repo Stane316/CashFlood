@@ -841,7 +841,8 @@ Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
     }
 
     // Ordre impose par les cles etrangeres : supprimer les categories AVANT les transactions
-    // violerait la contrainte RESTRICT. "parametres" n'est volontairement pas touchee.
+    // violerait la contrainte RESTRICT. Les preferences restent intactes; seuls les marqueurs
+    // d'un profil de démonstration effacé seront supprimés plus bas, dans la même transaction.
     // Sprint 08 : les etiquettes sont des donnees de l'utilisateur, pas des preferences.
     // Les liaisons partent avant les etiquettes (la cascade s'en chargerait, mais l'ordre
     // explicite ne depend d'aucun PRAGMA).
@@ -866,8 +867,16 @@ Resultat GestionnaireBase::vider_donnees(bool reactiver_accueil)
             return Resultat::erreur(tr("Impossible de réinitialiser les données : %1").arg(detail));
         }
     }
+    // Les marqueurs de démonstration décrivent les données qui viennent d'être effacées :
+    // ils doivent disparaître dans la même transaction, sinon le prochain profil reste bloqué.
+    // Les autres préférences sont conservées. Un échec annule l'effacement et ces marqueurs.
+    if (!requete.exec(QStringLiteral(
+            "DELETE FROM parametres WHERE cle IN ('profil_demo', 'comptes_demo')"))) {
+        const QString detail = requete.lastError().text();
+        requete.finish(); annuler();
+        return Resultat::erreur(tr("Impossible d'effacer les marqueurs de démonstration : %1").arg(detail));
+    }
     // Le marqueur d'accueil fait partie de la même transaction que l'effacement.
-    // Les autres préférences restent intactes. Un échec annule les deux opérations.
     if (reactiver_accueil && !requete.exec(QStringLiteral("INSERT OR REPLACE INTO parametres (cle, valeur) VALUES ('premier_lancement_fait', 'reinitialise')"))) {
         const QString detail = requete.lastError().text();
         requete.finish(); annuler();

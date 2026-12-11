@@ -165,7 +165,7 @@ int main(int argc, char *argv[])
 
     ServiceDemo service_demo(&base, &service_comptes, &service_categories,
                              &service_transactions, &service_budgets, &service_etiquettes,
-                             &service_parametres);
+                             &service_parametres, &service_epargne, &service_recurrences);
 
     // 4. Le contexte : des adresses et l'etat de la base, rien de plus. Il ne possede
     //    rien : le detruire ne detruit aucun des objets ci-dessus.

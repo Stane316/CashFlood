@@ -17,6 +17,8 @@
 #include "core/donnees/depot_budget.h"
 #include "core/donnees/depot_parametre.h"
 #include "core/donnees/depot_etiquette.h"
+#include "core/donnees/depot_objectif_epargne.h"
+#include "core/donnees/depot_recurrence.h"
 #include "core/services/service_compte.h"
 #include "core/services/service_categorie.h"
 #include "core/services/service_transaction.h"
@@ -24,6 +26,8 @@
 #include "core/services/service_donnees.h"
 #include "core/services/service_parametres.h"
 #include "core/services/service_etiquette.h"
+#include "core/services/service_epargne.h"
+#include "core/services/service_recurrence.h"
 #include "core/services/service_demo.h"
 #include "ui/fenetre_principale.h"
 #include "ui/dialogues/dialogue_accueil.h"
@@ -31,10 +35,14 @@
 class TestFinalisationAccueil : public QObject {
  Q_OBJECT
  struct Services {
-  GestionnaireBase base; DepotCompte dc{&base}; DepotCategorie dk{&base}; DepotTransaction dt{&base}; DepotBudget db{&base}; DepotParametre dp{&base}; DepotEtiquette de{&base};
-  ServiceCompte comptes{&dc,&dt,&base}; ServiceCategorie categories{&dk,&dt,&base}; ServiceTransaction transactions{&dt,&dc,&dk}; ServiceParametres parametres{&dp}; ServiceBudget budgets{&db,&dt,&parametres,&base,&dk}; ServiceEtiquette etiquettes{&de,&base}; ServiceDonnees donnees{&base,&dc,&dt,&db,&dk}; ServiceDemo demo{&base,&comptes,&categories,&transactions,&budgets,&etiquettes,&parametres};
-  Services(){ base.ouvrir(":memory:"); }
-  ContexteApplication contexte(){ ContexteApplication c; c.base=&base; c.est_base_ouverte=true; c.version_schema=base.version_schema(); c.comptes=&comptes; c.categories=&categories; c.transactions=&transactions; c.budgets=&budgets; c.parametres=&parametres; c.etiquettes=&etiquettes; c.donnees=&donnees; c.demo=&demo; return c; }
+  GestionnaireBase base; DepotCompte dc{&base}; DepotCategorie dk{&base}; DepotTransaction dt{&base}; DepotBudget db{&base}; DepotParametre dp{&base}; DepotEtiquette de{&base}; DepotObjectifEpargne doe{&base}; DepotRecurrence dr{&base};
+  ServiceCompte comptes{&dc,&dt,&base}; ServiceCategorie categories{&dk,&dt,&base}; ServiceTransaction transactions{&dt,&dc,&dk}; ServiceParametres parametres{&dp}; ServiceBudget budgets{&db,&dt,&parametres,&base,&dk}; ServiceEtiquette etiquettes{&de,&base};
+  ServiceEpargne epargne{&doe,&base}; ServiceRecurrence recurrences{&dr,&dt,&transactions,&base}; ServiceDonnees donnees{&base,&dc,&dt,&db,&dk}; ServiceDemo demo{&base,&comptes,&categories,&transactions,&budgets,&etiquettes,
+                         &parametres,&epargne,&recurrences};
+  Services(){ base.ouvrir(":memory:"); donnees.definir_depot_objectifs(&doe);
+    donnees.definir_depot_recurrences(&dr); }
+  ContexteApplication contexte(){ ContexteApplication c; c.base=&base; c.est_base_ouverte=true; c.version_schema=base.version_schema(); c.comptes=&comptes; c.categories=&categories; c.transactions=&transactions; c.budgets=&budgets; c.parametres=&parametres; c.etiquettes=&etiquettes; c.donnees=&donnees; c.demo=&demo;
+            c.epargne=&epargne; c.recurrences=&recurrences; return c; }
  };
 private slots:
  void accueil_integre_avant_affichage() {

@@ -181,6 +181,9 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     const auto ajouter_action = [this, actions_recurrences](const QString &texte, const QString &nom,
                                                             void (PageBudgets::*slot)()) {
         auto *b = new QPushButton(texte, m_tab_recurrences); b->setObjectName(nom);
+        if (nom == QLatin1String("bouton_generer_recurrences")) {
+            b->setToolTip(tr("Crée les transactions dont l'échéance est arrivée; les échéances futures ne sont pas générées à l'avance."));
+        }
         Composants::habiller_bouton(b, Composants::Variante::Secondaire);
         connect(b, &QPushButton::clicked, this, slot); actions_recurrences->addWidget(b);
     };
@@ -363,7 +366,11 @@ void PageBudgets::supprimer_recurrence()
 
 void PageBudgets::generer_recurrences()
 {
-    if (!m_service_recurrence) return;
+    if (!m_service_recurrence) {
+        QMessageBox::warning(this, tr("Génération indisponible"),
+                             tr("Le service des récurrences n'est pas disponible."));
+        return;
+    }
     const int dues = m_service_recurrence->compter_dues();
     bool confirme = false;
     if (dues > 3) {
@@ -372,9 +379,16 @@ void PageBudgets::generer_recurrences()
         if (!confirme) return;
     }
     const Resultat resultat = m_service_recurrence->generer_echeances(QDate::currentDate(), confirme);
-    if (!resultat.est_succes()) QMessageBox::warning(this, tr("Génération impossible"), resultat.message());
-    else if (resultat.id_cree() > 0) QMessageBox::information(this, tr("Échéances générées"),
-        tr("%1 transaction(s) créée(s).").arg(resultat.id_cree()));
+    if (!resultat.est_succes()) {
+        QMessageBox::warning(this, tr("Génération impossible"), resultat.message());
+    } else if (resultat.id_cree() > 0) {
+        QMessageBox::information(this, tr("Échéances générées"),
+            tr("%1 transaction(s) créée(s).").arg(resultat.id_cree()));
+    } else {
+        QMessageBox::information(this, tr("Aucune échéance à générer"),
+            tr("Aucune occurrence n'est échue aujourd'hui : aucune transaction n'a été créée. "
+               "Les modèles récurrents restent actifs; une échéance future n'est pas générée en avance."));
+    }
 }
 
 PageBudgets::~PageBudgets()

@@ -310,6 +310,15 @@ FenetrePrincipale::FenetrePrincipale(const ContexteApplication &contexte, QWidge
         // Le signal est émis depuis le dialogue avant sa fermeture : différer le basculement
         // pour couvrir aussi la réinitialisation lancée depuis Réglages.
         connect(m_contexte.donnees, &ServiceDonnees::donnees_reinitialisees, this, [this]() {
+            // Une vraie réinitialisation invalide aussi l'état local de l'ancien accueil.
+            // Recréer le dialogue évite qu'une propriété « exemple déjà chargé » de la session
+            // précédente ne bloque le choix du nouveau profil.
+            if (!m_accueil_integre.isNull()) {
+                QWidget *ancien_accueil = m_accueil_integre.data();
+                m_pages->removeWidget(ancien_accueil);
+                m_accueil_integre.clear();
+                ancien_accueil->deleteLater();
+            }
             QTimer::singleShot(0, this, &FenetrePrincipale::demarrer_accueil);
         });
     }
@@ -1256,12 +1265,19 @@ bool FenetrePrincipale::charger_exemple(PlanDemo::Profil profil, int jour_debut)
     if (!m_contexte.demo || !m_contexte.donnees) {
         return false;
     }
+    if (m_contexte.parametres && !m_contexte.parametres->profil_demo().trimmed().isEmpty()) {
+        Composants::informer(this, tr("Exemple déjà chargé"),
+            tr("Cette base contient déjà un profil de démonstration. Aucun second jeu ne sera ajouté ni remplacé. "
+               "Utilisez une base de test dédiée ou le parcours distinct de réinitialisation après sauvegarde."));
+        return false;
+    }
     const bool deja = m_contexte.demo->contient_donnees_financieres() || metadonnees_personnelles(m_contexte);
     QMessageBox boite(QMessageBox::Warning, tr("Charger un exemple"),
         deja ? tr("Votre base contient déjà des données ou des catégories/étiquettes personnalisées. L'exemple sera ajouté sans les effacer : "
-                  "2 comptes, jusqu'à 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes. "
-                  "Vous pouvez sauvegarder avant de continuer.") :
-               tr("Ajouter 2 comptes, 10 catégories utilisées, 90 opérations, 3 budgets et 4 étiquettes d'exemple ?"),
+                  "2 comptes, jusqu'à 10 catégories utilisées, 90 opérations, 3 budgets, 4 étiquettes, "
+                  "1 objectif, 3 versements et 2 modèles récurrents. Vous pouvez sauvegarder avant de continuer.") :
+               tr("Ajouter 2 comptes, 10 catégories utilisées, 90 opérations, 3 budgets, 4 étiquettes, "
+                  "1 objectif, 3 versements et 2 modèles récurrents d'exemple ?"),
         QMessageBox::NoButton, this);
     QPushButton *annuler = boite.addButton(tr("Annuler"), QMessageBox::RejectRole);
     QPushButton *sauver = deja ? boite.addButton(tr("Sauvegarder puis ajouter"), QMessageBox::ActionRole) : nullptr;
@@ -1284,7 +1300,9 @@ bool FenetrePrincipale::charger_exemple(PlanDemo::Profil profil, int jour_debut)
                                    PlanDemo::graine_par_defaut(profil), deja, &bilan, jour_debut);
     if (!resultat.est_succes()) { Composants::informer(this, tr("Exemple impossible"), resultat.message()); return false; }
     actualiser_indicateur_demo();
-    notifier(tr("Exemple chargé : %1 opérations").arg(bilan.transactions), Toast::Type::succes);
+    notifier(tr("Exemple chargé : %1 opérations, %2 objectif(s), %3 versement(s) et %4 modèle(s) récurrent(s).")
+                 .arg(bilan.transactions).arg(bilan.objectifs).arg(bilan.versements).arg(bilan.recurrences),
+             Toast::Type::succes);
     afficher_page(PagesFenetre::TableauDeBord);
     return true;
 }

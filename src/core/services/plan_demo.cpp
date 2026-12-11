@@ -1,10 +1,5 @@
 // ----------------------------------------------------------------------------
-// plan_demo.cpp
-// Rôle : implémentation et vérification du sprint S09.
-// Module : S09   Auteur : équipe Ca$hfl00d
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
-// plan_demo.cpp — plan de données S09 ; ne lit ni n'écrit aucune base.
+// plan_demo.cpp — plan déterministe; ne lit ni n'écrit aucune base.
 // ----------------------------------------------------------------------------
 #include "plan_demo.h"
 
@@ -14,6 +9,17 @@ quint32 suivant(quint32 &etat)
 {
     etat = etat * quint32(1664525) + quint32(1013904223);
     return etat ^ (etat >> 16);
+}
+
+int index_profil(PlanDemo::Profil profil)
+{
+    switch (profil) {
+    case PlanDemo::Profil::Equilibre: return 0;
+    case PlanDemo::Profil::Depensier: return 1;
+    case PlanDemo::Profil::Epargnant: return 2;
+    case PlanDemo::Profil::EpargneIntensive: return 3;
+    }
+    return -1;
 }
 }
 
@@ -32,16 +38,33 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
                               int jour_debut)
 {
     Jeu jeu;
-    if (!date_reference.isValid() || jour_debut < 1 || jour_debut > 28) {
+    const int profil_index = index_profil(profil);
+    if (profil_index < 0 || !date_reference.isValid() || jour_debut < 1 || jour_debut > 28) {
         return jeu;
     }
-    switch (profil) {
-    case Profil::Equilibre: jeu.revenus_mensuels = 250000; jeu.depenses_mensuelles = 235000; break;
-    case Profil::Depensier: jeu.revenus_mensuels = 180000; jeu.depenses_mensuelles = 265000; break;
-    case Profil::Epargnant: jeu.revenus_mensuels = 400000; jeu.depenses_mensuelles = 210000; break;
-    case Profil::EpargneIntensive: jeu.revenus_mensuels = 400000; jeu.depenses_mensuelles = 80000; break;
-    default: return Jeu();
-    }
+
+    const qint64 revenus[] = {250000, 180000, 400000, 400000};
+    const qint64 depenses[] = {235000, 265000, 210000, 80000};
+    const qint64 cibles[] = {150000, 300000, 600000, 1200000};
+    const qint64 versements[] = {5000, 2000, 50000, 120000};
+    const qint64 charges_hebdomadaires[] = {3000, 20000, 12000, 5000};
+    const int categories_charges[] = {1, 2, 0, 1};
+    const QString noms_objectifs[] = {
+        QStringLiteral("Exemple — Projet équilibré"),
+        QStringLiteral("Exemple — Projet malgré un budget serré"),
+        QStringLiteral("Exemple — Projet à moyen terme"),
+        QStringLiteral("Exemple — Projet prioritaire")
+    };
+    const QString noms_charges[] = {
+        QStringLiteral("Exemple — Charge courante équilibrée"),
+        QStringLiteral("Exemple — Dépense courante élevée"),
+        QStringLiteral("Exemple — Charge courante régulière"),
+        QStringLiteral("Exemple — Charge courante réduite")
+    };
+
+    jeu.revenus_mensuels = revenus[profil_index];
+    jeu.depenses_mensuelles = depenses[profil_index];
+
     quint32 etat = graine;
     const QString descriptions[3][3] = {
         {QStringLiteral("Marché de quartier"), QStringLiteral("Courses alimentaires"),
@@ -51,6 +74,7 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
         {QStringLiteral("Loisirs en famille"), QStringLiteral("Cinéma"),
          QStringLiteral("Abonnement musique")}
     };
+
     // Trois périodes budgétaires selon le jour choisi ; aucune opération future.
     QDate debut_courant(date_reference.year(), date_reference.month(), jour_debut);
     if (debut_courant > date_reference) {
@@ -60,6 +84,7 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
         const QDate premier = debut_courant.addMonths(mois);
         const QDate fin = mois == 0 ? date_reference : premier.addMonths(1).addDays(-1);
         const int dernier = premier.daysTo(fin) + 1;
+
         Operation salaire;
         salaire.compte = 0;
         salaire.categorie = 3;
@@ -69,6 +94,7 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
         salaire.description = QStringLiteral("Revenu mensuel");
         salaire.etiquette = 0;
         jeu.operations.append(salaire);
+
         // 29 dépenses/mois ; trois enveloppes 40 %, 30 %, 30 %. Le dernier paiement
         // absorbe le reliquat pour que les totaux soient exacts, quelle que soit la graine.
         const qint64 enveloppes[] = {jeu.depenses_mensuelles * 40 / 100,
@@ -95,6 +121,57 @@ PlanDemo::Jeu PlanDemo::creer(Profil profil, const QDate &date_reference, quint3
                 jeu.operations.append(op);
             }
         }
+
+        Versement versement;
+        versement.montant = versements[profil_index];
+        versement.date = premier.addDays(14);
+        if (mois == 0 && versement.date > date_reference) {
+            versement.date = date_reference;
+        }
+        versement.note = QStringLiteral("Versement explicite de démonstration");
+        if (!versement.date.isValid() || versement.date > date_reference) {
+            return Jeu();
+        }
+        if (mois == -2) {
+            Objectif objectif;
+            objectif.nom = noms_objectifs[profil_index];
+            objectif.montant_cible = cibles[profil_index];
+            objectif.date_creation = date_reference;
+            objectif.versements.append(versement);
+            jeu.objectifs.append(objectif);
+        } else {
+            jeu.objectifs[0].versements.append(versement);
+        }
     }
+
+    const QDate debut_recurrences = date_reference.addDays(1);
+    if (!debut_recurrences.isValid()) {
+        return Jeu();
+    }
+
+    ModeleRecurrence revenu;
+    revenu.nom = QStringLiteral("Exemple — Revenu mensuel");
+    revenu.type = TypeTransaction::revenu;
+    revenu.montant = revenus[profil_index];
+    revenu.compte = 0;
+    revenu.categorie = 3;
+    revenu.periode = PeriodeRecurrence::Mensuelle;
+    revenu.jour_du_mois = 1;
+    revenu.date_debut = debut_recurrences;
+    revenu.note = QStringLiteral("Modèle de démonstration; aucune occurrence générée");
+    jeu.recurrences.append(revenu);
+
+    ModeleRecurrence charge;
+    charge.nom = noms_charges[profil_index];
+    charge.type = TypeTransaction::depense;
+    charge.montant = charges_hebdomadaires[profil_index];
+    charge.compte = 1;
+    charge.categorie = categories_charges[profil_index];
+    charge.periode = PeriodeRecurrence::Hebdomadaire;
+    charge.jour_de_semaine = debut_recurrences.dayOfWeek();
+    charge.date_debut = debut_recurrences;
+    charge.note = QStringLiteral("Modèle de démonstration; aucune occurrence générée");
+    jeu.recurrences.append(charge);
+
     return jeu;
 }
