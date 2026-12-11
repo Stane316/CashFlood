@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_service_transaction_recherche.cpp
-// Rôle    : vérifie la partie « recherche » de ServiceTransaction (M6, étapes S1 et S2).
-// Module  : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
+// Rôle: vérifie la partie « recherche » de ServiceTransaction (recherche, étapes et).
 // Remarque : base « :memory: » à chaque cas. Deux comptes, dont un nom ACCENTUÉ
 //           (« Café Bar ») : sans lui, on ne prouverait pas que la recherche regarde
 //           aussi le nom du compte. Catégories par défaut : 1 Alimentation, 2 Transport,
@@ -231,7 +230,7 @@ private slots:
         QCOMPARE(ids(m_service->rechercher(filtre)), QList<int>() << voulu);
     }
 
-    // ---------------------------------------------------------- valider_filtre (RM-R1)
+    // ---------------------------------------------------------- valider_filtre
 
     void un_filtre_vide_est_valide()
     {

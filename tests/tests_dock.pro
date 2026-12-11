@@ -1,4 +1,4 @@
-# Projet de tests d'INTERFACE du dock de navigation (S8a-v3), separe de tests_ui.pro.
+# Projet de tests d'INTERFACE du dock de navigation, separe de tests_ui.pro.
 #
 # Pourquoi un troisieme projet : test_barre_filtres.cpp porte son propre QTEST_MAIN, et un
 # projet ne peut pas avoir deux main(). Isoler le dock, c'est aussi isoler le risque : si ce
@@ -43,7 +43,7 @@ SOURCES += $$PWD/../src/ui/widgets/dock.cpp $$PWD/../src/ui/widgets/barre_naviga
 # Sans cette ligne, le projet ne se lie plus (palette_courante() non definie).
 HEADERS += $$PWD/../src/ui/palette.h
 SOURCES += $$PWD/../src/ui/palette.cpp
-# Lot 1, sprint 02 : les icones SVG. Le MEME .pri que l'application, donc le meme
+# : les icones SVG. Le MEME.pri que l'application, donc le meme
 # drapeau CASHFLOOD_AVEC_ICONES_SVG et la meme ressource : un test ne peut pas
 # dessiner autre chose que le produit (lecon de graphiques.pri).
 include($$PWD/../src/ui/icones_svg.pri)

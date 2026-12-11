@@ -19,8 +19,8 @@ private slots:
             QVERIFY(q.exec(QStringLiteral("INSERT INTO comptes(nom,solde_initial,ordre) VALUES('Courant',5000,1)")));
             QVERIFY(q.exec(QStringLiteral("INSERT INTO transactions(compte_id,categorie_id,type,montant,date_operation,description) VALUES(1,1,'depense',1250,'2026-11-30','Ancienne opération')")));
             QVERIFY(q.exec(QStringLiteral("INSERT INTO objectifs_epargne(nom,montant_cible_cents,date_creation) VALUES('Projet',100000,'2026-11-30')")));
-            // Reconstitue une v5 : les nouvelles tables/colonnes ne sont pas nécessaires pour
-            // l'état patrimonial; la migration doit ajouter v6 sans retoucher les lignes.
+            // Reconstitue une : les nouvelles tables/colonnes ne sont pas nécessaires pour
+            // l'état patrimonial; la migration doit ajouter sans retoucher les lignes.
             QVERIFY(q.exec(QStringLiteral("PRAGMA foreign_keys=OFF")));
             QVERIFY(q.exec(QStringLiteral("DROP INDEX idx_transactions_date")));
             QVERIFY(q.exec(QStringLiteral("DROP INDEX idx_transactions_compte")));

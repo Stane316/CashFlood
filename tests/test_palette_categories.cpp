@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_palette_categories.cpp
-// Rôle    : cas de test de la palette des catégories (BO-3, CO-1 à CO-4).
-// Auteur  : Stane   Date : 08/12/2026
+// Rôle : cas de test de la palette des catégories.
 // Remarque: la palette est du noyau pur : aucun écran, aucun widget. Tout se vérifie donc
 //           ici, sans QtWidgets, ce qui laisse la règle des couleurs dans tests.pro.
 // ----------------------------------------------------------------------------
@@ -16,7 +15,7 @@ class TestPaletteCategories : public QObject
     Q_OBJECT
 
 private slots:
-    // CO-1 : huit teintes, toutes distinctes et toutes valides.
+    // huit teintes, toutes distinctes et toutes valides.
     void la_palette_compte_huit_teintes_distinctes()
     {
         const QStringList palette = PaletteCategories::couleurs();
@@ -31,7 +30,7 @@ private slots:
         QCOMPARE(vues.size(), 8);
     }
 
-    // CO-2 : le format attendu, et lui seul.
+    // le format attendu, et lui seul.
     void seules_les_ecritures_au_format_rrggbb_sont_valides()
     {
         QVERIFY(PaletteCategories::est_valide(QStringLiteral("#ff9f0a")));
@@ -40,7 +39,7 @@ private slots:
         QVERIFY(PaletteCategories::est_valide(QStringLiteral("#ffffff")));
     }
 
-    // CO-2 : dix ecritures refusees, une par ligne de donnees (le nom du cas dit laquelle).
+    // dix ecritures refusees, une par ligne de donnees (le nom du cas dit laquelle).
     void les_ecritures_mal_formees_sont_refusees_data()
     {
         QTest::addColumn<QString>("couleur");
@@ -63,7 +62,7 @@ private slots:
         QVERIFY(!PaletteCategories::est_valide(couleur));
     }
 
-    // CO-5 : le vide n'est pas une faute de saisie, il veut dire « pas de couleur ».
+    // le vide n'est pas une faute de saisie, il veut dire « pas de couleur ».
     void le_vide_est_accepte_mais_n_est_pas_une_couleur()
     {
         QVERIFY(!PaletteCategories::est_valide(QString()));
@@ -72,7 +71,7 @@ private slots:
         QVERIFY(!PaletteCategories::est_acceptee(QStringLiteral("orange")));
     }
 
-    // CO-5 : une couleur valide est enregistree en minuscules, une invalide ne se normalise pas.
+    // une couleur valide est enregistree en minuscules, une invalide ne se normalise pas.
     void la_normalisation_met_en_minuscules_et_refuse_le_reste()
     {
         QCOMPARE(PaletteCategories::normaliser(QStringLiteral("#FF9F0A")),
@@ -83,7 +82,7 @@ private slots:
         QCOMPARE(PaletteCategories::normaliser(QString()), QString());
     }
 
-    // CO-3 : le defaut suit le rang, sans jamais sortir de la palette.
+    // le defaut suit le rang, sans jamais sortir de la palette.
     void le_defaut_suit_le_rang_sans_deborder()
     {
         const QStringList palette = PaletteCategories::couleurs();
@@ -96,7 +95,7 @@ private slots:
         QCOMPARE(PaletteCategories::pour_defaut(-2), palette.at(5));
     }
 
-    // CO-6 : la premiere libre, insensible a la casse.
+    // la premiere libre, insensible a la casse.
     void la_premiere_libre_ignore_la_casse()
     {
         const QStringList palette = PaletteCategories::couleurs();
@@ -112,7 +111,7 @@ private slots:
         QCOMPARE(PaletteCategories::premiere_libre(avec_vide), palette.at(1));
     }
 
-    // CO-6 : les huit prises, on rend la derniere plutot que rien (une categorie sans
+    // les huit prises, on rend la derniere plutot que rien (une categorie sans
     // pastille ferait croire le bonus en panne).
     void la_premiere_libre_se_replie_sur_la_derniere()
     {
@@ -120,7 +119,7 @@ private slots:
         QCOMPARE(PaletteCategories::premiere_libre(palette), palette.last());
     }
 
-    // CO-4 : la teinte neutre de « Divers » ne fait pas partie de la palette, sinon elle
+    // la teinte neutre de « Divers » ne fait pas partie de la palette, sinon elle
     // serait attribuee un jour a une categorie ordinaire.
     void le_neutre_est_hors_palette()
     {
@@ -129,7 +128,7 @@ private slots:
     }
 
     // ------------------------------------------------------------------
-    // Sprint 08 (BO-3) : la palette etendue a douze teintes, et sa lisibilite.
+    // la palette etendue a douze teintes, et sa lisibilite.
     // Quatre cas AJOUTES ; les huit assertions ci-dessus ne sont pas touchees --
     // couleurs() rend toujours les huit teintes des categories, dans le meme ordre.
     // ------------------------------------------------------------------

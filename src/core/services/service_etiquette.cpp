@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_etiquette.cpp
 // Rôle    : implémentation de service_etiquette.h.
-// Module  : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
 // ----------------------------------------------------------------------------
 #include "service_etiquette.h"
 

@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // service_budget.cpp
 // Rôle    : appliquer les règles des budgets, puis déléguer le stockage au dépôt.
-// Module  : M5 (budgets et réglages)   Exigences : EX-B2 à EX-B5 · RM-B1 · RM-B2
-// Auteur  : Fulbert                     Date : 03/12/2026
+//
 // Remarque: le service est le contrôleur du MVC : il reçoit la saisie de la vue, la
 //           contrôle, ouvre la transaction SQL et renvoie un Résultat affichable.
 // ----------------------------------------------------------------------------
@@ -124,8 +123,8 @@ QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference
     if (lecture_reussie) *lecture_reussie = false;
     if (!est_pret() || !date_reference.isValid()) return QList<ProgressionBudget>();
 
-    // La période est la MÊME pour tous les budgets (le jour de début est un réglage global,
-    // PQ-8) : on la calcule une fois.
+    // Le jour de début est un réglage global, donc tous les budgets utilisent la même période.
+    // On la calcule une seule fois pour la liste.
     const PeriodeBudgetaire periode = periode_courante(date_reference);
     if (!periode.est_valide()) {
         return QList<ProgressionBudget>();
@@ -150,7 +149,7 @@ QList<ProgressionBudget> ServiceBudget::progressions(const QDate &date_reference
 }
 
 // ----------------------------------------------------------------------------
-// S9a — les trois chiffres du tableau de bord
+// les trois chiffres du tableau de bord
 // ----------------------------------------------------------------------------
 qint64 ServiceBudget::total_depenses(const QDate &date_reference) const
 {
@@ -225,7 +224,7 @@ ServiceBudget::categorie_la_plus_consommee(const QDate &date_reference) const
 Resultat ServiceBudget::valider(QString *nom, qint64 plafond,
                                 QList<int> *categories_ids) const
 {
-    // RM-B1 : les espaces de début et de fin sont retirés AVANT toute autre vérification.
+    // les espaces de début et de fin sont retirés AVANT toute autre vérification.
     *nom = nom->trimmed();
     if (nom->isEmpty()) {
         return Resultat::erreur(tr("Le nom du budget est obligatoire."));
@@ -251,8 +250,8 @@ Resultat ServiceBudget::valider(QString *nom, qint64 plafond,
     QSet<int> deja_vues;
     for (int id : *categories_ids) {
         // Un identifiant qui n'existe pas (999, 0 ou négatif) n'est pas refusé ici : la base
-        // le refuse, la transaction annule, et c'est le message 6 de la fiche qui sort. Un
-        // seul cas d'erreur, un seul message — c'est ce que la fiche demande.
+        // le refuse, la transaction annule, et c'est le message 6 de la règle métier qui sort. Un
+        // seul cas d'erreur, un seul message — c'est ce que la règle métier demande.
         if (!deja_vues.contains(id)) {
             deja_vues.insert(id);
             sans_doublons.append(id);
@@ -298,13 +297,13 @@ Resultat ServiceBudget::enregistrer_en_transaction(const Budget &budget, bool es
     }
 
     // Le signal part APRÈS valider() : les pages qui se rechargent voient les données
-    // définitives (RT-17).
+    // définitives.
     emit budgets_modifies();
     return Resultat::ok(id);
 }
 
 // ----------------------------------------------------------------------------
-// S11b — les donnees des deux graphiques (BO-1)
+// Données agrégées utilisées par les graphiques.
 // ----------------------------------------------------------------------------
 
 QList<ServiceBudget::DepenseCategorie>
@@ -470,7 +469,7 @@ ServiceBudget::TotauxPeriode ServiceBudget::totaux_de(
 }
 
 // ---------------------------------------------------------------------------
-// Sprint 07 (N-6) : ce que cette depense vient de faire franchir
+// ce que cette depense vient de faire franchir
 // ---------------------------------------------------------------------------
 bool ServiceBudget::concerne_la_periode_courante(const QDate &date_operation,
                                                const QDate &date_reference) const
@@ -538,7 +537,7 @@ QList<AlerteBudget> ServiceBudget::alertes_de_depense(TypeTransaction type, int 
     // La reference est le jour courant par defaut. L'interface ne la passe pas ; les tests
     // la passent pour ne pas dependre de la date du poste qui les execute.
     if (!concerne_la_periode_courante(date_operation, date_reference)) {
-        return alertes;   // cas limite de la fiche : operation hors de la periode en cours
+        return alertes;   // Une opération hors période ne déclenche pas d’alerte.
     }
 
     const PeriodeBudgetaire periode = periode_courante(date_operation);

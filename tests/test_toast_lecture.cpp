@@ -1,5 +1,4 @@
 // Rôle : tests complémentaires de durée, pause, reprise et fermeture clavier.
-// Module : notifications UX   Auteur : équipe Ca$hfl00d
 #include <QtTest>
 #include <QApplication>
 #include <QElapsedTimer>

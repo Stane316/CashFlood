@@ -1,24 +1,13 @@
 // ----------------------------------------------------------------------------
 // test_mise_en_page.cpp
-// Role    : les criteres du sprint 04 qui peuvent s'ecrire comme des tests.
-// Module  : LOT1-S04 (mise en page et hierarchie)
-// Auteur  : Stane   Date : 10/12/2026
+// Rôle : vérifier les propriétés mesurables de la mise en page de l'application complète.
+// Les tests ne jugent pas l'esthétique; ils contrôlent notamment que les widgets restent
+// dans leur parent, que les graphiques occupent l'espace disponible, que leurs légendes
+// restent lisibles à 960 x 600, que le résumé des transactions est libellé « Flux net » et
+// qu'un chemin long dans la barre d'état est tronqué plutôt que coupé sans indication.
 //
-// Ce que ce projet verifie -- et ce qu'il ne verifie PAS. Une mise en page se juge a l'oeil :
-// aucune assertion ne dira jamais qu'un ecran est beau. Ce qui peut etre mesure l'est ici :
-//   1. aucun widget visible ne depasse le rectangle de son parent (le « rien n'est rogne »
-//      du critere 1) sur les six ecrans, a la plus petite taille permise ;
-//   2. l'onglet « Graphiques » occupe la hauteur de la page et ses deux figures celle de
-//      l'onglet (criteres 1 et 2) ;
-//   3. le nombre de mois dessines et la place de la legende du camembert suivent la largeur
-//      (critere 3 : legendes lisibles a 960 x 600) ;
-//   4. le resume des Transactions dit « Flux net » (D-SOLDE, validee le 10/12) ;
-//   5. la barre d'etat coupe un chemin trop long AU LIEU de le rogner.
-//
-// Pourquoi un projet de plus : un projet Qt ne peut porter qu'un QTEST_MAIN. tests_ui porte
-// la barre de filtres, ce fichier-ci porte la fenetre complete (il lui faut la base, les six
-// services et Qt Charts). Meme regle que pour les autres : voir tests.pro, qui exclut ce
-// fichier de la suite sans interface.
+// Cette cible possède son propre QTEST_MAIN et instancie la fenêtre, la base, les services
+// et Qt Charts. Elle est donc séparée de la suite métier sans interface.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
@@ -303,7 +292,7 @@ void TestMiseEnPage::l_onglet_graphiques_remplit_sa_zone()
     auto *onglets = ecran->findChild<QTabWidget *>(QStringLiteral("onglets_tableau_de_bord"));
     QVERIFY(onglets != nullptr);
 #ifdef CASHFLOOD_AVEC_GRAPHIQUES
-    // S10 : l'onglet Analyses s'ajoute sans retirer Graphiques (accord utilisateur).
+    // l'onglet Analyses s'ajoute sans retirer Graphiques (accord utilisateur).
     QVERIFY2(onglets->count() == 3, "Qt Charts est la : Chiffres, Graphiques et Analyses doivent exister");
     QCOMPARE(onglets->tabText(1), QStringLiteral("Graphiques"));
     onglets->setCurrentIndex(1);
@@ -408,7 +397,7 @@ void TestMiseEnPage::la_legende_du_camembert_passe_sous_la_figure_en_fenetre_etr
 }
 
 // ---------------------------------------------------------------------------
-// D-SOLDE (validee par Stane le 10/12) : le resume dit « Flux net ».
+// (validee par Stane le 10/12) : le resume dit « Flux net ».
 // ---------------------------------------------------------------------------
 void TestMiseEnPage::le_resume_des_transactions_annonce_le_flux_net()
 {

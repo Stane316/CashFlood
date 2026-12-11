@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_analyses.h
-// Rôle : analyses purement calculées, sans accès aux données ni interface (S10).
-// Module : S10 (N-3, N-4)   Auteur : équipe Ca$hfl00d
+// Rôle : analyses purement calculées, sans accès aux données ni interface.
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_ANALYSES_H
 #define SERVICE_ANALYSES_H

@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // vue_graphiques.h
-// Rôle    : l'onglet « Graphiques » du tableau de bord (BO-1, S11a puis S11b).
-// Module  : BO-1 (graphiques sous garde)   Exigence : R-2 du Dossier 01.
-// Auteur  : Stane                          Date : 08/12/2026
+// Rôle : l'onglet « Graphiques » du tableau de bord (puis).
+//
 //
 // Ce fichier n'est compile QUE si Qt Charts est present (graphiques.pri), et son
 // contenu est en plus sous #ifdef : une inclusion accidentelle dans l'autre
@@ -23,7 +22,7 @@
 #include <QSize>
 #include <QWidget>
 
-// Sprint 04 : nombre de mois par defaut sur l'axe des barres (un semestre).
+// nombre de mois par defaut sur l'axe des barres (un semestre).
 const int MOIS_AFFICHES_MAX = 6;
 
 class QLabel;
@@ -45,12 +44,12 @@ public:
 public slots:
     // Relit les donnees et redessine les deux series. Publique pour la fenetre (apres une
     // remise a zero) et pour la mesure, comme PageTableauDeBord::rafraichir(). SLOT depuis le
-    // 10/12 (BO-4) : `theme_change()` le declenche pour recolorer les series.
+    // 10/12 : `theme_change` le declenche pour recolorer les series.
     void rafraichir();
     QImage capturer_categories(const QDate &date, const QSize &taille);
 
 protected:
-    // SPRINT 04 : le nombre de mois dessines depend de la largeur disponible. Six mois dans
+    // le nombre de mois dessines depend de la largeur disponible. Six mois dans
     // 250 px, Qt coupe les etiquettes ; quatre y tiennent entiers. Le changement ne se fait
     // qu'au franchissement d'un seuil, jamais a chaque pixel.
     void resizeEvent(QResizeEvent *evenement) override;
@@ -91,9 +90,9 @@ private:
     QWidget *m_vue_categories = nullptr;
     QWidget *m_vue_mois = nullptr;
 
-    // Sprint 04 : nombre de mois reellement dessines (voir mois_a_afficher()).
+    // nombre de mois reellement dessines (voir mois_a_afficher).
     int m_mois_a_affiches = MOIS_AFFICHES_MAX;
-    // Sprint 04 : la legende du camembert passe sous la figure quand la carte est etroite --
+    // la legende du camembert passe sous la figure quand la carte est etroite --
     // a droite, elle n'avait plus la place d'ecrire « Alimentation (100 %) » (mesure du 10/12
     // a 960 x 600 : « Alimentation (10... »).
     bool m_legende_en_bas = false;

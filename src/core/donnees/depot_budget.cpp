@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // depot_budget.cpp
 // Rôle    : requêtes SQL des tables « budgets » et « budget_categories ».
-// Module  : M5 (budgets et réglages)   Exigences : EX-B2 · EX-B4 · RM-B2
-// Auteur  : Fulbert                     Date : 03/12/2026
-// Remarque: toutes les valeurs sont liées (RT-05). Aucune transaction SQL ici (R-TX).
+//
+// Remarque: toutes les valeurs sont liées. Aucune transaction SQL ici.
 // ----------------------------------------------------------------------------
 #include "depot_budget.h"
 
@@ -27,7 +26,7 @@ QList<Budget> DepotBudget::lister(bool *lecture_reussie) const
     // de requêtes ne grandit pas avec le nombre de budgets.
     QHash<int, QList<int>> categories_par_budget;
     {
-        // Le bloc détruit la requête des liaisons avant d'en ouvrir une autre (RT-19 : une
+        // Le bloc détruit la requête des liaisons avant d'en ouvrir une autre (une
         // requête à la fois par connexion, pas de copie conservée).
         QSqlQuery liaisons(m_gestionnaire->base());
         if (!liaisons.exec(QStringLiteral(
@@ -53,7 +52,7 @@ QList<Budget> DepotBudget::lister(bool *lecture_reussie) const
         Budget budget;
         budget.id = requete.value(0).toInt();
         budget.nom = requete.value(1).toString();
-        budget.plafond = requete.value(2).toLongLong(); // qint64 : jamais de double (RT-01)
+        budget.plafond = requete.value(2).toLongLong(); // qint64 : jamais de double
         budget.categories_ids = categories_par_budget.value(budget.id);
         budgets.append(budget);
     }

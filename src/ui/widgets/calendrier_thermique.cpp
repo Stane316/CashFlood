@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // calendrier_thermique.cpp
 // Rôle : dessin d'un calendrier de douze mois et interactions accessibles.
-// Module : S10 (N-3)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include "calendrier_thermique.h"
 #include <QAccessible>

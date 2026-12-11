@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_toast.cpp
-// Rôle    : verifier les notifications ephemeres (N-6) : contenu, variantes, empilement,
+// Rôle : verifier les notifications ephemeres : contenu, variantes, empilement,
 //           expiration, action « Annuler », et le fait qu'elles ne prennent jamais le focus.
-// Module : M8-U (socle visuel) — sprint 07
-// Auteur : Stane            Date : 11/12/2026
+//
 // Remarque : ces cas ne mesurent pas l'esthetique. Ils verifient ce qui est verifiable : ce
 //            que le toast dit, combien sont visibles, quand il disparait, et ce qu'il ne
 //            prend pas.
@@ -214,7 +213,7 @@ private slots:
 
     void la_pile_tient_dans_une_fenetre_de_960_par_600()
     {
-        // Cas limite de la fiche : la pile ne doit recouvrir ni le dock ni la barre d'etat.
+        // Cas limite de la règle métier: la pile ne doit recouvrir ni le dock ni la barre d'etat.
         // La zone de test est la zone de contenu (dock et barre d'etat sont en dehors), donc
         // la verification utile est : la pile reste ENTIEREMENT dans la zone.
         m_zone->resize(960, 600);

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_comptes.cpp
 // Role : implementation de page_comptes.h.
-// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "page_comptes.h"
 #include "ui_page_comptes.h"
@@ -47,12 +46,11 @@ PageComptes::PageComptes(ServiceCompte *service, QWidget *parent)
     Composants::permettre_deselection(m_ui->liste_comptes);
     Theme::appliquer_variante(m_ui->liste_comptes, QStringLiteral("listeCartes"));
 
-    // Le titre de la page est deja affiche par la fenetre : on masque celui de la maquette
-    // plutot que de le dupliquer a l'ecran.
+    // La fenêtre affiche déjà le titre de la page; masquer le libellé du formulaire évite
+    // de répéter le même titre à l'écran.
     m_ui->etiquette_titre->setVisible(false);
 
-    // C2 : les cinq boutons passent par le composant unique. Plus aucun ecran ne
-    // compose son bouton a la main (lot U-2).
+    // Les boutons utilisent le composant partagé afin de garder un style et des icônes cohérents.
     Composants::habiller_bouton(m_ui->bouton_ajouter, Composants::Variante::Principal,
                                 Icones::Nom::Ajouter);
     Composants::habiller_bouton(m_ui->bouton_modifier, Composants::Variante::Secondaire,
@@ -65,7 +63,7 @@ PageComptes::PageComptes(ServiceCompte *service, QWidget *parent)
                                 Icones::Nom::Descendre);
     Theme::appliquer_variante(m_ui->etiquette_solde_total, QStringLiteral("soldeTotal"));
 
-    // C6 : l'etat vide est un frere de la liste, pas un element de la liste. Place
+    // l'etat vide est un frere de la liste, pas un element de la liste. Place
     // DANS la liste, son texte se brisait en colonne etroite et sa hauteur etait
     // imposee par QListWidget (mesure du 03/12) : il n'y a plus de liste du tout
     // quand il n'y a rien a lister.
@@ -81,14 +79,13 @@ PageComptes::PageComptes(ServiceCompte *service, QWidget *parent)
     const int rang_total = m_ui->disposition_principale->indexOf(m_ui->etiquette_solde_total);
     m_ui->disposition_principale->insertWidget(rang_total, m_etat_vide);
 
-    // C5 : la bande de confirmation, en bas de page, creee une seule fois.
+    // la bande de confirmation, en bas de page, creee une seule fois.
     m_message = new MessageAction(this);
     m_ui->disposition_principale->addWidget(m_message);
 
     rafraichir();
 
-    // Le clavier commence sur la liste : c'est la que se fait la selection, donc
-    // le point de depart de toutes les actions (critere 6).
+    // Placer le focus sur la liste, où l'utilisateur effectue la sélection avant d'agir.
     m_ui->liste_comptes->setFocus();
 }
 
@@ -145,11 +142,10 @@ void PageComptes::rafraichir()
         }
     }
 
-    // Etat vide : on garde la liste a l'ecran (masquer la liste elargirait la colonne des
-    // boutons et casserait la mise en page) et on y place une carte d'invitation. Le libelle
-    // prevu par la maquette pour cela reste donc cache : il faisait doublon avec cette carte.
+    // Lorsque la liste est vide, afficher une carte d'invitation et masquer le libellé vide
+    // préexistant, afin d'éviter un doublon et de préserver la largeur des panneaux.
     m_ui->etiquette_liste_vide->setVisible(false);
-    // C6 : soit la liste, soit l'invitation — jamais les deux, jamais l'une dans l'autre.
+    // soit la liste, soit l'invitation — jamais les deux, jamais l'une dans l'autre.
     const bool vide = comptes.isEmpty();
     m_ui->liste_comptes->setVisible(!vide);
     if (m_etat_vide != nullptr) {
@@ -191,7 +187,7 @@ void PageComptes::mettre_a_jour_boutons()
 void PageComptes::ajouter()
 {
     // On retient les identifiants presents avant, pour pouvoir nommer le compte
-    // cree dans le message de confirmation (C5).
+    // cree dans le message de confirmation.
     QSet<int> avant;
     const QList<Compte> comptes_avant = m_service->lister();
     for (const Compte &compte : comptes_avant) {

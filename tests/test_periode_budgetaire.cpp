@@ -1,14 +1,13 @@
 // ----------------------------------------------------------------------------
 // test_periode_budgetaire.cpp
-// Rôle    : les six exemples du tableau de la fiche M1, calcules a la main puis controles.
-// Module  : M5 (budgets)
-// Auteur  : Stane            Date : 26/11/2026
+// Rôle: les six exemples du tableau de la règle d’accès aux données, calcules a la main puis controles.
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/periode_budgetaire.h"
 #include "registre_tests.h"
 
-// Les six exemples viennent du tableau de la fiche M1 (calcules a la main puis controles).
+// Les six exemples viennent du tableau de la règle d’accès aux données (calcules a la main puis controles).
 class TestPeriodeBudgetaire : public QObject
 {
     Q_OBJECT

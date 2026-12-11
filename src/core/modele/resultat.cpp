@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // resultat.cpp
 // Rôle    : implementation de resultat.h : les deux fabriques et les deux lectures.
-// Module  : M1 (modele), RT-07
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include "resultat.h"
 

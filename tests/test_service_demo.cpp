@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // test_service_demo.cpp
-// Rôle : implémentation et vérification du sprint S09.
-// Module : S09   Auteur : équipe Ca$hfl00d
+// Rôle : implémentation et vérification.
 // ----------------------------------------------------------------------------
-// S09 : vérifications du chargement réel par les services, sur SQLite en mémoire.
+// vérifications du chargement réel par les services, sur SQLite en mémoire.
 #include <QtTest>
 #include <QElapsedTimer>
 #include <QTemporaryDir>

@@ -1,16 +1,12 @@
 // ----------------------------------------------------------------------------
 // interrupteur_theme.h
-// Rôle    : l'interrupteur animé clair / sombre de l'en-tête (correctif 11, 10/12/2026).
-// Module  : UI / widgets (M8-U)   Auteur : Stane   Date : 10/12/2026
+// Rôle : fournir un interrupteur animé pour choisir le thème clair ou sombre.
 //
 // From Uiverse.io by JkHuger - https://uiverse.io/JkHuger/itchy-turtle-45
 // MIT License, Copyright (c) JkHuger (JkHuger)
 //
 // POURQUOI CE FICHIER
-//   Le sprint BO-4 avait rangé la bascule de thème dans le menu « Affichage ». C'est une
-//   cachette : personne ne va chercher un réglage d'affichage dans un menu pour découvrir
-//   que le logiciel a un mode sombre. Stane a demandé l'interrupteur du composant Uiverse
-//   qu'il avait repéré, EN HAUT À DROITE de la fenêtre, « avec le soleil et la lune ».
+// La bascule permet de changer de thème directement depuis l'en-tête de la fenêtre.
 //
 //   Le composant d'origine est du HTML/CSS : une case à cocher `input.switch` de 130 x 50,
 //   une pastille blanche de 46 px qui glisse de 80 px en s'étirant à 75 px à mi-course, et
@@ -111,8 +107,7 @@ private:
     void rafraichir_bulle();
 
     // L'état visé commande TOUTE la peinture (position de la pastille, teinte de la piste,
-    // astre, ombre intérieure) : il n'existe pas de second drapeau qui pourrait le
-    // contredire — c'est exactement le défaut que le dock vient de payer (correctif 11).
+    // astre et ombre intérieure); un seul état évite les incohérences entre ces éléments.
     bool m_sombre = false;          // état visé / atteint
     bool m_anime = false;           // une animation tourne
     qreal m_avancement = 1.0;       // 1 = arrivé

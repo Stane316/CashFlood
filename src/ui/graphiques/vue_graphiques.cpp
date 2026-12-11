@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // vue_graphiques.cpp
-// Rôle    : les deux graphiques du tableau de bord (BO-1, S11b).
-// Module  : BO-1 (graphiques sous garde)   Auteur : Stane   Date : 08/12/2026
+// Rôle : les deux graphiques du tableau de bord.
 //
 // Le camembert et les barres ne lisent AUCUNE donnee par elles-memes : tout vient de
-// ServiceBudget (S9a pour les chiffres, S11b pour les deux series). La vue ne fait que
+// ServiceBudget ( pour les chiffres, pour les deux series). La vue ne fait que
 // dessiner — c'est la regle du produit : pas de SQL dans l'interface, et une somme qui
 // vit dans une page ne se teste pas.
 //
@@ -118,11 +117,11 @@ private: QChart *m_chart;
 // meme fenetre que la periode budgetaire d'un mois vue de haut.
 const int MOIS_AFFICHES = 6;
 
-// Sprint 04 : hauteur minimale d'une figure (px). Nommee, jamais en clair dans le code :
+// hauteur minimale d'une figure (px). Nommee, jamais en clair dans le code :
 // c'est la meme valeur pour les deux graphiques, et la recette la cite.
 const int HAUTEUR_MINIMALE_GRAPHIQUE = 220;
 
-// Sprint 04 : ce qu'il faut de largeur pour qu'une etiquette de mois tienne entiere, et le
+// ce qu'il faut de largeur pour qu'une etiquette de mois tienne entiere, et le
 // nombre de mois qu'on ne descend jamais en dessous (trois, sinon la courbe ne veut plus rien
 // dire). Voir VueGraphiques::mois_a_afficher().
 // 62 px : mesure du 10/12 -- a 50 px par colonne « sept. » etait coupe, a 62 il tient
@@ -133,7 +132,7 @@ const int LARGEUR_MINIMALE_ETIQUETTE = 62;
 const int LARGEUR_AXE_VALEURS = 110;
 const int MOIS_AFFICHES_MIN = 3;
 
-// Sprint 04 : largeur de carte en dessous de laquelle la legende du camembert passe sous la
+// largeur de carte en dessous de laquelle la legende du camembert passe sous la
 // figure (px). Mesure du 10/12 : a 386 px, « Alimentation (100 %) » etait coupe a droite.
 const int LARGEUR_LEGENDE_A_DROITE = 500;
 
@@ -151,7 +150,7 @@ QString nom_du_mois(int mois)
     return QString::fromUtf8(noms[mois - 1]);
 }
 
-// BO-4 (10/12) : les couleurs que Qt Charts ne prend PAS dans la palette de l'application.
+// (10/12) : les couleurs que Qt Charts ne prend PAS dans la palette de l'application.
 // QChart a son propre jeu (ChartThemeLight) : titres, légendes et axes restaient donc sur des
 // gris sombres. Mesuré sur la capture en sombre du 10/12 : le texte de légende sortait en
 // rgb(64,64,68) sur un fond rgb(18,21,27), soit 1,88:1 — illisible, et très en dessous du 3:1
@@ -186,7 +185,7 @@ VueGraphiques::VueGraphiques(ServiceBudget *service, QWidget *parent)
     construire_interface();
     rafraichir();
 
-    // BO-4 (10/12) : les deux graphiques prennent leurs couleurs dans le theme au moment ou
+    // (10/12) : les deux graphiques prennent leurs couleurs dans le theme au moment ou
     // ils sont construits (Theme::positif(), Theme::negatif(), Theme::bordureInteraction()).
     // Le signal du socle les reconstruit donc, sinon un passage en sombre laissait des séries
     // et des grilles aux couleurs de l'ancien mode. Objet de contexte : la vue.
@@ -237,13 +236,13 @@ void VueGraphiques::construire_interface()
     m_vue_categories->setObjectName(QStringLiteral("graphique_categories"));
     static_cast<QChartView *>(m_vue_categories)->setRenderHint(QPainter::Antialiasing);
     static_cast<QChartView *>(m_vue_categories)->viewport()->installEventFilter(this);
-    // SPRINT 04 (cause n° 4 de la methode) : une QChartView est un QGraphicsView, dont la
+    // (cause n° 4 de la methode) : une QChartView est un QGraphicsView, dont la
     // politique par defaut laisse le widget prendre sa taille SOUHAITEE quand la place
     // manque, et ne pas grandir quand elle abonde. Mesure du 10/12 avant correction : la
     // vue restait a 531 px dans un onglet de 641 px a 1440 x 900. `Expanding` des deux
     // cotes fait exactement ce qu'on veut : la figure suit la fenetre dans les deux sens.
     m_vue_categories->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    // SPRINT 04 (cause n° 6) : le minimum n'est pas un maximum. 240 px empechait la page
+    // (cause n° 6) : le minimum n'est pas un maximum. 240 px empechait la page
     // de tenir dans 960 x 600 sans rien rogner ; 220 px -- la hauteur d'une figure encore
     // lisible avec son titre et sa legende -- suffit, et « Expanding » fait le reste.
     m_vue_categories->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);
@@ -674,7 +673,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui, bool animer_changem
     QStringList etiquettes;
     qreal maximum = 0.0;
     for (const ServiceBudget::TotauxMois &un_mois : mois) {
-        // Un montant est un qint64 en FCFA entiers (RT-01 : jamais de double pour
+        // Un montant est un qint64 en FCFA entiers (jamais de double pour
         // l'argent). Le graphique, lui, travaille en qreal : c'est le seul endroit ou le
         // montant est converti, et il ne sert qu'a dessiner — jamais a calculer.
         const qreal en_revenus = un_mois.revenus_debordement ? 0.0 : static_cast<qreal>(un_mois.revenus);
@@ -682,7 +681,7 @@ void VueGraphiques::dessiner_barres(const QDate &aujourdhui, bool animer_changem
         *revenus << en_revenus;
         *depenses << en_depenses;
         maximum = qMax(maximum, qMax(en_revenus, en_depenses));
-        // SPRINT 04 : le mois SEUL. Mesure du 10/12 : « juil. 2026 » etait plus large que
+        // le mois SEUL. Mesure du 10/12 : « juil. 2026 » etait plus large que
         // la colonne que Qt lui donne, et Qt coupait (« juil. 2... ») -- en biais comme a
         // plat, il coupait encore. L'annee n'a pas besoin d'etre repetee six fois : elle
         // est dans le titre de l'axe, juste en dessous (voir plus bas).

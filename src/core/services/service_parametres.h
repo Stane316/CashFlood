@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // service_parametres.h
-// Rôle    : les réglages de l'utilisateur et les règles qui les gouvernent (M5, étape R2).
-// Module  : M5 (budgets et réglages)   Auteur : Stane   Date : 01/12/2026
+// Rôle: les réglages de l'utilisateur et les règles qui les gouvernent (paramètres, règle de validation).
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_PARAMETRES_H
 #define SERVICE_PARAMETRES_H
@@ -13,7 +12,7 @@
 class DepotParametre;
 
 // Les reglages de l'utilisateur et les regles qui les gouvernent. Pour l'instant : le jour de
-// debut du "mois" budgetaire (PQ-8 : un seul reglage, global). N'affiche rien (pas de QtWidgets).
+// debut du "mois" budgetaire (un seul reglage, global). N'affiche rien (pas de QtWidgets).
 class ServiceParametres : public QObject
 {
     Q_OBJECT
@@ -34,16 +33,16 @@ public:
 
     Resultat definir_jour_debut_mois(int jour);
 
-    // BO-4 (10/12) : le mode d'affichage choisi, 0 = clair, 1 = sombre. Regle unique, donc
+    // (10/12) : le mode d'affichage choisi, 0 = clair, 1 = sombre. Regle unique, donc
     // ici et pas dans l'interface : la fenetre ne connait que ces deux valeurs, jamais le nom
-    // de la cle ni la table `parametres` (RT-13). Une valeur absente, vide ou illisible rend
+    // de la cle ni la table `parametres`. Une valeur absente, vide ou illisible rend
     // 0 : le produit s'ouvre en clair sur une base neuve ou abimee, il ne refuse pas de
     // s'ouvrir pour une preference d'affichage.
     enum { MODE_CLAIR = 0, MODE_SOMBRE = 1 };
     int mode_affichage() const;
     Resultat definir_mode_affichage(int mode);
 
-    // --- Sprint 05 (10/12/2026) : la PREFERENCE d'apparence -------------------
+    // --- (10/12/2026) : la PREFERENCE d'apparence -------------------
     // Deux notions qu'il ne faut pas confondre, et c'est toute la raison de cet enum :
     //   - le MODE APPLIQUE (mode_affichage ci-dessus, 0 ou 1) : ce que l'ecran montre ;
     //   - la PREFERENCE (ici, trois valeurs) : ce que l'utilisateur a CHOISI.
@@ -64,7 +63,7 @@ public:
     PreferenceTheme preference_theme() const;
     Resultat definir_preference_theme(PreferenceTheme preference);
 
-    // S09 : preference persistante, conservee lors de la reinitialisation.
+    // preference persistante, conservee lors de la reinitialisation.
     QString comptes_demo() const;
     Resultat definir_comptes_demo(const QString &identifiants);
     QString profil_demo() const;

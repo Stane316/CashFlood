@@ -4,7 +4,6 @@
 //        (TypeScript + Tailwind). Une barre qui grossit sous le pointeur, avec un ressort
 //        par element, des tuiles rondes, une etiquette qui flotte, un point pour l'element
 //        actif, des pastilles de notification et un menu contextuel.
-// Module : M8-U, design I (lot S8a-v2)   Auteur : Stane   Date : 07/12/2026
 // Remarque : ce fichier est la version Qt d'un composant web. Les noms des reglages sont ceux
 //            des props d'origine (baseItemSize -> taille_base(), magnification ->
 //            grossissement()...), pour qu'on puisse relire les deux cote a cote. Ce qui n'a
@@ -91,7 +90,7 @@ public:
     void set_element_actif(int index);   // programme par le parent, ne declenche rien
     // Tel que le dessin le voit : l'element porte-t-il l'accent et son point ? Expose pour
     // que la recette et les tests puissent demander « combien d'elements sont marques ? »
-    // sans refaire la peinture a la main (correctif 11).
+    // sans redessiner manuellement le panneau.
     bool element_marque(int index) const;
 
     int element_actif() const;
@@ -135,7 +134,7 @@ signals:
     void survol_change(int index);           // -1 quand le pointeur quitte le dock
 
 public slots:
-    // BO-4 (10/12) : le dock CACHE deux teintes (l'accent et la couleur des pastilles) lues a
+    // (10/12) : le dock CACHE deux teintes (l'accent et la couleur des pastilles) lues a
     // la construction. Sans ce rafraichissement, un changement de theme laissait le panneau
     // avec les couleurs de l'ancien mode. C'est un SLOT : le socle emet par SIGNAL/SLOT.
     void rafraichir_theme();

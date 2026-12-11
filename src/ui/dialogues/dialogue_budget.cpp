@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_budget.cpp
 // Role : implementation de dialogue_budget.h.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_budget.h"
 #include "ui_dialogue_budget.h"
@@ -26,7 +25,7 @@ DialogueBudget::DialogueBudget(ServiceBudget *service_budget, ServiceCategorie *
     m_ui->setupUi(this);
     setWindowTitle(tr("Nouveau budget"));
 
-    // La longueur permise vient du service : l'interface ne recopie aucune regle (RM-B1).
+    // La longueur permise vient du service : l'interface ne recopie aucune regle.
     m_ui->champ_nom->setMaxLength(ServiceBudget::NOM_LONGUEUR_MAX);
     m_ui->boutons->button(QDialogButtonBox::Save)->setText(tr("Enregistrer"));
     m_ui->boutons->button(QDialogButtonBox::Cancel)->setText(tr("Annuler"));
@@ -49,7 +48,7 @@ DialogueBudget::DialogueBudget(ServiceBudget *service_budget, ServiceCategorie *
     m_ui->champ_nom->setText(budget.nom);
     m_ui->champ_plafond->setText(formater_montant(budget.plafond));
 
-    // C14 : plafond en chiffres seulement, message sous le champ en cas de refus.
+    // plafond en chiffres seulement, message sous le champ en cas de refus.
     m_saisie_plafond = ChampMontant::installer(m_ui->champ_plafond, m_ui->etiquette_erreur,
                                                false);
     preparer(budget.categories_ids);
@@ -69,7 +68,7 @@ void DialogueBudget::preparer(const QList<int> &cochees)
         element->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
         element->setCheckState(cochees.contains(categorie.id) ? Qt::Checked : Qt::Unchecked);
         // L'identifiant voyage avec la ligne : on ne retrouve jamais une categorie par son nom
-        // (piège de la fiche M3, repris ici).
+        // (piège de la règle des catégories, repris ici).
         element->setData(Qt::UserRole, categorie.id);
     }
 }
@@ -81,8 +80,8 @@ void DialogueBudget::montrer_erreur(const QString &message)
 
 Resultat DialogueBudget::enregistrer(qint64 plafond, const QList<int> &categories_ids)
 {
-    // Resultat n'a pas de constructeur public : on retourne directement dans chaque branche
-    // (piege classique, note dans la fiche M5 §5.1).
+    // Resultat n'a pas de constructeur public; retourner directement le résultat de chaque
+    // branche du service.
     if (m_budget_id == 0) {
         return m_service_budget->creer(m_ui->champ_nom->text(), plafond, categories_ids);
     }
@@ -101,9 +100,9 @@ void DialogueBudget::accept()
 
     bool plafond_lisible = false;
     const qint64 plafond = lire_montant(m_ui->champ_plafond->text(), &plafond_lisible);
-    // R02 de la fiche : quand le champ du nom est vide AUSSI, c'est le NOM que le service doit
-    // signaler en premier. On lui passe donc 0 pour un plafond illisible et on le laisse
-    // parler : la regle d'ordre reste dans le service, pas ici.
+    // Lorsque le nom et le plafond sont tous deux invalides, le service détermine l'erreur à
+    // signaler en premier. Lui transmettre un plafond neutre lorsqu'il est illisible permet
+    // de conserver cet ordre de validation dans le service.
     if (!plafond_lisible && !m_ui->champ_nom->text().trimmed().isEmpty()) {
         montrer_erreur(
             tr("Le plafond doit être un nombre entier de FCFA (par exemple 50 000)."));
@@ -123,7 +122,7 @@ void DialogueBudget::accept()
     const Resultat resultat = enregistrer(plafond_lisible ? plafond : 0, categories_ids);
     if (!resultat.est_succes()) {
         // Le message est celui du service, mot pour mot : l'interface ne reecrit aucune regle
-        // de RM-B1 (nom obligatoire, plafond positif, au moins une categorie).
+        // de (nom obligatoire, plafond positif, au moins une categorie).
         montrer_erreur(resultat.message());
         return; // la fenetre reste ouverte : la saisie n'est pas perdue
     }

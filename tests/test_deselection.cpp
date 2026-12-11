@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_deselection.cpp
 // Rôle    : la désélection d'une liste (correctif du 10/12/2026).
-// Module  : composants (C-liste). Auteur : Stane   Date : 10/12/2026
 //
 // CE QUI ÉTAIT FAUX, mesuré le 10/12 sur la page Catégories de l'application :
 //   - un clic dans la partie vide du tableau  -> 1 ligne restait sélectionnée ;

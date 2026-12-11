@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_depot_parametre.cpp
-// Rôle    : cas de test de DepotParametre (M5, étape R1).
-// Auteur  : Stane   Date : 01/12/2026
+// Rôle: cas de test de DepotParametre (paramètres).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlQuery>
@@ -71,14 +70,14 @@ private slots:
 
     void une_apostrophe_dans_la_valeur_est_conservee()
     {
-        // Requete preparee : l'apostrophe ne casse pas le SQL (RT-05).
+        // Requete preparee : l'apostrophe ne casse pas le SQL.
         DepotParametre depot(&m_gestionnaire);
         QVERIFY(depot.definir(QStringLiteral("nom"), QStringLiteral("l'ami")));
         QCOMPARE(depot.valeur(QStringLiteral("nom")), QStringLiteral("l'ami"));
     }
     void definir_accepte_une_valeur_vide()
     {
-        // Defaut M5-1 : une QString nulle etait liee en NULL sur une colonne NOT NULL, donc
+        // Defaut budgets: une QString nulle etait liee en NULL sur une colonne NOT NULL, donc
         // l'ecriture echouait (definir() renvoyait false) au lieu d'enregistrer une valeur vide.
         DepotParametre depot(&m_gestionnaire);
 

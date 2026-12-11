@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_parametres.cpp
 // Role : implementation de dialogue_parametres.h.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_parametres.h"
 #include "ui_dialogue_parametres.h"
@@ -27,13 +26,12 @@ DialogueParametres::DialogueParametres(ServiceParametres *service, QWidget *pare
     // ressemble a un champ de texte (constate sur la capture du 03/12).
     m_ui->compteur_jour->setMinimumWidth(110);
 
-    // Les libelles standard de Qt sont en anglais tant qu'aucune traduction n'est chargee :
-    // on les met en francais ici (C10 du chantier M8-U).
+    // Les libellés standard de Qt sont en anglais tant qu'aucune traduction n'est chargée;
+    // le dialogue leur attribue donc explicitement leur texte français.
     m_ui->boutons->button(QDialogButtonBox::Save)->setText(tr("Enregistrer"));
     m_ui->boutons->button(QDialogButtonBox::Cancel)->setText(tr("Annuler"));
 
-    // Un message d'erreur ne doit jamais etre invisible : la couleur vient du theme, pas d'un
-    // #c0392b recopie dans la fiche.
+    // Appliquer la couleur d'erreur à partir du thème afin de garder une présentation cohérente.
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
     m_ui->etiquette_erreur->clear();
 

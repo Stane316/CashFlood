@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dock.cpp
 // Role : implementation de dock.h (portage Qt du <Dock /> de React Bits).
-// Module : M8-U, design I (lot S8a-v2)   Auteur : Stane   Date : 07/12/2026
 // ----------------------------------------------------------------------------
 #include "dock.h"
 
@@ -41,11 +40,11 @@ QColor translucide(const QString &couleur, int alpha)
     return teinte;
 }
 
-// Les constantes du composant d'origine, nommees (RT-15) : aucune valeur en clair dans le
+// Les constantes du composant d'origine, nommees : aucune valeur en clair dans le
 // corps des fonctions. HOP, HOP_TIME et TAIL viennent telles quelles du fichier React.
 // Mesure du 07/12 : a 0,40 le saut reservait 30 px de haut dans une barre de 74 px. A 0,18 il
 // se voit toujours (13 px) et la page garde le reste : a 960 x 600, chaque pixel de la barre est
-// un pixel de moins pour le tableau des operations, et le lot S8b doit lui en rendre.
+// un pixel de moins pour le tableau des operations, et le lot doit lui en rendre.
 const double HOP = 0.18;          // hauteur du saut, en fraction de la taille de l'element
 const double HOP_TIME = 0.38;    // duree d'un saut, en secondes
 const double REBOND = 0.36;      // restitution : l'element retombe en rebondissant
@@ -137,7 +136,7 @@ DockNavigation::DockNavigation(QWidget *parent)
     m_minuteur->setTimerType(Qt::PreciseTimer);
     connect(m_minuteur, &QTimer::timeout, this, &DockNavigation::avancer);
 
-    // BO-4 : le signal du socle, avec un objet de contexte (le dock lui-meme).
+    // le signal du socle, avec un objet de contexte (le dock lui-meme).
     connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
             &DockNavigation::rafraichir_theme);
 
@@ -587,7 +586,7 @@ void DockNavigation::paintEvent(QPaintEvent *)
 
         const QRectF tuile = rect_element(i, mouvement.taille, mouvement.montee);
         const bool survole = (m_survole == i);
-        // Une seule source (correctif 11) : `m_actif`, et rien que lui. Voir dock.h.
+        // `m_actif` est la source unique de l'état actif de l'élément.
         const bool actif = element_marque(i);
         const QRectF ombre_tuile = tuile.translated(0, 2);
         const double rayon_tuile = qMax(4.0, tuile.width() * m_arrondi * 0.5);
@@ -622,7 +621,7 @@ void DockNavigation::paintEvent(QPaintEvent *)
                           qRound(tuile.center().y() - cote / 2.0), cote, cote);
         peintre.drawPixmap(cible, image);
 
-        // L'anneau de focus : critere 6 du chantier, et l'accent du composant d'origine.
+        // Dessiner un anneau de focus cohérent avec l'accent du composant.
         // Dessine UNIQUEMENT si le focus vient du clavier : au demarrage, Qt donne le focus a
         // la premiere case sans que personne n'ait touche au clavier ; un anneau bleu sur
         // « Comptes » ferait croire que c'est la page affichee.

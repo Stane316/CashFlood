@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_s12_ui.cpp
 // Rôle : Tests d’intégration de la saisie rapide
-// Module : S12 (N-5)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QComboBox>

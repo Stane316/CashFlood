@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_texte.cpp
 // Role : verifier la regle commune de comparaison des noms (casse et accents ignores).
-// Module : socle   Decision : Stane, 02/12/2026
-// Auteur  : Stane            Date : 02/12/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
@@ -85,7 +84,7 @@ private slots:
     {
         QVERIFY(Texte::egales_sans_casse_ni_accents(QString(), QString()));
         QVERIFY(!Texte::egales_sans_casse_ni_accents(QString(), QStringLiteral("a")));
-        // Le nettoyage des espaces reste le travail du service (RM-K1) : ici, «  a » et
+        // Le nettoyage des espaces reste le travail du service : ici, « a » et
         // « a » sont differents, et c'est voulu.
         QVERIFY(!Texte::egales_sans_casse_ni_accents(QStringLiteral("  a"), QStringLiteral("a")));
     }

@@ -1,4 +1,4 @@
-// Modèle pur d'un objectif d'épargne (S13, N-8).
+// Modèle pur d'un objectif d'épargne.
 #ifndef OBJECTIF_EPARGNE_H
 #define OBJECTIF_EPARGNE_H
 

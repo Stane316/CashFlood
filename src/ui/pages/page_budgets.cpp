@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_budgets.cpp
 // Role : implementation de page_budgets.h.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_budgets.h"
 #include "ui_page_budgets.h"
@@ -50,18 +49,17 @@
 
 namespace
 {
-// Colonnes du tableau : un nom plutot qu'un numero (RT-15), sinon « colonne 4 » ne veut rien
+// Colonnes du tableau : un nom plutot qu'un numero, sinon « colonne 4 » ne veut rien
 // dire dans six mois.
 enum Colonne { COL_NOM = 0, COL_CATEGORIES, COL_DEPENSE, COL_PLAFOND, COL_RESTE, COL_PROGRESSION };
 
-// A partir de quel pourcentage la barre passe en avertissement. La valeur est ici, une seule
-// fois, et la recette R08 de la fiche la verifie a l'ecran.
+// Pourcentage à partir duquel la barre de progression passe en avertissement.
 const int SEUIL_ALERTE = 80;
 
 // Largeur de la colonne de progression, MESUREE le 05/12 : l'etiquette la plus longue du produit
 // (« 113 % — dépassé », 123 px a la police de l'application), plus une barre qui reste lisible
 // (60 px), plus l'espacement et les marges de cellule = 200 px.
-// S8b : 260 px et non plus 200. Place disponible oblige, la barre de progression gagne 60 px
+// 260 px et non plus 200. Place disponible oblige, la barre de progression gagne 60 px
 // et le libelle « 121 % — dépassé » ne touche plus le bord de la cellule.
 const int LARGEUR_PROGRESSION = 260;
 
@@ -89,8 +87,8 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
 {
     m_ui->setupUi(this);
 
-    // S13 : les deux espaces financiers sont des onglets construits en C++ afin de préserver
-    // la maquette .ui existante et de garder la carte lisible à 960×600.
+    // Construire les deux espaces financiers comme des onglets pour préserver l'espace de la
+    // page et garder la carte lisible à 960 × 600.
     QTabWidget *onglets = new QTabWidget(this);
     m_onglets = onglets;
     QWidget *onglet_budgets = new QWidget(onglets);
@@ -146,7 +144,7 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     disposition_objectifs->addWidget(defilement_objectifs, 1);
     onglets->addTab(m_tab_objectifs, tr("Objectifs"));
 
-    // S15 : gestion des modèles dans la même destination Budgets, sans nouvelle entrée Dock.
+    // gestion des modèles dans la même destination Budgets, sans nouvelle entrée Dock.
     m_tab_recurrences = new QWidget(onglets);
     auto *disposition_recurrences = new QVBoxLayout(m_tab_recurrences);
     disposition_recurrences->setContentsMargins(Jetons::Espace::s, Jetons::Espace::s,
@@ -199,7 +197,7 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     Theme::appliquer_variante(m_ui->etiquette_periode, QStringLiteral("etiquetteSecondaire"));
     Theme::appliquer_variante(m_ui->etiquette_vide, QStringLiteral("etiquetteSecondaire"));
 
-    // C8 : le tableau du produit. Mesure du 05/12 (defaut M8U-1) : avec toutes les colonnes en
+    // le tableau du produit. Mesure du 05/12 (defaut interface): avec toutes les colonnes en
     // Stretch, le reste de la place etait PARTAGE a parts egales entre « Budget » et
     // « Categories », sans regarder leur contenu — 115 px chacune pour 159 et 255 px necessaires,
     // donc « Budget d… » et « Alimentat… ». Desormais :
@@ -212,7 +210,7 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     //     defile horizontalement (le defilement se voit, l'ecrasement se devine) ;
     //   - les nombres gardent leur largeur (sinon « 1 234 567 FCFA » se coupe) ;
     //   - la progression a une largeur fixe, mesuree sur son contenu reel (barre + pourcentage).
-    // S8b : depuis que la barre de navigation est en bas, le tableau mesure 1 034 px et non
+    // depuis que la barre de navigation est en bas, le tableau mesure 1 034 px et non
     // plus 802. Les cinq colonnes de contenu en occupaient 607 et la progression 200 : il
     // restait un trou gris de 227 px a droite, visible sur la capture du 07/12. Les deux
     // colonnes de TEXTE prennent donc l'espace libre (Stretch) ; les nombres gardent leur
@@ -237,13 +235,13 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     // d'ecraser les colonnes de texte (le defilement se voit, l'ecrasement se devine).
     m_ui->tableau_budgets->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
 
-    // C5 : le retour d'action se place sous l'en-tete de periode, la ou l'oeil revient apres
+    // le retour d'action se place sous l'en-tete de periode, la ou l'oeil revient apres
     // un clic. Il s'efface seul : aucun « OK » a cliquer.
     m_message = new MessageAction(this);
     m_layout_budgets->insertWidget(1, m_message);
     m_message->setVisible(false);
 
-    // C2 : les quatre boutons passent par le composant commun, comme sur les autres pages.
+    // les quatre boutons passent par le composant commun, comme sur les autres pages.
     Composants::habiller_bouton(m_ui->bouton_ajouter, Composants::Variante::Principal,
                                 Icones::Nom::Ajouter);
     Composants::habiller_bouton(m_ui->bouton_modifier, Composants::Variante::Secondaire,
@@ -265,14 +263,14 @@ PageBudgets::PageBudgets(ServiceBudget *service_budget, ServiceCategorie *servic
     connect(m_ui->tableau_budgets, &QTableWidget::cellDoubleClicked, this,
             &PageBudgets::modifier);
 
-    // Abonnements (RT-17) : faits UNE fois, ici, jamais dans recharger() — sinon chaque
+    // Abonnements : faits UNE fois, ici, jamais dans recharger — sinon chaque
     // rechargement ajouterait une connexion, et la page se rechargerait de plus en plus vite.
     connect(m_service_budget, &ServiceBudget::budgets_modifies, this, &PageBudgets::recharger);
     connect(m_service_categorie, &ServiceCategorie::categories_modifiees, this,
             &PageBudgets::recharger);
     connect(m_service_parametres, &ServiceParametres::parametres_modifies, this,
             &PageBudgets::recharger);
-    // Etape U6 de la fiche M5 : une depense change « Depense », supprimer un compte supprime
+    // Etape de la règle des budgets: une depense change « Depense », supprimer un compte supprime
     // ses operations, remettre a zero efface les budgets. Sans ces trois lignes, la page
     // afficherait des chiffres faux jusqu'au redemarrage.
     connect(m_service_transaction, &ServiceTransaction::transactions_modifiees, this,
@@ -458,7 +456,7 @@ void PageBudgets::recharger()
         tableau->setItem(ligne, COL_NOM, nom);
         // La liste des categories peut etre longue : sa colonne cede la place en premier, donc
         // elle peut etre rognee a l'affichage. Le texte ENTIER reste accessible par une infobulle
-        // — une colonne secondaire peut s'abreger, a condition de ne rien perdre (defaut M8U-1).
+        // — une colonne secondaire peut s'abreger, a condition de ne rien perdre (defaut interface).
         const QString liste_categories = noms.join(QStringLiteral(", "));
         QTableWidgetItem *cellule_categories = Composants::cellule(liste_categories);
         cellule_categories->setToolTip(liste_categories);
@@ -478,7 +476,7 @@ void PageBudgets::recharger()
 
         // La barre est plafonnee a 100 (Qt ne sait pas dessiner 113 %), mais le texte dit la
         // verite, et il porte « depasse » : la couleur seule ne suffit pas a un daltonien.
-        // Defaut M8U-2 (mesure du 05/12) : le pourcentage etait dessine DANS la barre ; des que
+        // Defaut interface (mesure du 05/12): le pourcentage etait dessine DANS la barre; des que
         // le remplissage passait sous le texte, les dizaines disparaissaient (« 47 % » s'affichait
         // « 7 % »). Le texte sort donc de la barre : une barre muette et une etiquette a cote,
         // chacune avec sa place. Plus aucun chevauchement possible, quelle que soit la valeur.
@@ -547,8 +545,8 @@ void PageBudgets::mettre_a_jour_boutons()
 
 void PageBudgets::ajouter()
 {
-    // Aucun rechargement ici : budgets_modifies() s'en charge si l'enregistrement reussit.
-    // Deux chemins feraient recharger deux fois (piège note dans la fiche M5 §U4).
+    // Le signal budgets_modifies() recharge la page après un enregistrement réussi; éviter un
+    // second rechargement dans ce gestionnaire.
     DialogueBudget dialogue(m_service_budget, m_service_categorie, this);
     if (dialogue.exec() == QDialog::Accepted) {
         m_message->afficher(tr("Le budget « %1 » a été créé.").arg(dialogue.nom_enregistre()));

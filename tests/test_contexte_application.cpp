@@ -1,9 +1,8 @@
 // ---------------------------------------------------------------------------
 // test_contexte_application.cpp
-// Rôle : vérifier la structure ContexteApplication (M8, sous-sprint S2a) :
+// Rôle: vérifier la structure ContexteApplication (interface):
 //        les six services sont là, la base est ouverte, et la copier ne détruit
 //        rien — elle ne possède pas ce qu'elle désigne.
-// Module : M8 (assemblage)   Exigences : RT-13   Auteur : Stane
 // Date : 06/12/2026
 // Remarque : aucun fichier .cpp n'est livré avec la structure. Ce test est donc
 //            la seule preuve qu'elle tient debout.
@@ -27,16 +26,16 @@
 #include "core/services/service_transaction.h"
 #include "registre_tests.h"
 
-// S2a : la structure ContexteApplication, et rien d'autre. Trois vérifications,
+// la structure ContexteApplication, et rien d'autre. Trois vérifications,
 // dans l'ordre où elles prennent un sens :
 //   1. les six services sont là, tous non nuls ;
 //   2. la base que la structure désigne est ouverte, et le chemin qu'elle garde
 //      est bien celui qui a été demandé ;
 //   3. copier la structure ne détruit rien — elle ne possède pas ce qu'elle
-//      désigne. C'est l'erratum du Dossier 02 mis à l'épreuve, pas seulement
+// désigne. C'est l'erratum mis à l'épreuve, pas seulement
 //      écrit dans un commentaire.
-// Les objets sont montés exactement comme main() les montera au sous-sprint S2b :
-// base en mémoire, dépôts, puis services. Aucune fenêtre n'est créée.
+// Monter les objets dans l'ordre utilisé par l'application : base en mémoire, dépôts, puis
+// services. Le test n'a pas besoin de créer de fenêtre.
 namespace {
 
 class Montage
@@ -129,7 +128,7 @@ void TestContexteApplication::les_six_services_sont_presents()
     QVERIFY2(contexte.parametres != nullptr, "service des reglages absent du contexte");
 }
 
-// 2. La base désignée est bien ouverte, au schéma livré (v3), et le chemin gardé
+// 2. La base désignée est bien ouverte, au schéma livré, et le chemin gardé
 //    par la structure est celui qui a été ouvert. Sans cette vérification, un
 //    contexte complet pourrait désigner une base fermée : six services vivants
 //    qui échouent tous à la première écriture.
@@ -142,7 +141,7 @@ void TestContexteApplication::la_base_est_ouverte_et_le_chemin_est_garde()
 
     QVERIFY2(contexte.base != nullptr, "connexion absente du contexte");
     QVERIFY2(contexte.base->base().isOpen(), "la base du contexte doit etre ouverte");
-    // Sprint 08 : schema v5 (etiquettes et objectifs d’épargne).
+    // schema (etiquettes et objectifs d’épargne).
     QCOMPARE(contexte.base->version_schema(), 6);
     QCOMPARE(contexte.chemin_base, QStringLiteral(":memory:"));
 }

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_transactions.cpp
 // Role : implementation de page_transactions.h.
-// Module : M4 (transactions), fiche etapes U1 a U6   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "page_transactions.h"
 
@@ -34,7 +33,7 @@
 #include "ui/widgets/barre_filtres.h"
 
 namespace {
-// Sprint 08 : largeur de la colonne des etiquettes. Mesuree sur deux puces courtes
+// largeur de la colonne des etiquettes. Mesuree sur deux puces courtes
 // (« #maison », « #projet ») a la police du produit, plus la marge de la cellule.
 const int LARGEUR_COLONNE_ETIQUETTES = 200;
 }  // namespace
@@ -52,9 +51,9 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
 {
     auto *disposition = new QVBoxLayout(this);
     disposition->setContentsMargins(0, 0, 0, 0);
-    // S8b : 12 px entre deux blocs, pas 16. C'est peu, mais multiplie par quatre blocs, c'est
+    // 12 px entre deux blocs, pas 16. C'est peu, mais multiplie par quatre blocs, c'est
     // 12 px rendus au tableau — et c'est la difference entre trois lignes et quatre a 720 px.
-    // SPRINT 04 : 8 px. Mesure du 10/12 a 960 x 600 : la page demandait 364 px pour 341 et
+    // 8 px. Mesure du 10/12 a 960 x 600 : la page demandait 364 px pour 341 et
     // son tableau depassait de 11 px sous le bord (le bas de la vue etait coupe). Trois
     // espaces de 8 au lieu de 12 rendent 12 px : la page tient, et le tableau garde ses
     // trois lignes entieres dans la plus petite fenetre permise.
@@ -70,24 +69,23 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     disposition_resume->addWidget(creer_bloc_resume(tr("Opérations"), m_nombre));
     disposition_resume->addWidget(creer_bloc_resume(tr("Revenus"), m_revenus));
     disposition_resume->addWidget(creer_bloc_resume(tr("Dépenses"), m_depenses));
-    // D-SOLDE (validee par Stane le 10/12) : ce chiffre est « revenus - depenses de la
-    // selection », pas le solde des comptes. Il s'appelle desormais « Flux net » : deux
-    // nombres differents ne doivent pas porter le meme nom d'un ecran a l'autre.
+    // Le flux net correspond aux revenus moins les dépenses de la sélection; il ne représente
+    // pas le solde des comptes.
     disposition_resume->addWidget(creer_bloc_resume(tr("Flux net"), m_solde));
     disposition_resume->addStretch(1);
     disposition->addWidget(carte_resume);
 
-    // --- La barre de filtres (maquette M6, branchee ici) -------------------
-    // Sprint 08 : le critere « Etiquette » de la barre a besoin du service des etiquettes.
+    // --- Barre de filtres ----------------------------------------------------------
+    // Le filtre par étiquette nécessite le service correspondant.
     m_barre_filtres = new BarreFiltres(m_service_comptes, m_service_categories, this,
                                        m_service_etiquettes);
-    // Sprint 03 : les trois lignes de criteres se replient derriere « Filtres · N ». La page
+    // les trois lignes de criteres se replient derriere « Filtres · N ». La page
     // l'installe une fois ; la barre reste la meme tant que la page vit, donc l'etat ouvert
     // ou ferme survit a un changement de page (la pile garde ses pages en memoire).
     m_barre_filtres->installer_bouton_filtres();
     disposition->addWidget(m_barre_filtres);
 
-    // --- Barre d'actions (fiche M4, maquette 1) ---------------------------
+    // --- Barre d'actions --------------------------------------------------
     auto *barre_actions = new QHBoxLayout();
     barre_actions->setSpacing(Jetons::Espace::s);
 
@@ -127,7 +125,7 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     barre_actions->addWidget(m_resume);
     disposition->addLayout(barre_actions);
 
-    // --- Le tableau : modele + proxy (fiche M4, 2.4) -----------------------
+    // --- Tableau, modèle et proxy -----------------------------------------
     m_modele = new ModeleTransactions(this);
     m_proxy = new ProxyTransactions(this);
     m_proxy->setSourceModel(m_modele);
@@ -144,7 +142,7 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
                                                     QHeaderView::Stretch);
     m_vue->horizontalHeader()->setSectionResizeMode(ModeleTransactions::ColonneCategorie,
                                                     QHeaderView::ResizeToContents);
-    // Sprint 08 (BO-3) : la colonne des etiquettes est peinte par un delegue (puces
+    // la colonne des etiquettes est peinte par un delegue (puces
     // rectangulaires nommees), et elle n'est jamais rognee : le delegue mesure et replie en
     // « +2 » quand la place manque, l'infobulle donnant les noms complets. Largeur fixe de
     // 200 px : assez pour deux puces courtes, assez peu pour laisser la description respirer
@@ -162,23 +160,17 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     // Le tableau garde une hauteur mini de cinq lignes : meme quand la fenetre est courte, il
     // ne se laisse pas ecraser a une seule ligne comme le 07/12 (mesure : 71 px de viewport).
     // Trois lignes garanties, entete comprise : de quoi voir une liste, et surtout de quoi ne
-    // JAMAIS retomber a une seule ligne. Pas plus : une hauteur mini superieure a la place
-    // disponible ne donne pas un grand tableau, elle fait deborder la page (essaye a 5 lignes
-    // le 07/12 : 91 px de tableau passes sous le bord, et trois lignes visibles).
-    // SPRINT 04 (cause n° 6) : le plancher etait de trois lignes. A 960 x 600 il ne tenait
-    // pas (mesure : 11 px de depassement, le bas de la vue coupe) et forcait la page a
-    // deborder. Il passe a DEUX lignes : le tableau ne depasse plus jamais sa page, et la
-    // promesse qui compte -- jamais une seule ligne, jamais le retour du 07/12 -- tient
-    // toujours. Au-dessus de 720 px de haut, cinq lignes restent visibles (mesure du
-    // sprint 03) : ce plancher ne se voit que dans la plus petite fenetre.
+    // Garder au moins deux lignes visibles : une hauteur minimale plus grande que l'espace
+    // disponible ferait déborder le tableau. Dans une fenêtre basse, le plancher de deux
+    // lignes maintient un aperçu utile sans masquer le reste de la page.
     const int hauteur_ligne = m_vue->verticalHeader()->defaultSectionSize();
     const int hauteur_entete = m_vue->horizontalHeader()->sizeHint().height();
     m_vue->setMinimumHeight(hauteur_entete + 2 * hauteur_ligne + 4);
     disposition->addWidget(m_vue, 1);
 
     // --- Etats vides -------------------------------------------------------
-    // Deux situations differentes, deux messages : « il n'y a rien » et « le filtre ne
-    // trouve rien » ne se reparent pas de la meme facon (criteres de sortie M8-U).
+    // Deux situations différentes : une liste vide doit inviter à créer une opération,
+    // tandis qu’un filtre vide doit proposer de rétablir les critères.
     auto *etat_vide = new EtatVide(
         tr("Aucune opération pour l'instant"),
         tr("Les dépenses et les revenus que vous enregistrerez apparaîtront ici, du plus "
@@ -223,8 +215,8 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
     // source de verite, un seul endroit ou le lire a l'ecran.
     connect(m_barre_filtres, &BarreFiltres::resume_change, m_resume, &QLabel::setText);
 
-    // Les TROIS signaux de la fiche M4 etape U6 : une operation change, un compte change
-    // (son nom, ou son solde), une categorie change (son nom).
+    // Toute modification d’une transaction, d’un compte ou d’une catégorie invalide la vue;
+    // ces signaux déclenchent son rechargement avec les données métier à jour.
     if (m_service != nullptr) {
         connect(m_service, &ServiceTransaction::transactions_modifiees,
                 this, &PageTransactions::rafraichir);
@@ -243,7 +235,7 @@ PageTransactions::PageTransactions(ServiceTransaction *service,
         connect(m_service_categories, &ServiceCategorie::categories_modifiees,
                 this, &PageTransactions::rafraichir);
     }
-    // Sprint 08 : renommer une etiquette change le tableau sans redemarrage.
+    // renommer une etiquette change le tableau sans redemarrage.
     if (m_service_etiquettes != nullptr) {
         connect(m_service_etiquettes, &ServiceEtiquette::etiquettes_modifiees,
                 this, &PageTransactions::rafraichir);
@@ -287,7 +279,7 @@ void PageTransactions::remplir_modeles()
     }
 
     QHash<int, QString> categories;
-    // BO-3 (CO-9) : la meme boucle rapporte la pastille que le nom -- une seule lecture du
+    // la meme boucle rapporte la pastille que le nom -- une seule lecture du
     // service, donc aucune chance que la couleur et le nom se desynchronisent.
     QHash<int, QString> couleurs_categories;
     if (m_service_categories != nullptr) {
@@ -302,7 +294,7 @@ void PageTransactions::remplir_modeles()
     m_modele->definir_noms_categories(categories);
     m_modele->definir_couleurs_categories(couleurs_categories);
 
-    // Sprint 08 : la table des etiquettes, pour que le modele ecrive « #maison » la ou la
+    // la table des etiquettes, pour que le modele ecrive « #maison » la ou la
     // transaction ne porte qu'un identifiant. Sans service (tests d'avant), la table reste
     // vide et la colonne n'affiche rien -- ce qui est la verite.
     m_modele->definir_etiquettes(m_service_etiquettes != nullptr
@@ -364,9 +356,8 @@ void PageTransactions::rafraichir()
 
     remplir_modeles();
 
-    // DEF-FILTRES-01 : la barre de filtres lit les comptes et les categories au moment ou on
-    // la construit. Sans cette ligne, une categorie creee ou renommee apres le demarrage
-    // n'apparait dans sa liste qu'apres une relance (R-10, R-11, R-17 : FAIL).
+    // Actualiser les listes de comptes et de catégories après chaque rechargement afin que les
+    // éléments créés ou renommés depuis le démarrage apparaissent immédiatement dans les filtres.
     // rafraichir_listes() est idempotente et conserve les identifiants choisis ; elle ne les
     // invente pas : si la ligne selectionnee a disparu, elle retombe sur « toutes ».
     if (m_barre_filtres != nullptr) {
@@ -378,8 +369,8 @@ void PageTransactions::rafraichir()
         m_filtre_courant.categorie_id = relu.categorie_id;
     }
 
-    // LE point de l'etape U6 : le filtre courant est conserve et repasse a chaque
-    // rechargement. Un ajout ne fait donc pas disparaitre les filtres (EX-R4).
+    // Réappliquer le filtre courant après chaque rechargement évite qu’une création
+    // fasse disparaître les critères choisis par l’utilisateur.
     m_modele->definir_transactions(m_service->rechercher(m_filtre_courant));
 
     // Le « sur N » du resume. Sans filtre, le modele porte toute la base : inutile de la
@@ -417,12 +408,11 @@ void PageTransactions::appliquer_filtres()
         return;
     }
 
-    // Le TEXTE cherche fait partie du filtre depuis M6-T1/S1 : c'est le service qui
-    // l'applique, en C++, sans casse ni accents, et lui seul. Le proxy ne filtre plus
-    // rien (le defaut M6-3 — deux recherches qui divergent — est solde ici).
+    // Le service applique la recherche textuelle sans distinction de casse ni d’accents.
+    // Le proxy ne refait pas ce filtrage : une seule règle évite des résultats divergents.
     const FiltreTransactions filtre = m_barre_filtres->filtre();
 
-    // RM-R1 : la coherence du filtre est jugee par le SERVICE, pas recopiee dans la page.
+    // la coherence du filtre est jugee par le SERVICE, pas recopiee dans la page.
     // Un filtre refuse laisse le tableau tel quel et son message s'affiche sous la barre.
     if (m_service != nullptr) {
         const Resultat validation = m_service->valider_filtre(filtre);
@@ -475,9 +465,9 @@ void PageTransactions::mise_a_jour_resume()
 
 void PageTransactions::mise_a_jour_etat_vide()
 {
-    // Depuis le lot L7, c'est le SERVICE qui retire les lignes : quand un filtre ne trouve
-    // rien, le modele est vide et « aucune operation » ne veut plus dire « la base est
-    // vide ». C'est le filtre qui tranche, et lui seul.
+    // Le service applique le filtre avant d'alimenter le modèle. Un modèle vide peut donc
+    // signifier que la base ne contient aucune opération ou que les critères n'en trouvent
+    // aucune; l'état affiché dépend de la présence d'un filtre actif.
     const bool filtre_actif = !m_filtre_courant.est_vide();
     const bool rien_affiche = m_modele->rowCount() == 0;
     const bool base_vide = rien_affiche && !filtre_actif;
@@ -498,7 +488,7 @@ int PageTransactions::ligne_source_selectionnee() const
         return -1;
     }
     // mapToSource : la ligne affichee n'est pas la ligne du modele des que le tableau est
-    // trie (piege 2 de la fiche M4).
+    // trie (piege 2 de la règle des transactions).
     return m_proxy->mapToSource(choix.first()).row();
 }
 
@@ -525,7 +515,7 @@ void PageTransactions::saisie_rapide()
 
 void PageTransactions::ouvrir_ajout(const SaisieAnalysee *saisie)
 {
-    // Recette R1 de la fiche M4 : sans compte, il n'y a rien a saisir, et on le dit
+    // Indiquer à l'utilisateur qu'aucune opération ne peut être saisie tant qu'aucun compte n'existe.
     // avant d'ouvrir une fenetre vide.
     if (m_service_comptes != nullptr && m_service_comptes->lister().isEmpty()) {
         Composants::informer(this, tr("Aucun compte"),
@@ -536,7 +526,7 @@ void PageTransactions::ouvrir_ajout(const SaisieAnalysee *saisie)
 
     DialogueTransaction dialogue(m_service, m_service_comptes, m_service_categories,
                                  Transaction(), this);
-    // Sprint 08 : le champ des etiquettes n'existe que si la page a le service. Sans lui, le
+    // le champ des etiquettes n'existe que si la page a le service. Sans lui, le
     // dialogue est exactement celui d'avant (c'est ce qui garde test_dialogue_solde intact).
     dialogue.installer_etiquettes(m_service_etiquettes);
     if (saisie) { dialogue.appliquer_saisie_rapide(*saisie); }
@@ -553,7 +543,7 @@ void PageTransactions::ouvrir_ajout(const SaisieAnalysee *saisie)
             }
         }
 
-        // Sprint 07 : « Annuler » sur un ajout supprime l'operation qui vient d'etre creee.
+        // « Annuler » sur un ajout supprime l'operation qui vient d'etre creee.
         // C'est le meme geste que la suppression, avec le meme filet : la ligne est deja en
         // base, l'annulation la retire vraiment.
         confirmer_par_toast(tr("Opération enregistrée"), tr("Annuler"), Toast::DUREE_STANDARD,
@@ -651,7 +641,7 @@ void PageTransactions::supprimer_selection()
         return;
     }
 
-    // Sprint 07 (N-6) : la suppression devient annulable. La ligne quitte la base tout de
+    // la suppression devient annulable. La ligne quitte la base tout de
     // suite (aucune transaction fantome), mais le service en garde une copie six secondes,
     // le temps que le toast propose « Annuler ». Au-dela, il n'y a plus rien a restaurer.
     const Resultat resultat = m_service->supprimer_reversiblement(victime.id);
@@ -697,7 +687,7 @@ void PageTransactions::rafraichir_affichage()
 
 void PageTransactions::effacer_filtres()
 {
-    // Echap : la barre de filtres revient a la liste complete (EX-R3). C'est la meme fonction
+    // Echap : la barre de filtres revient a la liste complete. C'est la meme fonction
     // que le bouton « Reinitialiser » de la barre : le clavier ne fait pas une seconde regle.
     if (m_barre_filtres) {
         m_barre_filtres->reinitialiser();
@@ -705,7 +695,7 @@ void PageTransactions::effacer_filtres()
     }
 }
 
-// S10 : transfert d'une date exacte depuis le calendrier, sans doubler la recherche.
+// transfert d'une date exacte depuis le calendrier, sans doubler la recherche.
 void PageTransactions::filtrer_sur_jour(const QDate &date)
 {
     if (m_barre_filtres && date.isValid()) {

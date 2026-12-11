@@ -2,15 +2,14 @@
 // resultat.h
 // Rôle    : le retour de toute operation qui peut echouer : succes, ou message deja destine a
 //           l'utilisateur.
-// Module  : M1 (modele), RT-07
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #ifndef RESULTAT_H
 #define RESULTAT_H
 
 #include <QString>
 
-// Retour de toute operation qui peut echouer. On n'utilise pas d'exceptions (RT-07) :
+// Retour de toute operation qui peut echouer. On n'utilise pas d'exceptions :
 // l'appelant doit regarder le resultat, et le message d'erreur est deja destine a l'utilisateur.
 class Resultat
 {

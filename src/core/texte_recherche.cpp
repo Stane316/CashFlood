@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // texte_recherche.cpp
 // Role : implementation de texte_recherche.h.
-// Module : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "texte_recherche.h"
 

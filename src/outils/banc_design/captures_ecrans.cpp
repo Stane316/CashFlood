@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // captures_ecrans.cpp
-// Role : banc de mesure du chantier M8-U (design I). Il construit la VRAIE fenetre, la met
+// Rôle : outil de mesure et de capture de l'interface. Il construit la fenêtre complète, la met
 //        a 1100 x 720, ouvre les cinq pages depuis la barre de navigation, ecrit une capture
 //        par page et imprime les largeurs mesurees (zone de contenu, pile, tableaux et leur
 //        barre de defilement horizontale).
-// Module : M8-U / S8a (preuve de sortie)   Auteur : Stane   Date : 07/12/2026
 // Usage  : qmake captures_ecrans.pro && make -j6 && QT_QPA_PLATFORM=offscreen ./captures_ecrans <dossier_sortie>
 // Remarque : le meme fichier compile contre develop (avant) et contre la branche (apres) :
 //            c'est ce qui rend les deux series de captures comparables. Il ne modifie rien :
@@ -156,7 +155,7 @@ void attendre()
 }
 
 // Les blocs verticaux d'une page et leur hauteur : c'est ce qui dit OU passe la place, et
-// donc ce que S8b doit reprendre. Une capture montre le symptome, ces nombres donnent la cause.
+// donc ce que doit reprendre. Une capture montre le symptome, ces nombres donnent la cause.
 QString ligne_blocs(QWidget *page)
 {
     QString texte;
@@ -221,9 +220,9 @@ int main(int argc, char *argv[])
 
     const QString dossier = (argc > 1) ? QString::fromLocal8Bit(argv[1])
                                        : QStringLiteral("/tmp/captures_s8a");
-    // Taille de fenetre demandee : 1100 x 720 par defaut (la maquette F3). Les deux arguments
+    // Taille de fenêtre demandée : 1100 x 720 par défaut. Les deux arguments
     // facultatifs servent a mesurer la fenetre MINIMALE (960 x 600) sans recompiler : c'est la
-    // question que pose S8c avant de decider s'il faut fusionner deux colonnes.
+    // question que pose avant de decider s'il faut fusionner deux colonnes.
     const int largeur = (argc > 2) ? QString::fromLocal8Bit(argv[2]).toInt() : 1100;
     const int hauteur = (argc > 3) ? QString::fromLocal8Bit(argv[3]).toInt() : 720;
     QDir().mkpath(dossier);
@@ -243,7 +242,7 @@ int main(int argc, char *argv[])
     ServiceCategorie service_categories(&depot_categories, &depot_transactions, &base);
     ServiceTransaction service_transactions(&depot_transactions, &depot_comptes, &depot_categories);
     ServiceParametres service_parametres(&depot_parametres);
-    // S9a : le depot des categories est transmis, comme dans main() : sans lui le banc
+    // le depot des categories est transmis, comme dans main : sans lui le banc
     // afficherait « 53 375 FCFA » a la place d'un nom de categorie, et la capture ne
     // prouverait pas ce que voit l'utilisateur.
     ServiceBudget service_budgets(&depot_budgets, &depot_transactions, &service_parametres, &base,
@@ -280,7 +279,8 @@ int main(int argc, char *argv[])
     // La barre du bas, si elle existe (elle n'existe pas sur develop : les deux passages
     // doivent produire le meme rapport, c'est ce qui rend l'ecart lisible).
     // Cherche par NOM D'OBJET, pas par classe : la barre est un QFrame sur la premiere
-    // version de S8a et un QWidget depuis le dock. Le banc doit mesurer les deux.
+    // Le banc peut ouvrir une page soit via le menu, soit depuis la navigation, afin de
+    // couvrir les deux parcours.
     QWidget *barre = fenetre.findChild<QWidget *>(QStringLiteral("barreNavigation"));
     // Les entrees de navigation : boutons de la barre du bas apres le lot, boutons de la
     // barre laterale avant. On ne fabrique jamais la liste nous-memes : elle vient de l'ecran.
@@ -338,7 +338,7 @@ int main(int argc, char *argv[])
                                   : QStringLiteral("ABSENTE"))
           << "\n\n";
 
-    // S9b : le dock porte SIX destinations, et la PREMIERE n'est plus la page 0. L'ordre des
+    // le dock porte SIX destinations, et la PREMIERE n'est plus la page 0. L'ordre des
     // entrees et l'ordre des pages ne coincident donc plus : le banc dit pour chacune quelle
     // page il attend, au lieu de supposer « entree i = page i » (le raccourci qui a masque le
     // probleme pendant deux lots).
@@ -355,8 +355,7 @@ int main(int argc, char *argv[])
     int echecs_navigation = 0;
     for (int i = 0; i < destinations.size() && i < nombre_attendu; ++i)
     {
-        // On ouvre la page PAR LA NAVIGATION, jamais par un setCurrentIndex deguise : c'est
-        // le critere de S8a (« les 5 pages sont ouvrables depuis la barre »).
+        // Ouvrir la page par la navigation, plutôt que de modifier directement l'index de la pile.
         const QString moyen = (i < destinations.size())
                                   ? QStringLiteral("clic sur « %1 »")
                                         .arg(destinations.at(i)->text())
@@ -387,7 +386,7 @@ int main(int argc, char *argv[])
             out() << "    page   : hauteur " << page->height() << " px | blocs : "
                   << ligne_blocs(page) << "\n";
             out() << "    " << ligne_tableaux(page) << "\n";
-        // S9b : les trois chiffres du tableau de bord, lus A L'ECRAN (pas dans le service : ce
+        // les trois chiffres du tableau de bord, lus A L'ECRAN (pas dans le service : ce
         // que le banc verifie, c'est ce que l'utilisateur voit).
         if (attendues[i].index == 5)
         {
@@ -405,7 +404,7 @@ int main(int argc, char *argv[])
             out() << "    progression globale = " << (barre_globale ? barre_globale->value() : -1)
                   << " % | alertes affichees = " << (alertes ? alertes->count() : -1) << "\n";
 
-            // BO-1 (S11a) : la preuve du risque R-2, lue A L'ECRAN. Avec Qt Charts le
+            // la preuve du risque, lue A L'ECRAN. Avec Qt Charts le
             // tableau de bord porte un onglet « Graphiques » ; sans lui, il ne doit y avoir
             // NI onglet NI zone vide, mais une ligne qui explique l'absence. Le banc le dit,
             // et prend la capture de l'onglet quand il existe.

@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // progression_budget.cpp
 // Rôle    : implementation de progression_budget.h : pourcentage, reste, etat du budget.
-// Module  : M5 (budgets)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include "progression_budget.h"
 
@@ -20,7 +19,7 @@ int ProgressionBudget::pourcentage() const
     }
 
     // La division entiere COUPE au lieu d'arrondir. Ajouter la moitie du diviseur avant de
-    // diviser donne l'arrondi au plus proche, sans nombre a virgule (RT-01).
+    // diviser donne l'arrondi au plus proche, sans nombre a virgule.
     return static_cast<int>((depense * 100 + budget.plafond / 2) / budget.plafond);
 }
 

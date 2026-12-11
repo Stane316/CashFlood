@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_theme.cpp
-// Rôle    : cas de test du socle de thème (Lot 1, sprint 01 : D-0, D-VARIANTES).
-// Auteur  : Stane   Date : 09/12/2026
+// Rôle : vérifier le calcul et l'application des thèmes visuels.
 // Remarque: ces cas ne jugent pas « de belles couleurs » — ce jugement-là est la recette
 //           visuelle de Stane, et aucun programme ne la remplace. Ils vérifient ce qu'un
 //           ordinateur PEUT prouver : les contrastes WCAG, l'unicité de la source des
@@ -92,7 +91,7 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
-    // D-0 : une seule source de couleurs.
+    // une seule source de couleurs.
     // -----------------------------------------------------------------------
     // Aucun rôle vide, toutes les teintes sont des couleurs valides. Un rôle vide passerait
     // silencieusement dans la feuille (« color: ; ») et Qt ignorerait la déclaration.
@@ -175,7 +174,7 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
-    // D-0 : les contrastes (WCAG 1.4.3 pour le texte, 1.4.11 pour le reste).
+    // les contrastes (WCAG 1.4.3 pour le texte, 1.4.11 pour le reste).
     // -----------------------------------------------------------------------
     void les_textes_atteignent_le_seuil_de_4_5_pour_1()
     {
@@ -259,7 +258,7 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
-    // D-VARIANTES : la feuille globale sert les variantes, aucune feuille locale.
+    // la feuille globale sert les variantes, aucune feuille locale.
     // -----------------------------------------------------------------------
     void la_feuille_ne_contient_aucun_jeton_non_substitue()
     {
@@ -278,7 +277,7 @@ private slots:
     void chaque_variante_demandee_par_le_code_a_une_regle()
     {
         // La liste est écrite à la main, et c'est voulu : elle dit CE QUE LE CODE DEMANDE.
-        // Le défaut trouvé avant le sprint 01 était exactement l'inverse — `titrePage` et
+        // Le défaut trouvé avant le était exactement l'inverse — `titrePage` et
         // `sousTitrePage` étaient demandés par dialogue_suppression_compte.cpp et n'avaient
         // aucune règle : la variante ne faisait rien, en silence.
         const QStringList variantes = {
@@ -299,7 +298,7 @@ private slots:
             QStringLiteral("messageSucces"),
             QStringLiteral("messageAvertissement"),
             QStringLiteral("messageErreur"),
-            // Couleurs seules (sprint 01 : remplacent des feuilles locales figées)
+            // Couleurs seules (remplacent des feuilles locales figées)
             QStringLiteral("textePrincipal"),
             QStringLiteral("couleurPositive"),
             QStringLiteral("couleurNegative"),
@@ -318,7 +317,7 @@ private slots:
 
     void appliquer_variante_pose_une_propriete_et_aucune_feuille_locale()
     {
-        // C'est le coeur de D-VARIANTES. Une feuille locale (`setStyleSheet`) fige la teinte
+        // C'est le coeur de. Une feuille locale (`setStyleSheet`) fige la teinte
         // du moment : le widget garde ses couleurs après un changement de thème. Une
         // propriété, elle, est relue à chaque polissage.
         QWidget parent;
@@ -360,7 +359,7 @@ private slots:
 
     void une_variante_inconnue_ne_detruit_rien()
     {
-        // Avant le sprint 01, une variante inconnue appelait setStyleSheet("") : le widget
+        // Avant le, une variante inconnue appelait setStyleSheet("") : le widget
         // perdait toute apparence locale ET la règle attendue ne venait pas. Désormais on
         // pose la propriété sans toucher à la feuille : aucun effet, mais aucun dégât.
         QWidget parent;
@@ -375,7 +374,7 @@ private slots:
     }
 
     // -----------------------------------------------------------------------
-    // D-0 : le changement de thème.
+    // le changement de thème.
     // -----------------------------------------------------------------------
     void appliquer_change_les_valeurs_et_revient_a_l_identique()
     {
@@ -452,11 +451,8 @@ private slots:
 
     void tous_les_textes_partagent_la_meme_famille()
     {
-        // Critere 3 de la fiche, partie qui peut etre prouvee : un libelle cree SANS police
-        // explicite, un montant (police posee par le code, chiffres tabulaires) et le texte
-        // d'un bouton doivent avoir la MEME famille. La taille, elle, reste celle de la
-        // plateforme : la figer changerait l'infobulle du dock (mesure du 09/12), donc c'est
-        // une decision de typographie, pas du socle.
+        // Vérifier que les libellés, les montants et les boutons utilisent la même famille de
+        // police, tout en laissant leur taille aux réglages de la plateforme.
         Theme::appliquer(Theme::Mode::Clair);
 
         QLabel libelle(QStringLiteral("sans police explicite"));

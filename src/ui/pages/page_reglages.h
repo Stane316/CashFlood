@@ -1,27 +1,12 @@
 // ----------------------------------------------------------------------------
 // page_reglages.h
-// Rôle    : la page « Réglages » : le centre de personnalisation et de gestion de
-//           Cash Flood (sprint 05, refonte du 10/12/2026).
-// Module  : M5 (budgets et réglages), étage U   Auteur : Stane   Date : 10/12/2026
+// Rôle : présenter les réglages d'apparence, de période budgétaire, de données, les
+// informations sur l'application et les opérations sensibles.
 //
-// CE QUI A CHANGÉ, ET POURQUOI
-//   La page était une colonne de contrôles posée en haut à gauche : un compteur, un bouton,
-//   deux boutons de données, et 300 px de vide en dessous. Rien n'était faux, mais rien ne
-//   disait non plus à quoi servait l'écran. Elle est maintenant composée de cinq cartes :
-//   Apparence · Période budgétaire · Données · À propos · Zone sensible.
-//
-// CE QUE LA PAGE NE FAIT TOUJOURS PAS
-//   - elle ne calcule rien : le jour vient de ServiceParametres, la période de
-//     PeriodeBudgetaire::contenant() (RT-01) ;
-//   - elle n'écrit jamais un réglage d'apparence : elle ÉMET `apparence_choisie`, et c'est
-//     FenetrePrincipale qui applique ET enregistre (un seul chemin, comme l'interrupteur de
-//     l'en-tête du correctif 11) ;
-//   - elle ne touche ni au fichier de base ni au menu : `export_demande` déclenche la MÊME
-//     commande que le menu Fichier, il n'y a pas deux exports dans le produit.
-//
-// LE .UI N'EST PAS TOUCHÉ (règle du Lot 1 : les 13 .ui sont interdits). Les widgets du
-// .ui sont donc RÉUTILISÉS tels quels (mêmes noms d'objet, même contrat pour les tests) et
-// replacés dans les nouvelles cartes. Aucun d'eux n'est recréé sous un autre nom.
+// La page délègue les calculs à PeriodeBudgetaire et ServiceParametres. Elle émet
+// `apparence_choisie` pour que FenetrePrincipale applique et enregistre le thème. La commande
+// `export_demande` est traitée par la fenêtre, comme l'export lancé depuis le menu Fichier.
+// Les contrôles définis dans le fichier .ui sont réutilisés dans les cartes de la page.
 // ----------------------------------------------------------------------------
 #ifndef PAGE_REGLAGES_H
 #define PAGE_REGLAGES_H
@@ -57,7 +42,7 @@ public:
                  ServiceDonnees *service_donnees, QWidget *parent = nullptr);
     ~PageReglages() override;
 
-    // La fenêtre seule connaît la base (RT-13) : elle pousse ici ce que la page a le droit
+    // La fenêtre seule connaît la base : elle pousse ici ce que la page a le droit
     // d'AFFICHER (chemin et version de schéma), jamais le gestionnaire.
     void set_informations_base(const QString &chemin, int version_schema);
 
@@ -73,7 +58,7 @@ public slots:
     // quand le thème change ailleurs (interrupteur de l'en-tête, menu, raccourci).
     void rafraichir_apparence();
 
-    // Contrat clavier (chantier M8-U, lot U-5) : Ctrl+N, Suppr, F5 et Échap arrivent ici
+    // Raccourcis clavier : Ctrl+N, Suppr, F5 et Échap sont transmis à cette page
     // par la fenêtre. Sur cet écran, le geste principal est « Enregistrer ».
     void action_principale();
     void supprimer_ligne();

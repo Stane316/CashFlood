@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // service_transaction.cpp
 // Role : appliquer les regles metier des transactions, puis deleguer au depot.
-// Module : M4 (transactions) Exigences : EX-T1 a EX-T5, EX-R2, RM-T1 a RM-T4
-// Auteur : Flavia Date : 02/12/2026
+//
 // ----------------------------------------------------------------------------
 #include "service_transaction.h"
 
@@ -16,10 +15,10 @@
 
 namespace
 {
-// RM-T1 : montant entier strictement positif, au plus 1 000 000 000 000.
+// montant entier strictement positif, au plus 1 000 000 000 000.
 const qint64 MONTANT_MAXIMUM = Q_INT64_C(1000000000000);
 
-// RM-T3 : description facultative, 200 caracteres au plus apres nettoyage.
+// description facultative, 200 caracteres au plus apres nettoyage.
 const int LONGUEUR_DESCRIPTION_MAXIMUM = 200;
 }
 
@@ -38,8 +37,8 @@ ServiceTransaction::ServiceTransaction(DepotTransaction *depotTransaction,
 
 QList<Transaction> ServiceTransaction::rechercher(const FiltreTransactions &filtre) const
 {
-    // Etape 1 : SQL. Le depot applique les criteres STRUCTURES et ignore le texte (E6) : il
-    // retire donc deja le plus gros, et l'ordre de la fiche M4 (date decroissante) est celui
+    // Etape 1 : SQL. Le depot applique les criteres STRUCTURES et ignore le texte : il
+    // retire donc deja le plus gros, et l'ordre de la règle des transactions (date decroissante) est celui
     // de la liste rendue.
     const QList<Transaction> candidates = m_depotTransaction->lister(filtre);
 
@@ -96,7 +95,7 @@ QList<Transaction> ServiceTransaction::rechercher(const FiltreTransactions &filt
 
 Resultat ServiceTransaction::valider_filtre(const FiltreTransactions &filtre) const
 {
-    // RM-R1. L'ordre des controles est celui de la fiche M6 (2.4) : les montants d'abord
+    // L'ordre des controles est celui de la règle de recherche (2.4): les montants d'abord
     // (c'est la saisie la plus fautee), puis les dates, puis la comparaison des deux bornes.
     if (filtre.montant_min < 0 || filtre.montant_max < 0) {
         return Resultat::erreur(tr("Les montants doivent être positifs."));
@@ -142,8 +141,8 @@ Resultat ServiceTransaction::ajouter(const Transaction &transaction)
         return Resultat::erreur(tr("Impossible d'enregistrer la transaction."));
     }
 
-    emit transactions_modifiees();          // S6 : un signal, apres le succes
-    // Sprint 07 : la fenetre a besoin de la transaction pour interroger les budgets. On
+    emit transactions_modifiees();          // un signal, apres le succes
+    // la fenetre a besoin de la transaction pour interroger les budgets. On
     // l'emet APRES transactions_modifiees, pour que les listes soient deja a jour.
     Transaction enregistree = a_enregistrer;
     enregistree.id = id;
@@ -303,7 +302,7 @@ Resultat ServiceTransaction::supprimer(int id)
         return Resultat::erreur(tr("Impossible de supprimer la transaction."));
     }
 
-    // Sprint 07 : une suppression DEFINITIVE efface aussi la copie d'une suppression
+    // une suppression DEFINITIVE efface aussi la copie d'une suppression
     // annulable anterieure. Sans cette ligne, « Annuler » pourrait ramener a la vie une
     // transaction que l'utilisateur n'a plus sous les yeux.
     oublier_la_copie();
@@ -379,37 +378,37 @@ Resultat ServiceTransaction::valider(const Transaction &transaction) const
         return Resultat::erreur(tr("Le service des transactions n'est pas initialise."));
     }
 
-    // 1. RM-T1 : le montant est toujours positif, le signe vient du type (D-05).
+    // 1. : le montant est toujours positif, le signe vient du type.
     if (transaction.montant <= 0)
     {
         return Resultat::erreur(tr("Le montant doit être strictement positif."));
     }
 
-    // 2. RM-T1 : borne haute.
+    // 2. : borne haute.
     if (transaction.montant > MONTANT_MAXIMUM)
     {
         return Resultat::erreur(tr("Le montant est trop élevé."));
     }
 
-    // 3. RM-T2 : une date future est acceptee (PQ-7), une date invalide non.
+    // 3. : une date future est acceptee, une date invalide non.
     if (!transaction.date_operation.isValid())
     {
         return Resultat::erreur(tr("La date est invalide."));
     }
 
-    // 4. RM-T3 : le compte doit exister.
+    // 4. : le compte doit exister.
     if (m_depotCompte->trouver(transaction.compte_id).id == 0)
     {
         return Resultat::erreur(tr("Choisissez un compte existant."));
     }
 
-    // 5. RM-T3 : la categorie doit exister.
+    // 5. : la categorie doit exister.
     if (m_depotCategorie->trouver(transaction.categorie_id).id == 0)
     {
         return Resultat::erreur(tr("Choisissez une catégorie existante."));
     }
 
-    // 6. RM-T3 : description facultative, 200 caracteres au plus (espaces exclus).
+    // 6. : description facultative, 200 caracteres au plus (espaces exclus).
     if (transaction.description.trimmed().size() > LONGUEUR_DESCRIPTION_MAXIMUM)
     {
         return Resultat::erreur(tr("La description ne peut pas dépasser %1 caractères.")
@@ -419,7 +418,7 @@ Resultat ServiceTransaction::valider(const Transaction &transaction) const
     return Resultat::ok();
 }
 
-// S10 : les bornes sont contrôlées par le dépôt ; aucune requête dans l'interface.
+// les bornes sont contrôlées par le dépôt ; aucune requête dans l'interface.
 bool ServiceTransaction::depenses_par_jour(const QDate &debut, const QDate &fin,
                                            QList<DepenseJour> *resultats) const
 {

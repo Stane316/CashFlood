@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // service_budget.h
-// Rôle    : règles des budgets (RM-B1, RM-B2) et calcul de leur progression (M5, S1-S2).
-// Module  : M5 (budgets et réglages)   Exigences : EX-B2 à EX-B5 · RM-B1 · RM-B2
-// Auteur  : Fulbert                     Date : 03/12/2026
+// Rôle: règles métier des budgets et calcul de leur progression.
+//
 // Remarque: n'affiche rien (pas de QtWidgets). Il ouvre lui-même les transactions SQL
-//           (R-TX), car créer ou modifier un budget écrit deux tables : le budget et ses
+// car créer ou modifier un budget écrit deux tables : le budget et ses
 //           liaisons avec les catégories.
 // ----------------------------------------------------------------------------
 #ifndef SERVICE_BUDGET_H
@@ -28,7 +27,7 @@ class DepotTransaction;
 class GestionnaireBase;
 class ServiceParametres;
 
-// Les règles des budgets (RM-B1, RM-B2) et le calcul de leur progression.
+// Les règles des budgets et le calcul de leur progression.
 class ServiceBudget : public QObject
 {
     Q_OBJECT
@@ -37,9 +36,9 @@ public:
     // Limites des règles, publiques pour que l'interface et les tests parlent des mêmes
     // nombres.
     enum { NOM_LONGUEUR_MAX = 50 };
-    static qint64 plafond_max() { return 1000000000000; } // même borne que les montants (RM-T1)
+    static qint64 plafond_max() { return 1000000000000; } // même borne que les montants
 
-    // S9a : le categorie est necessaire pour NOMMER la categorie la plus consommee du tableau
+    // le categorie est necessaire pour NOMMER la categorie la plus consommee du tableau
     // de bord ; les identifiants seuls ne se lisent pas. Facultatif (nullptr) pour que les
     // appelants qui n'affichent pas le tableau de bord continuent de compiler tels quels : dans
     // ce cas, categorie_la_plus_consommee() renvoie un nom vide plutot que de planter.
@@ -63,7 +62,7 @@ public:
     PeriodeBudgetaire periode_courante(const QDate &date_reference) const;
 
     // Le suivi de chaque budget sur la période qui contient « date_reference ». Rien n'est
-    // stocké : tout est recalculé depuis les transactions, donc toujours exact (RM-B2).
+    // stocké : tout est recalculé depuis les transactions, donc toujours exact.
     // Coût assumé : un lister() puis un total_depenses() par budget, donc N + 1 requêtes
     // pour N budgets. C'est le prix de « rien n'est stocké », et un utilisateur a quelques
     // budgets, pas des milliers. Si cela pesait un jour, la requête groupée appartiendrait
@@ -72,13 +71,13 @@ public:
                                            bool *lecture_reussie = nullptr) const;
 
     // ------------------------------------------------------------------------
-    // Sprint 07 (N-6) — les alertes de budget au moment de la depense
+    // les alertes de budget au moment de la depense
     // ------------------------------------------------------------------------
     // « Quels budgets cette depense vient-elle de faire franchir ? » La transaction est
     // DEJA enregistree quand on pose la question : progressions() la compte donc deja, et
     // l'etat d'avant se retrouve en retranchant le montant. Rien n'est stocke en base.
     //
-    // Trois refus, qui sont les cas limites de la fiche :
+    // Trois refus, qui sont les cas limites de la règle métier:
     //   - un revenu ne franchit rien : seules les depenses sont regardees ;
     //   - un budget sans plafond (0) n'a pas d'echelle : il ne peut pas etre franchi ;
     //   - une operation datee hors de la periode de reference (celle du jour) ne touche pas
@@ -103,14 +102,14 @@ public:
     void oublier_alertes() { m_alertes_80.clear(); }
 
     // ------------------------------------------------------------------------
-    // S9a — les trois chiffres du tableau de bord (BO-8)
+    // Les trois indicateurs du tableau de bord
     // ------------------------------------------------------------------------
     // Ils vivent ICI et pas dans la page : une somme ecrite dans une page d'interface ne se
     // teste pas (aucun test n'ouvre de fenetre), et l'interface ne doit contenir aucun SQL.
     // Tous passent par la periode courante, la meme que progressions() : le tableau de bord et
     // la page Budgets ne peuvent donc jamais annoncer deux mois differents.
 
-    // Total des depenses de la periode (toutes categories), en centimes (qint64, EX-Q4).
+    // Total des depenses de la periode (toutes categories), en centimes (qint64).
     // Une date invalide renvoie 0 : on n'additionne jamais « toute l'histoire du compte ».
     qint64 total_depenses(const QDate &date_reference) const;
 
@@ -131,12 +130,11 @@ public:
     CategorieConsommee categorie_la_plus_consommee(const QDate &date_reference) const;
 
     // ------------------------------------------------------------------------
-    // S11b — les donnees des deux graphiques du tableau de bord (BO-1)
+    // Les données des deux graphiques du tableau de bord
     // ------------------------------------------------------------------------
-    // Elles vivent ici pour la meme raison que les trois chiffres de S9a : une somme
-    // ecrite dans une page d'interface ne se teste pas, et une page ne contient pas de
-    // SQL. AUCUNE requete nouvelle n'est ecrite : les deux methodes passent par les
-    // lectures qui existent deja dans DepotTransaction.
+    // Ces calculs sont exposés par le service afin d'être testables indépendamment de la
+    // présentation; la page ne contient ainsi aucune requête SQL. Les méthodes réutilisent
+    // les lectures existantes de DepotTransaction et n'ajoutent aucune requête.
 
     // Les depenses de la periode, par categorie, de la plus grosse a la plus petite.
     // La categorie 0 (« aucune ») est exclue, comme dans categorie_la_plus_consommee :
@@ -145,7 +143,7 @@ public:
     {
         int id = 0;
         QString nom;
-        QString couleur;   // celle de la categorie (BO-3) ; vide si elle n'en a pas
+        QString couleur;   // celle de la categorie ; vide si elle n'en a pas
         qint64 montant = 0;
     };
     // Le statut facultatif permet de distinguer une période vide d'une erreur de lecture.
@@ -169,7 +167,7 @@ public:
     QList<TotauxMois> totaux_par_mois(const QDate &date_reference, int nombre_mois = 6) const;
 
     // ------------------------------------------------------------------------
-    // S06 (10/12/2026) — les totaux de la PERIODE BUDGETAIRE, pour les cartes KPI
+    // (10/12/2026) — les totaux de la PERIODE BUDGETAIRE, pour les cartes KPI
     // ------------------------------------------------------------------------
     // Pourquoi pas totaux_par_mois() : les deux ne parlent pas du meme intervalle. Depuis
     // que le jour de debut est reglable, « ce mois » pour l'utilisateur qui a choisi le 25
@@ -188,7 +186,7 @@ public:
         int nombre_operations = 0;
 
         bool est_vide() const { return nombre_operations == 0; }
-        // Flux net et non « solde » : ce n'est pas un solde bancaire (D-SOLDE, sprint 03).
+        // Flux net et non « solde » : ce n'est pas un solde bancaire.
         qint64 flux_net() const { return revenus - depenses; }
     };
     TotauxPeriode totaux_periode(const QDate &date_reference,
@@ -208,10 +206,10 @@ signals:
 private:
     // Vrai si les quatre dépendances sont là. Un service construit avant ses dépôts (page
     // branchée trop tôt, test mal initialisé) doit répondre par un message, jamais planter :
-    // même convention que ServiceTransaction, durcie le 03/12 (M4-S2).
+    // même convention que ServiceTransaction, durcie le 03/12 (transactions).
     bool est_pret() const;
 
-    // Applique RM-B1 à la saisie. En cas de succès, « nom » et « categories_ids » sont
+    // Applique à la saisie. En cas de succès, « nom » et « categories_ids » sont
     // remplacés par leur version nettoyée (espaces retirés, doublons retirés).
     Resultat valider(QString *nom, qint64 plafond, QList<int> *categories_ids) const;
 
@@ -227,7 +225,7 @@ private:
 
     // Enregistre via une fonction du dépôt, entourée d'une transaction (tout ou rien).
     Resultat enregistrer_en_transaction(const Budget &budget, bool est_creation);
-    // S06 : le corps commun des deux totaux de periode. Prend la periode en parametre pour
+    // le corps commun des deux totaux de periode. Prend la periode en parametre pour
     // que la periode courante et la precedente ne puissent pas diverger dans leur calcul.
     TotauxPeriode totaux_de(const PeriodeBudgetaire &periode,
                              bool *lecture_reussie = nullptr) const;

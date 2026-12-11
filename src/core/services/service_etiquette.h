@@ -1,10 +1,8 @@
 // ----------------------------------------------------------------------------
 // service_etiquette.h
-// Rôle    : les règles des étiquettes libres (BO-3, sprint 08).
-// Module  : BO-3   Auteur : Stane   Date : 13/12/2026
-// Remarque: aucune étiquette système n'existe aujourd'hui ; la règle qui interdit de la
-//           supprimer est écrite quand même, parce que la colonne est en base depuis la v4
-//           et qu'une règle ajoutée après coup s'oublie toujours quelque part.
+// Rôle : les règles des étiquettes libres.
+// Remarque : aucune étiquette système n'existe actuellement. La suppression est néanmoins
+// protégée par le service pour préserver la compatibilité avec les données enregistrées.
 //           Aucun en-tête de QtWidgets ici : le service n'affiche rien, il renvoie un
 //           Resultat et l'interface affiche son message.
 // ----------------------------------------------------------------------------
@@ -53,15 +51,15 @@ public:
     // Une couleur vide CONSERVE la couleur enregistrée ; une couleur mal écrite est refusée.
     Resultat renommer(int id, const QString &nom, const QString &couleur = QString());
 
-    // Refusée pour une étiquette système. Les liaisons partent en cascade, les opérations
-    // restent : c'est la règle de la fiche (§7, « suppression d'une étiquette utilisée »).
+    // Refuser la suppression d'une étiquette système. Pour les autres étiquettes, supprimer
+    // les associations en cascade tout en conservant les opérations.
     Resultat supprimer(int id);
 
     // Nombre d'opérations qui portent cette étiquette (ce que la confirmation annonce).
     int nombre_transactions(int id) const;
 
     // --- Les liaisons ------------------------------------------------------
-    // Remplace les étiquettes d'une opération, dans UNE transaction SQL (R-TX) : une
+    // Remplace les étiquettes d'une opération, dans UNE transaction SQL : une
     // opération ne se retrouve jamais à moitié étiquetée.
     Resultat affecter(int transaction_id, const QList<int> &etiquettes);
 
@@ -70,11 +68,11 @@ public:
     // Les noms, dans l'ordre d'affichage : c'est ce que le tableau écrit (« #maison »).
     QStringList noms_de(int transaction_id) const;
 
-    // Les couleurs déjà portées, pour savoir laquelle est libre (CO-6).
+    // Les couleurs déjà portées, pour savoir laquelle est libre.
     QStringList couleurs_prises() const;
 
 signals:
-    // Émis après chaque modification réussie, jamais après un échec (RT-17). La page des
+    // Émis après chaque modification réussie, jamais après un échec. La page des
     // opérations s'y branche : une étiquette renommée change le tableau sans redémarrage.
     void etiquettes_modifiees();
 

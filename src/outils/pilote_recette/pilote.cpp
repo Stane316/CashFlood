@@ -1,13 +1,11 @@
 // ---------------------------------------------------------------------------
-// pilote.cpp — le pilote de la recette M8 (R-01 a R-26)
+// pilote.cpp — le pilote de la recette interface
 //
-// Ce programme n'appartient PAS au depot. C'est l'instrument de mesure du passage
-// technique : il assemble l'application exactement comme src/main.cpp (meme
-// composition, meme contexte), il agit sur les VRAIS widgets par leur objectName,
-// il lit ce que l'ecran affiche, et il enregistre les captures par QWidget::grab().
-//
-// Chaque ligne de la recette imprime PASS ou FAIL avec la valeur observee : le
-// document signe reprend ces valeurs, il ne les invente pas.
+// Cet outil automatise des vérifications de l'application en construisant le même contexte
+// que main.cpp, puis en interagissant avec les widgets via leur objectName. Il peut lire les
+// valeurs affichées et enregistrer des captures avec QWidget::grab().
+// Chaque vérification affiche PASS ou FAIL avec la valeur observée afin que les résultats
+// puissent être reproduits et consignés.
 // ---------------------------------------------------------------------------
 #include <QAbstractButton>
 #include <QAction>
@@ -303,8 +301,8 @@ static QString barre_etat(FenetrePrincipale *f)
 // est celui de l'en-tete de la fenetre. On lit donc le texte REELLEMENT visible.
 static QString titre_page(FenetrePrincipale *f)
 {
-    // « Tableau de bord » ajoute le 07/12 (BO-8, S9b) : c'est desormais le titre de l'ecran
-    // d'accueil. Sans lui dans cette liste, R-03 rendait une chaine VIDE — le pilote ne
+    // « Tableau de bord » ajoute le 07/12 : c'est desormais le titre de l'ecran
+    // d'accueil. Sans lui dans cette liste, rendait une chaine VIDE — le pilote ne
     // reconnaissait pas le titre et repondait « aucune page », ce qui ressemblait a un bug du
     // produit alors que c'etait la liste de l'instrument qui etait incomplete.
     const QStringList connus = {QStringLiteral("Mes comptes"), QStringLiteral("Transactions"),
@@ -611,10 +609,10 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 1 — lancement et navigation (R-01 a R-08)
+    // BLOC 1 — lancement et navigation
     // =====================================================================
 
-    // --- R-01
+    // ---
     {
         const QString etat = barre_etat(f);
         const bool ok = app->est_ouverte() && QFileInfo::exists(chemin)
@@ -627,7 +625,7 @@ int main(int argc, char *argv[])
                     .arg(etat));
     }
 
-    // --- R-02
+    // ---
     {
         QStringList menus;
         for (QAction *a : f->menuBar()->actions())
@@ -654,7 +652,7 @@ int main(int argc, char *argv[])
                          entrees.join(QStringLiteral(" / "))));
         capturer(f, QStringLiteral("01_lancement.png"));
 
-        // la capture du menu demandee par la fiche M8 (4.3) : on ouvre « Fichier »
+        // la capture du menu demandee par la règle de l’interface (4.3): on ouvre « Fichier »
         const QList<QAction *> actionsMenu = f->menuBar()->actions();
         if (!actionsMenu.isEmpty() && actionsMenu.first()->menu())
         {
@@ -667,12 +665,10 @@ int main(int argc, char *argv[])
         }
     }
 
-    // --- R-03
+    // ---
     {
-        // CHANGE LE 07/12/2026 (BO-8, S9b) : le produit ne s'ouvre plus sur « Mes comptes » mais
-        // sur le tableau de bord — c'est une demande explicite de la fiche BO-8 (« ouvert au
-        // lancement »), pas un effet de bord. Le critere de R-03 devient donc : l'ecran
-        // d'accueil est le tableau de bord, ET les cinq pages restent atteignables (R-04).
+        // Vérifier que le tableau de bord est la page d'accueil et que les autres pages restent
+        // accessibles depuis la navigation.
         const QString titre = titre_page(f);
         const bool ok = titre == QStringLiteral("Tableau de bord");
         verdict("R-03", ok,
@@ -680,7 +676,7 @@ int main(int argc, char *argv[])
                                "bord » depuis BO-8)").arg(titre));
     }
 
-    // --- R-04
+    // ---
     {
         QStringList vues;
         for (const QString &nom : {QStringLiteral("Transactions"), QStringLiteral("Budgets"),
@@ -714,7 +710,7 @@ int main(int argc, char *argv[])
                     .arg(vues.join(QStringLiteral(" / ")), etat_vide ? "oui" : "non", texte));
     }
 
-    // --- R-05
+    // ---
     {
         QString titre;
         QString texte;
@@ -748,7 +744,7 @@ int main(int argc, char *argv[])
                          texte.contains(QStringLiteral("obligatoire")) ? "oui" : "non"));
     }
 
-    // --- R-06
+    // ---
     {
         QWidget *pc = page(f, "PageComptes");
         avec_dialogue(
@@ -796,7 +792,7 @@ int main(int argc, char *argv[])
                     .arg(etat, proposes.join(QStringLiteral(", "))));
     }
 
-    // --- R-07
+    // ---
     {
         QWidget *pc = page(f, "PageComptes");
         QListWidget *listeComptes = pc->findChild<QListWidget *>(QStringLiteral("liste_comptes"));
@@ -822,7 +818,7 @@ int main(int argc, char *argv[])
         capturer(f, QStringLiteral("02_comptes_vide.png"));
     }
 
-    // --- R-08
+    // ---
     {
         QWidget *pc = page(f, "PageComptes");
         avec_dialogue(
@@ -870,7 +866,7 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 2 — sauvegarde (R-09)
+    // BLOC 2 — sauvegarde
     // =====================================================================
     {
         const QString destination = QStringLiteral("/tmp/recette/sauvegarde.db");
@@ -917,9 +913,9 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 3 — propagation (R-10 a R-14)
+    // BLOC 3 — propagation
     // =====================================================================
-    // --- R-10 : renommer le compte, sans redemarrer
+    // --- renommer le compte, sans redemarrer
     {
         QWidget *pc = page(f, "PageComptes");
         QListWidget *listeComptes = pc->findChild<QListWidget *>(QStringLiteral("liste_comptes"));
@@ -980,7 +976,7 @@ int main(int argc, char *argv[])
                     .arg(vus.isEmpty() ? QStringLiteral("RIEN") : vus.join(QStringLiteral(" + "))));
     }
 
-    // --- R-11 : renommer une categorie
+    // --- renommer une categorie
     {
         aller_a(f, QStringLiteral("Catégories"));
         QWidget *pcat = page(f, "PageCategories");
@@ -1035,7 +1031,7 @@ int main(int argc, char *argv[])
                     .arg(ancien, trouve ? "oui" : "NON"));
     }
 
-    // --- R-12 : supprimer un compte qui a des operations
+    // --- supprimer un compte qui a des operations
     {
         aller_a(f, QStringLiteral("Comptes"));
         QWidget *pc = page(f, "PageComptes");
@@ -1062,7 +1058,7 @@ int main(int argc, char *argv[])
                     .arg(etat));
     }
 
-    // --- preparation de R-13 et R-14 (l'etat de depart, pas le geste teste)
+    // --- preparation de et (l'etat de depart, pas le geste teste)
     {
         app->comptes()->creer(QStringLiteral("Courant"), 50000);
         app->comptes()->creer(QStringLiteral("Épargne"), 200000);
@@ -1091,7 +1087,7 @@ int main(int argc, char *argv[])
         aller_a(f, QStringLiteral("Catégories"));
     }
 
-    // --- R-13 : supprimer une categorie utilisee
+    // --- supprimer une categorie utilisee
     {
         QWidget *pcat = page(f, "PageCategories");
         QTableView *tableau = pcat->findChild<QTableView *>(QStringLiteral("tableau_categories"));
@@ -1136,7 +1132,7 @@ int main(int argc, char *argv[])
                     .arg(consequence));
     }
 
-    // --- R-14 : le jour de debut de periode, et son effet sur les budgets
+    // --- le jour de debut de periode, et son effet sur les budgets
     {
         aller_a(f, QStringLiteral("Budgets"));
         QWidget *pb = page(f, "PageBudgets");
@@ -1165,9 +1161,9 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 4 — reinitialisation (R-15 a R-21)
+    // BLOC 4 — reinitialisation
     // =====================================================================
-    // --- preparation de R-16 : 2 comptes, 3 categories, 5 operations, 2 budgets
+    // Préparer deux comptes, trois catégories, quatre opérations et un budget.
     {
         app->categories()->creer(QStringLiteral("Cadeaux"));
         app->categories()->creer(QStringLiteral("Santé perso"));
@@ -1193,7 +1189,7 @@ int main(int argc, char *argv[])
             app->transactions()->ajouter(t);
         }
         app->budgets()->creer(QStringLiteral("Loisirs"), 20000, {cats.first()});
-        // le filtre de R-17 : une categorie personnelle selectionnee
+        // Sélectionner une catégorie personnelle dans le filtre.
         aller_a(f, QStringLiteral("Transactions"));
         QComboBox *filtre = liste(pile_page(f, 1), "liste_deroulante_categorie");
         if (filtre && filtre->count() > 1)
@@ -1219,7 +1215,7 @@ int main(int argc, char *argv[])
         fflush(stdout);
     }
 
-    // --- R-15 : reinitialiser puis annuler
+    // --- reinitialiser puis annuler
     {
         const int comptes_avant = app->comptes()->lister().size();
         const int operations_avant = app->transactions()->rechercher(FiltreTransactions()).size();
@@ -1241,7 +1237,7 @@ int main(int argc, char *argv[])
                     .arg(operations_avant));
     }
 
-    // --- R-16 : reinitialiser AVEC sauvegarde
+    // --- reinitialiser AVEC sauvegarde
     {
         const QString destination = QStringLiteral("/tmp/recette/reset_sauvegarde.db");
         QAction *reinit = action(f, QStringLiteral("&Réinitialiser les données…"));
@@ -1324,7 +1320,7 @@ int main(int argc, char *argv[])
                          vide ? "oui" : "NON", sauvegarde ? "oui" : "NON", message));
     }
 
-    // --- R-17 : le filtre de categorie est revenu a « Toutes les catégories »
+    // --- le filtre de categorie est revenu a « Toutes les catégories »
     {
         aller_a(f, QStringLiteral("Transactions"));
         QComboBox *filtre = liste(pile_page(f, 1), "liste_deroulante_categorie");
@@ -1337,7 +1333,7 @@ int main(int argc, char *argv[])
                     .arg(filtre ? filtre->currentIndex() : -1));
     }
 
-    // --- R-18 : on recree tout, comme sur une installation neuve
+    // --- on recree tout, comme sur une installation neuve
     {
         QWidget *pc = page(f, "PageComptes");
         aller_a(f, QStringLiteral("Comptes"));
@@ -1378,7 +1374,7 @@ int main(int argc, char *argv[])
                     .arg(systeme));
     }
 
-    // --- R-19 : sans sauvegarde, puis sauvegarde en echec
+    // --- sans sauvegarde, puis sauvegarde en echec
     {
         QAction *reinit = action(f, QStringLiteral("&Réinitialiser les données…"));
         // (a) sans sauvegarde : le mot suffit
@@ -1482,7 +1478,7 @@ int main(int argc, char *argv[])
                          donneesIntactes ? "oui" : "NON", sansSauvegardePropose ? "oui" : "NON"));
     }
 
-    // --- R-20 : deux reinitialisations de suite
+    // --- deux reinitialisations de suite
     {
         QAction *reinit = action(f, QStringLiteral("&Réinitialiser les données…"));
         bool premiere = false;
@@ -1531,7 +1527,7 @@ int main(int argc, char *argv[])
                          f->isVisible() ? "oui" : "non"));
     }
 
-    // --- R-21 : le jour de debut de periode survit a la reinitialisation
+    // --- le jour de debut de periode survit a la reinitialisation
     {
         const int jour = app->parametres()->jour_debut_mois();
         aller_a(f, QStringLiteral("Réglages"));
@@ -1544,9 +1540,9 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 5 — menus, fermeture, cas limites (R-22 a R-26)
+    // BLOC 5 — menus, fermeture, cas limites
     // =====================================================================
-    // --- R-22 : la boite A propos
+    // --- la boite A propos
     {
         QAction *aPropos = action(f, QStringLiteral("À &propos de Ca$hfl00d"));
         QString texte;
@@ -1567,7 +1563,7 @@ int main(int argc, char *argv[])
                     .arg(titre, texte.left(260)));
     }
 
-    // --- R-23 : quitter (le menu et le raccourci passent par la meme action)
+    // --- quitter (le menu et le raccourci passent par la meme action)
     {
         const int dialoguesAvant = g_dialoguesVus.size();
         f->close();
@@ -1580,7 +1576,7 @@ int main(int argc, char *argv[])
                          QStringList(g_dialoguesVus.mid(dialoguesAvant)).join(QStringLiteral(", "))));
     }
 
-    // --- R-24 : la base impossible a ouvrir
+    // --- la base impossible a ouvrir
     {
         const QString dossier = QStringLiteral("/tmp/recette/base_cassee");
         QDir(dossier).removeRecursively();
@@ -1608,7 +1604,7 @@ int main(int argc, char *argv[])
         QDir(dossier).removeRecursively();
     }
 
-    // --- R-25 : redimensionner
+    // --- redimensionner
     {
         app.reset(new Application(chemin));
         app->montrer();
@@ -1631,7 +1627,7 @@ int main(int argc, char *argv[])
                     .arg(barreVisible ? "oui" : "NON", barreVisiblePlein ? "oui" : "NON"));
     }
 
-    // --- R-26 : le parcours final, une donnee par page
+    // --- le parcours final, une donnee par page
     {
         const int avant = g_dialoguesVus.size();
         const QStringList pages = {QStringLiteral("Comptes"), QStringLiteral("Transactions"),
@@ -1680,10 +1676,10 @@ int main(int argc, char *argv[])
             [&](QWidget *d) {
                 if (QFileDialog *fd = qobject_cast<QFileDialog *>(d))
                 {
-                    // Meme geste qu'en R-09 : le nom se tape dans le champ. `selectFile()`
+                    // Meme geste qu'en : le nom se tape dans le champ. `selectFile`
                     // laisse le nom propose, et si ce nom existe deja le dialogue demande
                     // une confirmation que le pilote ne sait pas rendre (mesure du 08/12 :
-                    // R-26 restait bloque sur « already exists »).
+                    // restait bloque sur « already exists »).
                     saisir_destination(fd, QStringLiteral("/tmp/recette/parcours.db"));
                     valider_selecteur(fd);
                 }
@@ -1715,7 +1711,7 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 3 — export CSV des operations affichees (R-27, BO-2 / S10b)
+    // BLOC 3 — export CSV des operations affichees
     // =====================================================================
     {
         aller_a(f, QStringLiteral("Transactions"));
@@ -1829,8 +1825,8 @@ int main(int argc, char *argv[])
         }
 
         const int lignes_ecrites = qMax(0, lignes.size() - 1);
-        // Le critere : autant de lignes ecrites que de lignes AFFICHEES, et chaque ligne
-        // porte un type connu (aucune ligne vide, aucun en-tete recopie).
+        // Vérifier que chaque opération affichée produit une ligne CSV avec un type reconnu,
+        // sans ligne vide ni répétition de l'en-tête.
         const bool ok = dialogue_vu && bom && entete && affichees > 0
                         && lignes_ecrites == affichees && (revenus + depenses) == lignes_ecrites;
         verdict("R-27", ok,
@@ -1846,7 +1842,7 @@ int main(int argc, char *argv[])
     }
 
     // =====================================================================
-    // BLOC 6 — couleurs des categories (R-28, BO-3 / BO3-02)
+    // BLOC 6 — couleurs des categories
     // =====================================================================
     {
         aller_a(f, QStringLiteral("Catégories"));

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // depot_parametre.h
 // Rôle    : lire et écrire un réglage dans la table « parametres » (une clé, une valeur).
-// Module  : M5 (budgets et réglages)   Auteur : Stane   Date : 01/12/2026
 // ----------------------------------------------------------------------------
 #ifndef DEPOT_PARAMETRE_H
 #define DEPOT_PARAMETRE_H
@@ -12,7 +11,7 @@ class GestionnaireBase;
 
 // Lit et ecrit les reglages de l'utilisateur (table "parametres" : une cle, une valeur).
 // Aucune regle metier ici : savoir si une valeur est permise est le travail du service.
-// Comme tout depot, il n'ouvre jamais de transaction SQL (R-TX).
+// Comme tout depot, il n'ouvre jamais de transaction SQL.
 class DepotParametre
 {
 public:

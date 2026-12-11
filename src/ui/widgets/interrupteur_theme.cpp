@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // interrupteur_theme.cpp
 // Rôle    : la peinture et l'animation de l'interrupteur clair / sombre.
-// Module  : UI / widgets (M8-U)   Auteur : Stane   Date : 10/12/2026
 //
 // From Uiverse.io by JkHuger - https://uiverse.io/JkHuger/itchy-turtle-45
 // MIT License, Copyright (c) JkHuger (JkHuger)
@@ -71,7 +70,7 @@ const PointHalo PROFIL_HALO[] = {
 constexpr qreal RAYON_HALO = 26.0;
 
 // Une teinte de la palette, avec l'opacité voulue. Aucune couleur n'est écrite ici : elles
-// viennent toutes de Theme::interrupteur() (règle RT-02, et le test le vérifie).
+// viennent toutes de Theme::interrupteur (règle, et le test le vérifie).
 QColor teinte(const QString &valeur, qreal opacite)
 {
     QColor couleur(valeur);
@@ -253,8 +252,7 @@ void InterrupteurTheme::paintEvent(QPaintEvent *)
     pinceau.setRenderHint(QPainter::TextAntialiasing, true);
 
     const qreal u = m_avancement;
-    // L'état visé pilote toute la peinture : pendant l'animation, c'est la cible, et au
-    // repos c'est l'état courant. Une seule source de vérité (leçon du dock, correctif 11).
+    // L'état visé pilote toute la peinture, pendant l'animation comme au repos.
     const bool sombre = m_sombre;
 
     // --- La piste (overflow: hidden) --------------------------------------

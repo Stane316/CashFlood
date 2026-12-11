@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // composants.cpp
 // Role : implementation de composants.h.
-// Module : M8-U, lots U-2 et U-4   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "composants.h"
 
@@ -52,8 +51,8 @@ QPixmap Composants::pastille_categorie(const QString &couleur, int taille)
         peintre.setPen(Qt::NoPen);
         peintre.setBrush(QColor(PaletteCategories::normaliser(couleur)));
     } else {
-        // CO-10 : cerclée et vide. Le trait prend la teinte neutre du noyau -- aucune couleur
-        // ecrite en dur ici (RT-02, CO-12).
+        // cerclée et vide. Le trait prend la teinte neutre du noyau -- aucune couleur
+        // ecrite en dur ici.
         peintre.setBrush(Qt::NoBrush);
         peintre.setPen(QPen(QColor(PaletteCategories::neutre()), 1.5));
     }
@@ -66,17 +65,15 @@ QPixmap Composants::pastille_categorie(const QString &couleur, int taille)
 namespace
 {
 // ---------------------------------------------------------------------------
-// Le suivi des boutons habilles (Lot 1, sprint 02).
+// Le suivi des boutons habilles.
 //
-// Un QIcon garde les couleurs qu'on lui a donnees au moment ou on l'a construit :
-// changer de theme ne le repeint pas tout seul. Pour que « les icones deja posees
-// soient refaites » (critere 5 de la fiche), il faut donc savoir QUELS boutons ont
-// ete habilles, et avec quoi, puis les re-habiller.
+// Un QIcon conserve les couleurs présentes lors de sa création; un changement de thème ne
+// le repeint pas automatiquement. Les boutons habillés sont donc suivis afin de pouvoir
+// recolorer leurs icônes lorsque le thème change.
 //
-// QPointer, jamais un pointeur nu : un dialogue detruit laisse une entree nulle,
-// pas une entree qui plante. C'est le piege que la fiche du sprint signale (une
-// lambda sans objet contexte plante apres la destruction d'un dialogue) ; ici il
-// n'y a ni lambda ni objet ephemere : un objet statique, un signal, un slot.
+// QPointer devient nul quand un dialogue est détruit et évite ainsi de conserver une
+// référence pendante. Le suivi repose sur un objet statique et un slot, pas sur une lambda
+// qui pourrait être appelée après la destruction du dialogue.
 // ---------------------------------------------------------------------------
 struct BoutonSuivi
 {
@@ -176,7 +173,7 @@ void Composants::habiller_bouton(QPushButton *bouton, Variante variante, Icones:
         const QColor normale = (variante == Variante::Secondaire)
                                    ? QColor(Theme::textePrincipal())
                                    : QColor(Theme::texteSurFondPlein());
-        // Defaut corrige par le sprint 02 : un bouton desactive gardait l'icone
+        // Defaut corrige par le : un bouton desactive gardait l'icone
         // normale -- blanche sur le fond clair du bouton desactive, donc invisible.
         // Un bouton desactive se lit : son icone prend le gris du texte secondaire
         // (5,97:1 sur le fond de l'application, au-dessus du seuil de 3:1).
@@ -202,8 +199,7 @@ QPushButton *Composants::bouton_navigation(const QString &texte, Icones::Nom ico
     bouton->setObjectName(QStringLiteral("boutonNavigation"));
     bouton->setCheckable(true);
     bouton->setCursor(Qt::PointingHandCursor);
-    // Le focus clavier doit etre possible partout (critere 6) : un bouton de
-    // navigation est un bouton comme un autre.
+    // Les boutons de navigation restent accessibles au clavier comme les autres boutons.
     bouton->setFocusPolicy(Qt::StrongFocus);
     bouton->setIcon(Icones::deux_etats(icone, Jetons::Icone::grande,
                                        QColor(Theme::texteSurLaterale()),
@@ -245,10 +241,9 @@ QTableWidgetItem *Composants::cellule(const QString &texte, Qt::Alignment aligne
 
 QTableWidgetItem *Composants::cellule_montant(const QString &texte, bool negatif)
 {
-    // Chiffres tabulaires (lot U-6) : c'est ici, et pas dans chaque page, que les montants
-    // prennent la police qui aligne les colonnes verticalement.
+    // Appliquer ici la police à chiffres tabulaires pour aligner les montants entre les pages.
     auto *element = cellule(texte, Qt::AlignRight | Qt::AlignVCenter);
-    // La couleur vient du theme, jamais d'une valeur ecrite ici (critere 1 de M8-U).
+    // La couleur est fournie par le thème afin de conserver une apparence cohérente.
     element->setForeground(QColor(negatif ? Theme::negatif() : Theme::positif()));
     QFont police = Composants::police_montants();
     police.setWeight(QFont::DemiBold);
@@ -300,7 +295,7 @@ QTableView *Composants::vue_tableau(QWidget *parent)
     vue->verticalHeader()->setVisible(false);
     vue->verticalHeader()->setDefaultSectionSize(Jetons::Espace::xxl + Jetons::Espace::l); // 48 px
     vue->horizontalHeader()->setHighlightSections(false);
-    // Les en-tetes sont cliquables : c'est le tri de la fiche M4 (R7).
+    // Les en-tetes sont cliquables: c'est le tri de la règle des transactions (R7).
     vue->horizontalHeader()->setSectionsClickable(true);
     vue->horizontalHeader()->setSortIndicatorShown(true);
     vue->setFrameShape(QFrame::NoFrame);
@@ -311,7 +306,7 @@ QTableView *Composants::vue_tableau(QWidget *parent)
 }
 
 // ------------------------------------------------------------------------------------------
-// Police des montants (lot U-6). Mesure, pas espoir : on compare l'avance des dix chiffres.
+// Police des montants : vérifier par mesure l'alignement des dix chiffres.
 // ------------------------------------------------------------------------------------------
 namespace
 {

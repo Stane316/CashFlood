@@ -1,5 +1,4 @@
-// Rôle : dialogue de recherche et de sélection des commandes S11.
-// Module : S11   Auteur : équipe Ca$hfl00d
+// Rôle : dialogue de recherche et de sélection des commandes.
 #ifndef PALETTE_COMMANDES_H
 #define PALETTE_COMMANDES_H
 #include <QDialog>

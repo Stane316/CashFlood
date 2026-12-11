@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_texte_recherche.cpp
-// Rôle    : vérifie l'outil de recherche par texte (M6, étape T1, EX-R1 / PQ-1).
-// Module  : M6 (recherche)   Auteur : Stane   Date : 03/12/2026
+// Rôle: vérifie l'outil de recherche par texte (recherche,,).
 // Remarque : aucun test n'ouvre de base ni de fenêtre : l'outil n'a aucune dépendance.
-//           Les cas sont ceux de la fiche M6 (12), plus un qui vérifie que la recherche
-//           ne s'est pas donné sa propre règle au lieu d'utiliser celle du projet (M6-2).
+//           Les cas sont ceux de la règle de recherche (12), plus un qui vérifie que la recherche
+//           ne s'est pas donné sa propre règle au lieu d'utiliser celle du projet (recherche).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
@@ -118,7 +117,7 @@ private slots:
         QVERIFY(mots_de_recherche(QStringLiteral("\u00a0")).isEmpty());
     }
 
-    // M6-2 du registre : la recherche ne doit PAS avoir sa propre règle de comparaison.
+    // recherche du registre: la recherche ne doit PAS avoir sa propre règle de comparaison.
     // Ce test tombe le jour où quelqu'un réécrit une deuxième normalisation ici.
     void la_recherche_reutilise_la_regle_du_projet()
     {

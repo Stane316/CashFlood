@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_depot_categorie.cpp
-// Rôle    : vérifie l'étage D de M3 (DepotCategorie), étapes D1 à D3 de la fiche.
-// Module  : M3 (catégories)          Exigences : EX-B1 · PQ-2 · PQ-5
-// Auteur  : Stane                    Date : 30/11/2026
+// Rôle: vérifie l'étage D de catégories (DepotCategorie), étapes D1 à D3 de la règle métier.
+//
 // Remarque: base « :memory: » à chaque test : aucun fichier partagé, aucun test ne dépend
-//           de l'ordre des autres. Les règles métier (RM-K1, RM-K2) ne sont PAS testées
+// de l'ordre des autres. Les règles métier ne sont PAS testées
 //           ici : elles appartiennent à ServiceCategorie (étage S).
 // ----------------------------------------------------------------------------
 #include <QtTest>
@@ -78,7 +77,7 @@ private slots:
         QCOMPARE(categories.last().nom, QStringLiteral("Divers"));
     }
 
-    // Schema v3 (lot L5) : la liste suit le RANG, puis l'identifiant. Une categorie creee en
+    // Schema : la liste suit le RANG, puis l'identifiant. Une categorie creee en
     // dernier se place avant « Divers », qui garde son rang reserve et reste la derniere.
     void lister_suit_le_rang_puis_l_identifiant()
     {
@@ -218,7 +217,7 @@ private slots:
 
         {
             // On renomme la catégorie système en SQL : le dépôt doit continuer à la trouver,
-            // car il lit est_systeme et non le texte « Divers » (fiche M3, piège 3).
+            // car il lit est_systeme et non le texte « Divers » (règle des catégories, piège 3).
             QSqlQuery requete(gestionnaire.base());
             QVERIFY(requete.exec(QStringLiteral(
                 "UPDATE categories SET nom = 'Autres' WHERE est_systeme = 1")));
@@ -255,7 +254,7 @@ private slots:
         DepotCategorie depot(&gestionnaire);
 
         // Même si l'appelant se trompe, une catégorie créée n'est jamais la catégorie
-        // système : sans cela, RM-K1 deviendrait contournable.
+        // système : sans cela, deviendrait contournable.
         Categorie nouvelle;
         nouvelle.nom = QStringLiteral("Fausse categorie systeme");
         nouvelle.est_systeme = true;
@@ -310,7 +309,7 @@ private slots:
 
         Categorie divers = depot.trouver_divers();
         QVERIFY(divers.id > 0);
-        divers.est_systeme = false; // tentative de contournement de RM-K1
+        divers.est_systeme = false; // Tenter de retirer le statut système par mise à jour.
         divers.nom = QStringLiteral("Autres");
         QVERIFY(depot.mettre_a_jour(divers));
 
@@ -372,8 +371,8 @@ private slots:
         QVERIFY(compte > 0);
         QVERIFY(creer_transaction(gestionnaire.base(), compte, loisirs));
 
-        // ON DELETE RESTRICT : c'est le refus attendu (fiche M3, piège 1). Le dépôt n'a pas
-        // à réaffecter : c'est le rôle du service, dans une seule transaction SQL (RM-K2).
+        // ON DELETE RESTRICT: c'est le refus attendu (règle des catégories, piège 1). Le dépôt n'a pas
+        // à réaffecter : c'est le rôle du service, dans une seule transaction SQL.
         QVERIFY(!depot.supprimer(loisirs));
         QVERIFY(depot.trouver(loisirs).id > 0);
     }
@@ -452,7 +451,7 @@ private slots:
         QVERIFY(transport > 0);
 
         // Une catégorie ne doit pas se voir elle-même : sinon impossible de changer la casse
-        // de son propre nom (fiche M3, piège 4).
+        // de son propre nom (règle des catégories, piège 4).
         QVERIFY(!depot.nom_existe(QStringLiteral("Transport"), transport));
         QVERIFY(!depot.nom_existe(QStringLiteral("transport"), transport));
         // En revanche, le nom d'une AUTRE catégorie reste détecté.
@@ -476,7 +475,7 @@ private slots:
         QVERIFY(gestionnaire.ouvrir(QStringLiteral(":memory:")).est_succes());
         DepotCategorie depot(&gestionnaire);
 
-        // L'apostrophe est le piège des requêtes concaténées (RT-05) : elle doit passer par
+        // L'apostrophe est le piège des requêtes concaténées : elle doit passer par
         // addBindValue, à l'écriture comme à la lecture.
         Categorie epargne;
         epargne.nom = QStringLiteral("L'Épargne");

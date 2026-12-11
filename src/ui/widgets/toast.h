@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // toast.h
-// Rôle    : les notifications ephemeres du sprint 07 (N-6) : un toast, et la pile qui les
+// Rôle : les notifications ephemeres : un toast, et la pile qui les
 //           empile en bas a droite de la zone de contenu.
-// Module  : M8-U (socle visuel)   Exigences : N-6 · criteres de sortie du sprint 07
-// Auteur  : Stane            Date : 11/12/2026
+//
 // Remarque: un toast informe sans voler le focus. Sa fermeture est accessible au clavier ;
 //           le délai informatif est suspendu au survol ou focus ; jamais les actions réversibles.
 // ----------------------------------------------------------------------------

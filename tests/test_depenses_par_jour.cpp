@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_depenses_par_jour.cpp
 // Rôle : vérifie l'agrégat journalier et le temps local sur 5 000 opérations.
-// Module : S10 (N-3)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QElapsedTimer>

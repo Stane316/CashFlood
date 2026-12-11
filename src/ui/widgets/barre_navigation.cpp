@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // barre_navigation.cpp
 // Rôle    : implementation de barre_navigation.h.
-// Module  : M8-U (design I, S8a)   Auteur : Stane   Date : 07/12/2026
 // ----------------------------------------------------------------------------
 #include "barre_navigation.h"
 
@@ -38,7 +37,7 @@ BarreNavigation::BarreNavigation(QWidget *parent)
 
     setFixedHeight(m_dock->hauteur_totale());
 
-    // BO-4 : le signal du socle, avec un objet de contexte (la barre elle-même).
+    // le signal du socle, avec un objet de contexte (la barre elle-même).
     connect(Theme::notificateur(), &NotificateurTheme::theme_change, this,
             &BarreNavigation::rafraichir_theme);
 
@@ -169,8 +168,7 @@ void BarreNavigation::set_page_courante(int page)
 {
     m_page_courante = page;
     // Le dock ne coche qu'un élément à la fois et redessine le point de l'élément actif :
-    // c'est tout ce que « la barre suit la pile » demande. Depuis le correctif 11, c'est le
-    // SEUL chemin qui pose l'état actif — reconstruire() ne le fait plus.
+    // C'est le seul chemin qui définit l'élément actif; reconstruire() ne modifie pas cet état.
     m_dock->set_element_actif(element_de_page(page));
 }
 

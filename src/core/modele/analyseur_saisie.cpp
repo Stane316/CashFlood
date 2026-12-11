@@ -1,5 +1,4 @@
-// Rôle : grammaire limitée et explicite pour la saisie rapide S12.
-// Module : S12 (N-5)   Auteur : équipe Ca$hfl00d
+// Rôle : grammaire limitée et explicite pour la saisie rapide.
 #include "analyseur_saisie.h"
 #include "core/texte_recherche.h"
 #include <QMap>

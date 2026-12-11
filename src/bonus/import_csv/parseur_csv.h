@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // parseur_csv.h
 // Rôle : parser le dialecte CSV produit par CashFlood, sans accès SQL ni interface.
-// S14 — BO-2. C++11 / QtCore ; aucune dépendance externe.
+//. C++11 / QtCore ; aucune dépendance externe.
 // ----------------------------------------------------------------------------
 #ifndef PARSEUR_CSV_H
 #define PARSEUR_CSV_H

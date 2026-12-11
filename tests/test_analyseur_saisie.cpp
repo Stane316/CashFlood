@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_analyseur_saisie.cpp
 // Rôle : Tests autonomes de l’analyseur pur
-// Module : S12 (N-5)   Auteur : équipe Ca$hfl00d
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/analyseur_saisie.h"

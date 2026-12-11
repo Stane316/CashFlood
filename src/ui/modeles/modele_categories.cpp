@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // modele_categories.cpp
 // Role : implementation de modele_categories.h.
-// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_categories.h"
 
@@ -37,8 +36,8 @@ QVariant ModeleCategories::data(const QModelIndex &index, int role) const
         case ColonneNom:
             return categorie.nom;
         case ColonneType:
-            // Le mot est le meme partout : l'utilisateur lit « Systeme » pour la categorie
-            // qui ne peut etre ni renommee ni supprimee (fiche M3, recette R1 et R4).
+            // Afficher le même libellé pour une catégorie système, qui ne peut être renommée
+            // ni supprimée.
             return categorie.est_systeme ? tr("Système") : tr("Personnalisée");
         case ColonneOperations:
             return QString::number(m_nombres.value(categorie.id, 0));
@@ -47,7 +46,7 @@ QVariant ModeleCategories::data(const QModelIndex &index, int role) const
         }
 
     case Qt::DecorationRole:
-        // BO-3 (CO-9) : la pastille devant le NOM, et rien ailleurs. Une colonne de plus
+        // la pastille devant le NOM, et rien ailleurs. Une colonne de plus
         // aurait casse la mesure des 960x600 pour un gain nul (decision D3) : le nom porte
         // deja la couleur dans l'oeil.
         if (index.column() == ColonneNom) {

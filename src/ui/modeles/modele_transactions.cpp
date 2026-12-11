@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // modele_transactions.cpp
 // Role : implementation de modele_transactions.h.
-// Module : M4 (transactions), etape U2 de la fiche   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "modele_transactions.h"
 
@@ -15,7 +14,7 @@
 namespace
 {
 // Le montant affiche porte son signe : c'est le TYPE qui le donne, la donnee reste
-// toujours positive (RM-T1, decision D-05).
+// toujours positive (decision).
 QString montant_affiche(const Transaction &transaction)
 {
     const bool depense = transaction.type == TypeTransaction::depense;
@@ -37,7 +36,7 @@ void ModeleTransactions::mettre_en_evidence_jour(const QDate &date)
 }
 
 // Un modele de TABLEAU : avec un parent valide, il n'y a rien a afficher. Sans cette
-// regle, une QTableView invente des lignes fantomes (piege 6 de la fiche M4).
+// regle, une QTableView invente des lignes fantomes (piege 6 de la règle des transactions).
 int ModeleTransactions::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : m_transactions.size();
@@ -118,7 +117,7 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
         return couleurs_etiquettes(transaction);
 
     case Qt::DecorationRole:
-        // BO-3 (CO-9, CO-10) : la colonne Categorie porte la pastille. Aucune colonne
+        // la colonne Categorie porte la pastille. Aucune colonne
         // ajoutee, donc aucune largeur perdue a 960x600.
         if (index.column() == ColonneCategorie) {
             return Composants::pastille_categorie(couleur_categorie(transaction.categorie_id));
@@ -151,7 +150,7 @@ QVariant ModeleTransactions::data(const QModelIndex &index, int role) const
             return tr("Récurrence : %1").arg(m_noms_recurrences.value(transaction.recurrence_id));
         }
         // La ligne entiere se lit ici, y compris ce que la colonne ne montre pas.
-        // Sprint 08 : l'infobulle de la colonne Etiquettes donne les noms COMPLETS, y compris
+        // l'infobulle de la colonne Etiquettes donne les noms COMPLETS, y compris
         // ceux que le « +2 » cache. C'est la contrepartie du repli : rien n'est perdu.
         if (index.column() == ColonneEtiquettes) {
             const QStringList noms = noms_etiquettes(transaction);
@@ -292,7 +291,7 @@ const QList<Transaction> &ModeleTransactions::transactions() const
     return m_transactions;
 }
 
-// Un identifiant inconnu donne « (inconnu) » : la fiche M4 le demande explicitement,
+// Un identifiant inconnu donne « (inconnu) »: la règle des transactions le demande explicitement,
 // plutot qu'une case vide ou un plantage.
 QString ModeleTransactions::nom_compte(int identifiant) const
 {

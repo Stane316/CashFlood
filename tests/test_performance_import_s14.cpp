@@ -1,4 +1,4 @@
-// S14 : charge fonctionnelle sur SQLite et découpage progressif sans bloquer la boucle Qt.
+// charge fonctionnelle sur SQLite et découpage progressif sans bloquer la boucle Qt.
 // Les temps sont diagnostiques, pas des seuils Windows : la machine de référence de recette
 // est Windows 11 / Qt 5.12.12 et doit produire ses propres chiffres.
 #include <QtTest>

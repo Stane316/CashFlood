@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // depot_etiquette.cpp
-// Rôle    : implémentation de depot_etiquette.h (schéma v4).
-// Module  : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
+// Rôle : implémentation de depot_etiquette.h (schéma).
 // ----------------------------------------------------------------------------
 #include "depot_etiquette.h"
 

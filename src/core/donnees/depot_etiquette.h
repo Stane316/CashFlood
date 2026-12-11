@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // depot_etiquette.h
-// Rôle    : accès SQL aux tables « etiquettes » et « transaction_etiquettes » (schéma v4).
-// Module  : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
+// Rôle : accès SQL aux tables « etiquettes » et « transaction_etiquettes » (schéma).
 // Remarque: aucune règle métier ici (elles sont dans ServiceEtiquette) et aucune
-//           transaction SQL ouverte ici (règle R-TX) : c'est le service qui groupe.
+// transaction SQL ouverte ici (règle) : c'est le service qui groupe.
 // ----------------------------------------------------------------------------
 #ifndef DEPOT_ETIQUETTE_H
 #define DEPOT_ETIQUETTE_H
@@ -49,7 +48,7 @@ public:
 
     // Supprime l'étiquette. Les liaisons partent avec elle (ON DELETE CASCADE) ; les
     // transactions, elles, ne sont pas touchées : c'est exactement le comportement que
-    // la fiche décrit (« les liaisons disparaissent, les transactions restent »).
+    // la règle métier décrit (« les liaisons disparaissent, les transactions restent »).
     bool supprimer(int id);
 
     // Nombre d'opérations qui portent cette étiquette.
@@ -71,7 +70,7 @@ public:
     bool lier(int transaction_id, int etiquette_id);
     bool delier(int transaction_id, int etiquette_id);
 
-    // Vrai si le schéma porte les deux tables (v4). Sert au diagnostic de démarrage.
+    // Vrai si le schéma porte les deux tables. Sert au diagnostic de démarrage.
     bool tables_presentes() const;
 
 private:

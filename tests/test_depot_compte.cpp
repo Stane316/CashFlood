@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_depot_compte.cpp
-// Rôle : tests de DepotCompte (étapes D1 à D5 de la fiche M2), sur une base en mémoire.
-// Module : M2 (comptes), étage D
-// Auteur : Fulbert    Date : 30/11/2026
+// Rôle: tests de DepotCompte (étapes D1 à D5 de la règle des comptes), sur une base en mémoire.
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlQuery>
@@ -50,7 +49,7 @@ private slots:
 
         QCOMPARE(compte.id, id);
         QCOMPARE(compte.nom, QStringLiteral("Épargne"));
-        QCOMPARE(compte.solde_initial, qint64(-700)); // un solde négatif est accepté (PQ-3)
+        QCOMPARE(compte.solde_initial, qint64(-700)); // un solde négatif est accepté
         QCOMPARE(compte.ordre, 1);
     }
 

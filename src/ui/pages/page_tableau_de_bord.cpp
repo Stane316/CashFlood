@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_tableau_de_bord.cpp
-// Rôle    : implementation de page_tableau_de_bord.h (BO-8, S9b ; refonte sprint 06).
-// Module  : BO-8 (tableau de bord) · sprint 06   Auteur : Stane   Date : 10/12/2026
+// Rôle : implémentation de la page du tableau de bord.
 // ----------------------------------------------------------------------------
 #include "page_tableau_de_bord.h"
 
@@ -64,7 +63,7 @@ PageTableauDeBord::PageTableauDeBord(ServiceBudget *service_budget, QWidget *par
     rafraichir();
 
     // La première revue des colonnes ne peut pas se faire dans le constructeur : la page
-    // n'a pas encore sa largeur (leçon du sprint 04).
+    // n'a pas encore sa largeur (leçon).
     QTimer::singleShot(0, this, &PageTableauDeBord::ajuster_rangee);
 }
 
@@ -194,7 +193,7 @@ void PageTableauDeBord::construire_interface()
     m_grille_kpi->addWidget(m_carte_budget, 0, 3);
     page->addWidget(m_rangee_kpi);
 
-    // S16 : accès discret au rapport, à côté des indicateurs dont il reprend les valeurs.
+    // accès discret au rapport, à côté des indicateurs dont il reprend les valeurs.
     auto *ligne_rapport = new QHBoxLayout;
     ligne_rapport->addStretch(1);
     auto *bouton_rapport = new QPushButton(tr("Rapport mensuel…"), this);
@@ -205,7 +204,7 @@ void PageTableauDeBord::construire_interface()
     ligne_rapport->addWidget(bouton_rapport);
     page->addLayout(ligne_rapport);
 
-    // S13 : un résumé d'objectif visible sur l'accueil, alimenté exclusivement par les
+    // un résumé d'objectif visible sur l'accueil, alimenté exclusivement par les
     // versements déclarés (aucune lecture de solde ni de transaction).
     m_ligne_epargne = new QLabel(this);
     m_ligne_epargne->setObjectName(QStringLiteral("resume_objectif_epargne"));
@@ -295,7 +294,7 @@ void PageTableauDeBord::construire_interface()
     // d'un QListWidget (256 px) imposait sa hauteur à toute la carte même avec deux lignes
     // dedans — mesure du 10/12, deux cartes vides de 240 px de haut.
     m_alertes->setMaximumHeight(140);
-    // Sprint 04 : ni maximum ni minimum. La hauteur vient de l'étirement du bloc, qui la
+    // ni maximum ni minimum. La hauteur vient de l'étirement du bloc, qui la
     // fait grandir à 1440 x 900 et la laisse se réduire dans la petite fenêtre sans rien
     // couper. Un QListWidget sait déjà défiler quand il manque de place.
     colonne_alertes->addWidget(m_alertes);
@@ -340,7 +339,7 @@ void PageTableauDeBord::construire_interface()
     page->addLayout(rangee_blocs);
     page->addStretch(1);
 
-    // --- BO-1 (S11a) : les graphiques, sous garde --------------------------------
+    // --- les graphiques, sous garde --------------------------------
     QWidget *contenu_chiffres = new QWidget(this);
     contenu_chiffres->setObjectName(QStringLiteral("contenu_chiffres"));
     contenu_chiffres->setLayout(page);
@@ -357,7 +356,7 @@ void PageTableauDeBord::construire_interface()
         onglets->setObjectName(QStringLiteral("onglets_tableau_de_bord"));
         onglets->addTab(contenu_chiffres, tr("Chiffres"));
         onglets->addTab(vue_graphiques, tr("Graphiques"));
-        // Sprint 04 (cause n° 2) : facteur d'étirement EXPLICITE sur la zone principale.
+        // (cause n° 2) : facteur d'étirement EXPLICITE sur la zone principale.
         racine->addWidget(onglets, 1);
     } else {
         m_texte_sans_graphiques = new QLabel(Graphiques::message_indisponible(), this);
@@ -417,7 +416,7 @@ void PageTableauDeBord::resizeEvent(QResizeEvent *evenement)
 {
     QWidget::resizeEvent(evenement);
     // La largeur des enfants n'est pas encore celle d'après : on repasse une fois la mise en
-    // page faite (leçon mesurée du sprint 04, `QTimer::singleShot(0, ...)`).
+    // page faite (leçon mesurée, `QTimer::singleShot(0,...)`).
     QTimer::singleShot(0, this, &PageTableauDeBord::ajuster_rangee);
 }
 
@@ -674,7 +673,7 @@ void PageTableauDeBord::rafraichir()
     }
 }
 
-// S10 : onglet séparé, décidé pour conserver les KPI lisibles à 960 × 600.
+// onglet séparé, décidé pour conserver les KPI lisibles à 960 × 600.
 void PageTableauDeBord::installer_analyses(ServiceTransaction *transactions,
                                             ServiceCategorie *categories)
 {

@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_service_restauration.cpp
-// Tests S14 sur bases jetables : validation, sauvegarde avant remplacement, réouverture.
+// Tests sur bases jetables : validation, sauvegarde avant remplacement, réouverture.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 

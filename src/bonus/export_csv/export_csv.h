@@ -1,19 +1,15 @@
 // ----------------------------------------------------------------------------
 // export_csv.h
-// Rôle    : transformer des transactions en texte CSV (BO-2, S10).
-// Module  : BO-2 (export CSV)   Exigences : BO-2/EX-1 a EX-5 · fiche Travaux/BONUS/FICHE_BO2_EXPORT_CSV.md
-// Auteur  : Stane               Date : 08/12/2026
+// Rôle : transformer des transactions en texte CSV.
 //
-// Pourquoi dans src/bonus/ et non dans src/core/ : l'export CSV est un BONUS (Dossier 01,
-// § 8.2). L'architecture du depot lui donne sa place : src/bonus/<nom>/, avec son propre
-// .pri, et une seule ligne dans bonus.pri. Un bonus doit pouvoir etre retire sans toucher au
-// coeur du produit : deplacer ce dossier et retirer sa ligne de bonus.pri suffit.
+// Ce module est séparé de src/core : il peut être activé ou retiré indépendamment du cœur
+// de l'application. Il ne dépend pas de QtWidgets et peut être testé sans créer de fenêtre.
 //
 // Ce module ne dépend PAS de QtWidgets : il ne sait pas qu'il y a un écran, un bouton ou une
 // boîte de dialogue. C'est ce qui le rend testable sans fenêtre — donc vérifiable — et ce qui
 // permettra un jour un export par ligne de commande sans rien changer ici.
 //
-// Le format, décidé par la fiche BO-2 :
+// Le format, décidé par la règle métier :
 //   - séparateur « ; » (le tableur français, et Excel en français, l'attend) ;
 //   - UTF-8 AVEC BOM : sans le BOM, Excel ouvre le fichier en ANSI et « Catégories » devient
 //     Â« CatÃ©gories Â» ;

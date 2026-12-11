@@ -1,7 +1,7 @@
 // ----------------------------------------------------------------------------
 // importateur_csv.h
 // Rôle : valider l'aperçu et coordonner l'import CSV par les services métier.
-// S14 — aucune instruction SQL directe dans ce module.
+// aucune instruction SQL directe dans ce module.
 // ----------------------------------------------------------------------------
 #ifndef IMPORTATEUR_CSV_H
 #define IMPORTATEUR_CSV_H

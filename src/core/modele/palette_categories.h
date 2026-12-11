@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // palette_categories.h
-// Rôle    : les couleurs des catégories — la liste, le format, le défaut (BO-3, CO-1 à CO-4).
-// Module  : M3 / bonus BO-3 (couleurs)   Auteur : Stane   Date : 08/12/2026
+// Rôle : les couleurs des catégories — la liste, le format, le défaut.
 // Remarque: aucun en-tête de QtWidgets ici. Le noyau ne dessine rien : il décide seulement
 //           ce qu'est une couleur acceptable, comment l'écrire, et quelle couleur revient à
 //           une nouvelle catégorie. L'interface (pastilles, listes déroulantes) ne fait que
@@ -15,12 +14,12 @@
 
 namespace PaletteCategories {
 
-// Les hUIT teintes des CATÉGORIES, dans l'ordre de service (BO-3, livrées au sprint 01).
-// Elles ne changent pas au sprint 08 : c'est ce qui garantit qu'aucune couleur enregistrée
-// ne bouge et que le sélecteur de couleur des catégories (CO-11, neuf choix) reste identique.
+// Les hUIT teintes des CATÉGORIES, dans l'ordre de service (livrées).
+// Elles ne changent pas : c'est ce qui garantit qu'aucune couleur enregistrée
+// ne bouge et que le sélecteur de couleur des catégories (neuf choix) reste identique.
 QStringList couleurs();
 
-// Sprint 08 (BO-3, palette 8 -> 12) : les QUATRE teintes ajoutées, à la suite des huit
+// (palette 8 -> 12) : les QUATRE teintes ajoutées, à la suite des huit
 // précédentes. Elles sont placées en fin de liste, et non intercalées, pour que le rang de
 // chaque ancienne couleur reste le même (deux bases neuves gardent donc exactement les mêmes
 // couleurs de catégories, D4).
@@ -34,7 +33,7 @@ QStringList couleurs_ajoutees();
 QStringList couleurs_etendues();
 
 // La couleur de « Divers » : grise, parce que cette catégorie ne se choisit pas, elle
-// recueille ce qui reste (RM-K2). Elle est hors palette pour ne jamais être réattribuée
+// recueille ce qui reste. Elle est hors palette pour ne jamais être réattribuée
 // comme couleur de défaut d'une catégorie neuve.
 QString neutre();
 
@@ -55,7 +54,7 @@ QString normaliser(const QString &couleur);
 // plus de huit catégories ne plante pas et ne rend jamais un texte vide.
 QString pour_defaut(int rang);
 
-// --- Lisibilité mesurée (sprint 08) -----------------------------------------
+// --- Lisibilité mesurée -----------------------------------------
 // Rapport de contraste WCAG entre deux couleurs « #RRGGBB » (1,0 à 21,0). Rend 0 si l'une
 // des deux n'est pas une couleur valide : on ne fabrique jamais un nombre au hasard.
 double contraste(const QString &couleur, const QString &fond);

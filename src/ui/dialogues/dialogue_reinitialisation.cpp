@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_reinitialisation.cpp
 // Role : implementation de dialogue_reinitialisation.h.
-// Module : M7 (reinitialisation et sauvegarde), etage U   Auteur : Stane   Date : 05/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_reinitialisation.h"
 #include "ui_dialogue_reinitialisation.h"
@@ -56,7 +55,7 @@ DialogueReinitialisation::DialogueReinitialisation(ServiceDonnees *service, QWid
     Theme::appliquer_variante(m_ui->etiquette_avertissement, QStringLiteral("etiquetteErreur"));
     Theme::appliquer_variante(m_ui->etiquette_erreur, QStringLiteral("etiquetteErreur"));
 
-    // C2 : les quatre boutons passent par le composant commun, comme sur les autres ecrans.
+    // les quatre boutons passent par le composant commun, comme sur les autres ecrans.
     Composants::habiller_bouton(m_ui->bouton_parcourir, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_annuler, Composants::Variante::Secondaire);
     Composants::habiller_bouton(m_ui->bouton_sans_sauvegarde, Composants::Variante::Secondaire);
@@ -65,8 +64,8 @@ DialogueReinitialisation::DialogueReinitialisation(ServiceDonnees *service, QWid
 
     m_ui->bouton_sans_sauvegarde->setVisible(false); // n'apparait qu'apres un echec de sauvegarde
 
-    // Entree dans le champ ne doit JAMAIS declencher l'effacement : seul un clic le fait.
-    // C'est un point de la fiche (U2) et il est verifie par un controle du harnais.
+    // La touche Entrée ne doit jamais déclencher l'effacement; seule une action explicite
+    // sur le bouton dédié peut le faire.
     m_ui->bouton_effacer->setAutoDefault(false);
     m_ui->bouton_effacer->setDefault(false);
     m_ui->bouton_sans_sauvegarde->setAutoDefault(false);
@@ -153,7 +152,7 @@ void DialogueReinitialisation::accept()
     if (!resultat.est_succes()) {
         m_ui->etiquette_erreur->setText(resultat.message());
         // Echec de sauvegarde : rien n'est efface. On propose le choix explicite d'effacer quand
-        // meme, et c'est ce second geste qui fait la double confirmation (RM-D2).
+        // meme, et c'est ce second geste qui fait la double confirmation.
         m_ui->bouton_sans_sauvegarde->setVisible(avec_sauvegarde);
         return; // pas de QDialog::accept() : la fenetre reste ouverte
     }

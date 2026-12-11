@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_filtre_transactions.cpp
 // Rôle    : les criteres de recherche : chaque critere seul, puis tous ensemble.
-// Module  : M6 (recherche et filtres)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/filtre_transactions.h"
@@ -81,7 +80,7 @@ private slots:
         QVERIFY(!filtre.est_vide());
     }
 
-    // Sprint 08 (BO-3) : le critere etiquette (cas AJOUTE, les autres sont intacts).
+    // le critere etiquette (cas AJOUTE, les autres sont intacts).
     void etiquette_seule_n_est_pas_vide()
     {
         FiltreTransactions filtre;

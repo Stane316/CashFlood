@@ -1,4 +1,4 @@
-# Projet de tests de la SAISIE DES MONTANTS (correctif C14), separe de tests.pro.
+# Projet de tests de la SAISIE DES MONTANTS (correctif), separe de tests.pro.
 #
 # Pourquoi un douzieme projet : test_saisie_montants.cpp cree des dialogues (comptes,
 # operations), donc des widgets. Un projet QT -= gui ne compile aucun fichier qui touche a
@@ -51,7 +51,7 @@ HEADERS += $$PWD/../src/ui/delegues/delegue_pastille.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_pastille.cpp
 HEADERS += $$PWD/../src/ui/delegues/delegue_etiquettes.h
 SOURCES += $$PWD/../src/ui/delegues/delegue_etiquettes.cpp
-# Sprint 08 : le dialogue d'une operation ouvre le dialogue d'une etiquette (« Nouvelle
+# le dialogue d'une operation ouvre le dialogue d'une etiquette (« Nouvelle
 # etiquette... »), donc il faut le livrer ici aussi, sinon le projet ne se lie pas.
 HEADERS += $$PWD/../src/ui/dialogues/dialogue_etiquette.h
 SOURCES += $$PWD/../src/ui/dialogues/dialogue_etiquette.cpp

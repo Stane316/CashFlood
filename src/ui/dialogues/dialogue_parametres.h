@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // dialogue_parametres.h
 // Role : le seul reglage de l'application pour l'instant : le jour ou commence chaque periode
-//        de budget (1 a 28). Etape U2 de la fiche M5.
-// Module : M5 (budgets et reglages), etage U   Auteur : Stane   Date : 03/12/2026
+// de budget (1 a 28). Etape de la règle des budgets.
 // Remarque : accept() est redefini : la fenetre ne se ferme QUE si le service a accepte. Un
 //            refus laisse la fenetre ouverte, avec le message du service : l'utilisateur ne
 //            perd pas sa saisie. Meme regle que DialogueCategorie et DialogueCompte.

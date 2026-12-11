@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_categorie.cpp
 // Role : implementation de dialogue_categorie.h.
-// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_categorie.h"
 #include "ui_dialogue_categorie.h"
@@ -29,8 +28,8 @@ DialogueCategorie::DialogueCategorie(ServiceCategorie *service, const Categorie 
     , m_existante(existante)
 {
     m_ui->setupUi(this);
-    // On laisse la disposition calculer la hauteur exacte : une hauteur fixe de maquette
-    // laisse une bande vide sous les boutons quand un message d'erreur apparait.
+    // Laisser la disposition calculer la hauteur exacte afin que les messages d'erreur ne
+    // laissent pas une bande vide sous les boutons.
     m_ui->disposition_principale->setSizeConstraint(QLayout::SetFixedSize);
 
     const bool creation = m_existante.id == 0;
@@ -46,7 +45,7 @@ DialogueCategorie::DialogueCategorie(ServiceCategorie *service, const Categorie 
     Composants::habiller_bouton(m_ui->bouton_annuler, Composants::Variante::Secondaire);
     Theme::appliquer_variante(m_ui->etiquette_explication, QStringLiteral("etiquetteSecondaire"));
 
-    // C3 : le message du service va SOUS le champ du nom, comme dans DialogueCompte.
+    // le message du service va SOUS le champ du nom, comme dans DialogueCompte.
     m_ui->etiquette_erreur->setVisible(false);
     m_erreur_nom = new QLabel(this);
     m_erreur_nom->setObjectName(QStringLiteral("erreurChamp"));
@@ -88,7 +87,7 @@ int DialogueCategorie::nombre_choix_couleur() const
 
 void DialogueCategorie::construire_rangee_couleurs()
 {
-    // CO-11 : neuf choix -- les huit teintes de la palette du noyau, plus « aucune ».
+    // neuf choix -- les huit teintes de la palette du noyau, plus « aucune ».
     QStringList choix = PaletteCategories::couleurs();
     choix << QString();
 
@@ -155,22 +154,22 @@ void DialogueCategorie::valider()
     m_erreur_nom->setVisible(false);
 
     const QString nom = m_ui->champ_nom->text();
-    // BO-3 (CO-11) : la couleur choisie accompagne le nom. C'est le service qui valide et qui
-    // decide (« aucune » a la creation recoit la premiere teinte libre, CO-6).
+    // la couleur choisie accompagne le nom. C'est le service qui valide et qui
+    // decide (« aucune » a la creation recoit la premiere teinte libre).
     const Resultat resultat = (m_existante.id == 0)
                                   ? m_service->creer(nom, m_couleur_choisie)
                                   : m_service->renommer(m_existante.id, nom, m_couleur_choisie);
 
     if (!resultat.est_succes()) {
         // Le message est celui du service, mot pour mot : l'interface ne reecrit aucune
-        // regle de RM-K1 (vide, 40 caracteres, doublon).
+        // regle de (vide, 40 caracteres, doublon).
         montrer_erreur(resultat.message());
         m_ui->champ_nom->setFocus();
         m_ui->champ_nom->selectAll();
         return;
     }
 
-    // Le service a enregistre le nom NETTOYE (RM-K1) : c'est lui qu'on rend a la page, pas
+    // Le service a enregistre le nom NETTOYE : c'est lui qu'on rend a la page, pas
     // ce que l'utilisateur a tape avec ses espaces.
     m_nom_enregistre = nom.trimmed();
     accept();

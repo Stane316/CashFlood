@@ -1,14 +1,13 @@
 // ----------------------------------------------------------------------------
 // icones.cpp
 // Role : implementation de icones.h (SVG Lucide recolorés, repli QPainter).
-// Module : M8-U lot U-3, refonte au Lot 1 sprint 02   Auteur : Stane
 // Date : 03/12/2026, refonte le 09/12/2026
 // Remarque : trois choses vivent ici, dans cet ordre et pas un autre :
 //            1. le RENDU SVG (chemins ci-dessous) : le fichier Lucide porte
 //               `currentColor` et `stroke-width="2"` ; on remplace l'un par la
 //               couleur demandee et l'autre par l'epaisseur du produit (1,6),
 //               puis QSvgRenderer dessine a deux fois la resolution ;
-//            2. le REPLI QPainter (tracés du lot U-3), compile si l'installation
+// 2. le REPLI QPainter (tracés du lot), compile si l'installation
 //               Qt n'a pas le module Svg (qtHaveModule(svg) dans ui.pri) ;
 //            3. le MOTEUR d'icone de bouton, qui sait peindre l'etat DESACTIVE
 //               (ce que QIcon ne sait pas faire avec de simples pixmaps).
@@ -38,7 +37,7 @@ namespace
 const qreal GRILLE = 24.0;
 const qreal TRAIT = 1.6;
 // Deux fois la resolution demandee : l'icone reste nette sur un ecran a densite
-// elevee, et a 125 % / 150 % sous Windows (D-ICONES).
+// elevee, et a 125 % / 150 % sous Windows.
 const qreal RAPPORT = 2.0;
 
 // ---------------------------------------------------------------------------
@@ -97,9 +96,8 @@ QString chemin_de(Icones::Nom icone)
 }
 
 // ---------------------------------------------------------------------------
-// Le trace de repli (lot U-3), conserve tel quel : il ne sert que si le module
-// Svg manque a l'installation Qt. Il ne connait que les seize noms d'origine ;
-// les dix-huit du sprint 02 n'existent qu'en SVG, et le disent.
+// Les tracés QPainter servent de repli lorsque Qt Svg n'est pas disponible.
+// Les icônes supplémentaires sont rendues uniquement à partir de leurs ressources SVG.
 // ---------------------------------------------------------------------------
 void dessiner(QPainter &peintre, Icones::Nom nom)
 {
@@ -246,7 +244,7 @@ void dessiner(QPainter &peintre, Icones::Nom nom)
         peintre.drawLine(QPointF(12.0, 12.0), QPointF(6.5, 16.0));
         break;
 
-    // Les dix-huit icones du sprint 02 n'ont pas de trace QPainter : elles
+    // Les dix-huit icones n'ont pas de trace QPainter : elles
     // n'existent qu'en SVG. En repli, elles ne sont simplement pas dessinees ;
     // c'est dit, et le test de rendu le verifie quand le module Svg est la.
     case Icones::Nom::Exporter:
@@ -267,7 +265,7 @@ void dessiner(QPainter &peintre, Icones::Nom nom)
     case Icones::Nom::Enregistrer:
     case Icones::Nom::Afficher:
     case Icones::Nom::Ouvrir:
-    // Les deux du Lot 2 (soleil, lune) sont dans le meme cas : SVG seulement.
+    // Les deux (soleil, lune) sont dans le meme cas : SVG seulement.
     case Icones::Nom::Soleil:
     case Icones::Nom::Lune:
     case Icones::Nom::Aucune:
@@ -301,9 +299,8 @@ public slots:
     void oublier() { cache_pixmaps().clear(); }
 };
 
-// Le veilleur est un objet STATIQUE, avec un contexte : la fiche du sprint 02
-// signale le piege (une lambda sans contexte plante apres la destruction d'un
-// dialogue). Ici il n'y a justement ni lambda ni objet ephemere.
+// Ce QObject statique fournit un contexte de connexion qui reste valide pendant toute la
+// durée de vie du cache; les connexions ne dépendent ainsi d'aucun dialogue temporaire.
 Oublieur *veilleur()
 {
     static Oublieur veilleur_unique;
@@ -334,11 +331,11 @@ QByteArray charger(const QString &chemin, const QColor &couleur)
         cache_svg().insert(chemin, svg);
     }
 
-    // La recoloration : c'est TOUTE la technique du sprint. Le fichier Lucide
-    // porte stroke="currentColor" ; on le remplace par la teinte demandee.
+    // Les fichiers Lucide utilisent `stroke="currentColor"`; remplacer cette valeur par
+    // la teinte demandée permet d'adapter l'icône au thème courant.
     svg.replace("currentColor", couleur.name().toLatin1());
-    // L'epaisseur du produit (1,6 unite sur 24) et non celle de Lucide (2) :
-    // le depot a deja sa valeur, on la garde (fiche du sprint, §2).
+    // Conserver l'épaisseur de trait de l'application (1,6 unité sur 24) plutôt que celle
+    // de la ressource d'origine (2); cette valeur maintient une apparence cohérente.
     svg.replace("stroke-width=\"2\"", "stroke-width=\"" + QByteArray::number(TRAIT) + "\"");
     return svg;
 }
@@ -423,7 +420,7 @@ public:
 
     QPixmap pixmap(const QSize &taille, QIcon::Mode mode, QIcon::State) override
     {
-        // L'etat desactive a SA couleur : c'est le defaut corrige par le sprint.
+        // L'état désactivé utilise une teinte distincte afin de rester visuellement identifiable.
         const QColor couleur = (mode == QIcon::Disabled) ? m_desactivee : m_normale;
         const int cote = (taille.width() > 0) ? taille.width() : m_taille;
         // RAPPORT 1, et pas 2 : un moteur doit rendre un pixmap de la taille
@@ -470,7 +467,7 @@ QPixmap Icones::pixmap(Nom nom, int taille, const QColor &couleur)
 
 QIcon Icones::deux_etats(Nom nom, int taille, const QColor &au_repos, const QColor &actif)
 {
-    // Meme semantique qu'avant le sprint 02 : repos pour l'etat normal, actif
+    // Meme semantique qu'avant le : repos pour l'etat normal, actif
     // pour l'etat coche. Rien d'autre ne change pour les appelants.
     //
     // Rapport 1, comme le moteur : dans un QIcon, un pixmap doit faire la taille

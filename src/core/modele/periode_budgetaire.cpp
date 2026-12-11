@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // periode_budgetaire.cpp
 // Rôle    : implementation de periode_budgetaire.h : bornes de la periode, avancement, duree.
-// Module  : M5 (budgets)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include "periode_budgetaire.h"
 
@@ -13,7 +12,7 @@ PeriodeBudgetaire PeriodeBudgetaire::contenant(const QDate &date, int jour_debut
         return periode;
     }
 
-    // Le service des parametres (M5) garantit 1..28 : on se protege quand meme : un jour hors
+    // Le service des paramètres garantit 1..28: on se protege quand meme: un jour hors
     // plage ramene a 1 (mois calendaire) plutot que de produire une date de debut inexistante
     // (le 31 fevrier). Le plafond de 28 evite justement les mois courts.
     if (jour_debut < 1 || jour_debut > 28) {

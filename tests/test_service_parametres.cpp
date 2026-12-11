@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_service_parametres.cpp
-// Rôle    : cas de test de ServiceParametres (M5, étape R2).
-// Auteur  : Stane   Date : 01/12/2026
+// Rôle: cas de test de ServiceParametres (paramètres, règle de validation).
 // ----------------------------------------------------------------------------
 #include <QtTest>
 
@@ -78,7 +77,7 @@ private slots:
         QCOMPARE(service.jour_debut_mois(), 1);
     }
 
-    // BO-4 (10/12) : le mode d'affichage (0 clair, 1 sombre). Ces cas verrouillent la seule
+    // (10/12) : le mode d'affichage (0 clair, 1 sombre). Ces cas verrouillent la seule
     // regle qui compte : le produit s'ouvre TOUJOURS, et en clair s'il ne comprend pas la
     // valeur enregistree. Une preference d'affichage ne doit jamais empecher le demarrage.
     void le_mode_par_defaut_est_le_clair()

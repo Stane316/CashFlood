@@ -1,6 +1,6 @@
 // ----------------------------------------------------------------------------
 // parseur_csv.cpp
-// S14 — analyse déterministe du dialecte exporté (sans SQL, sans Widgets).
+// analyse déterministe du dialecte exporté (sans SQL, sans Widgets).
 // ----------------------------------------------------------------------------
 #include "parseur_csv.h"
 

@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // test_depot_budget.cpp
-// Rôle    : vérifie l'étage D de M5 (DepotBudget), étapes D1 et D2.
-// Module  : M5 (budgets et réglages)   Exigences : EX-B2 · EX-B4 · RM-B2
-// Auteur  : Fulbert                     Date : 03/12/2026
+// Rôle: vérifie l'étage D de budgets (DepotBudget), étapes D1 et D2.
+//
 // Remarque: base « :memory: » à chaque test : aucun fichier partagé. Les règles métier
-//           (RM-B1) ne sont PAS testées ici : elles appartiennent à ServiceBudget.
+// ne sont PAS testées ici : elles appartiennent à ServiceBudget.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <QSqlQuery>
@@ -99,7 +98,7 @@ private slots:
 
     void le_depot_ne_peut_pas_effacer_seul_le_budget_deja_ecrit()
     {
-        // Ce test DOCUMENTE la règle R-TX : sans transaction ouverte par le service, un
+        // Ce test DOCUMENTE la règle : sans transaction ouverte par le service, un
         // échec de liaison laisse le budget écrit. C'est pour cela que le service annule.
         DepotBudget depot(&m_gestionnaire);
         QCOMPARE(depot.inserer(budget(QStringLiteral("X"), 1000, QList<int>() << 999)), 0);
@@ -186,8 +185,8 @@ private slots:
 
     void supprimer_une_categorie_vide_la_liaison_mais_garde_le_budget()
     {
-        // Ce test DOCUMENTE pourquoi la suppression d'une catégorie (M3, S7) doit elle-même
-        // supprimer les budgets devenus vides (PQ-6) : la base, seule, les laisserait.
+        // Ce test DOCUMENTE pourquoi la suppression d'une catégorie (catégories) doit elle-même
+        // supprimer les budgets devenus vides : la base, seule, les laisserait.
         DepotBudget depot(&m_gestionnaire);
         const int id = depot.inserer(budget(QStringLiteral("A"), 1000, QList<int>() << 1));
         QSqlQuery requete(m_gestionnaire.base());

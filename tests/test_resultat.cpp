@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_resultat.cpp
 // Rôle    : le type Resultat : succes, erreur, message, et le refus des etats incoherents.
-// Module  : M1 (modele), RT-07
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/resultat.h"

@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // depot_categorie.cpp
 // Rôle    : requêtes SQL de la table « categories ».
-// Module  : M3 (catégories)          Exigences : EX-B1 · PQ-2 · PQ-5
-// Auteur  : Stane                    Date : 30/11/2026
-// Remarque: toutes les valeurs sont liées (RT-05) : aucun texte SQL n'est construit par
+//
+// Remarque: toutes les valeurs sont liées : aucun texte SQL n'est construit par
 //           concaténation, ce qui protège les noms du type « L'Épargne ».
 // ----------------------------------------------------------------------------
 #include "depot_categorie.h"
@@ -36,7 +35,7 @@ const QString COLONNES_CATEGORIE =
 
 // Une QString « nulle » (QString() par defaut dans une structure vide) est liee en NULL par
 // Qt, alors que les colonnes sont NOT NULL : on ecrit une chaine vide a la place. Ce n'est
-// pas une regle metier (le nom est valide par le service, RM-K1) mais une conversion
+// pas une regle metier (le nom est valide par le service) mais une conversion
 // objet -> ligne, donc la responsabilite du depot.
 QString texte_non_nul(const QString &valeur)
 {
@@ -49,7 +48,7 @@ DepotCategorie::DepotCategorie(GestionnaireBase *base)
     : m_base(base)
 {
     // Erreur de câblage dans main.cpp : on la signale, et chaque opération renverra une
-    // valeur d'échec au lieu de faire planter l'application (RT-07 : pas d'exception).
+    // valeur d'échec au lieu de faire planter l'application (pas d'exception).
     if (m_base == nullptr) {
         qWarning()
             << "DepotCategorie construit sans GestionnaireBase : toutes les operations echoueront.";
@@ -64,9 +63,9 @@ QList<Categorie> DepotCategorie::lister() const
     }
 
     // m_base->base() rend une copie de la connexion qu'on ne conserve pas : c'est la règle
-    // du Dossier 02 (E12), elle évite l'avertissement « connection still in use » à la
+    // elle évite l'avertissement « connection still in use » à la
     // fermeture. Le QSqlQuery est détruit en sortie de fonction, comme la copie.
-    // Ordre d'affichage (schema v3), puis identifiant : deux categories peuvent avoir le meme
+    // Ordre d'affichage (schema), puis identifiant : deux categories peuvent avoir le meme
     // rang (base migree a la main) et doivent alors rester dans un ordre stable, sans quoi la
     // liste sauterait d'un affichage a l'autre.
     QSqlQuery requete(m_base->base());
@@ -84,7 +83,7 @@ QList<Categorie> DepotCategorie::lister() const
 
 Categorie DepotCategorie::trouver(int id) const
 {
-    // Convention de la fiche M3 : une catégorie absente est signalée par id == 0.
+    // Convention de la règle des catégories: une catégorie absente est signalée par id == 0.
     Categorie categorie;
     if (m_base == nullptr || id <= 0) {
         return categorie;
@@ -114,7 +113,7 @@ Categorie DepotCategorie::trouver_divers() const
     }
 
     // On cherche l'indicateur, pas le texte « Divers » : le nom pourra être traduit ou
-    // modifié un jour, est_systeme non (fiche M3, piège 3).
+    // modifié un jour, est_systeme non (règle des catégories, piège 3).
     QSqlQuery requete(m_base->base());
     if (!requete.exec(COLONNES_CATEGORIE +
                       QStringLiteral(" WHERE est_systeme = 1 ORDER BY id LIMIT 1"))) {
@@ -181,7 +180,7 @@ bool DepotCategorie::mettre_a_jour(const Categorie &categorie)
 
     QSqlQuery requete(m_base->base());
     // est_systeme n'est volontairement pas dans la requête : cet indicateur ne se modifie
-    // pas par l'interface (RM-K1 : « Divers » ne peut être ni renommée ni supprimée).
+    // pas par l'interface (« Divers » ne peut être ni renommée ni supprimée).
     requete.prepare(QStringLiteral("UPDATE categories SET nom = ?, couleur = ? WHERE id = ?"));
     requete.addBindValue(texte_non_nul(categorie.nom));
     requete.addBindValue(texte_non_nul(categorie.couleur));
@@ -210,7 +209,7 @@ bool DepotCategorie::supprimer(int id)
     if (!requete.exec()) {
         // Échec attendu : des transactions utilisent cette catégorie et la clé étrangère
         // est ON DELETE RESTRICT. Le service réaffecte d'abord les transactions à
-        // « Divers », dans une seule transaction SQL (RM-K2, fiche M3 piège 1).
+        // « Divers », dans une seule transaction SQL (règle des catégories piège 1).
         qWarning() << "Suppression de la categorie" << id
                    << "refusee :" << requete.lastError().text();
         return false;

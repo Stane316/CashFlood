@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_service_etiquette.cpp
-// Role    : les regles METIER des etiquettes (BO-3, sprint 08) : nom, unicite, couleur,
+// Role : les regles METIER des etiquettes : nom, unicite, couleur,
 //           suppression protegee, liaisons.
-// Module  : BO-3   Auteur : Stane   Date : 13/12/2026
 // Remarque: le service est construit sur une vraie base « :memory: » : ce sont les regles
 //           qui sont testees, mais elles s'appliquent a de vraies lignes -- un service
 //           teste sur un faux depot ne prouverait rien du comportement livre.
@@ -152,7 +151,7 @@ private slots:
         const QString premiere = service.lister().at(0).couleur;
         QVERIFY(!premiere.isEmpty());
 
-        // La deuxieme etiquette ne recoit PAS la meme teinte : c'est tout l'objet de CO-6.
+        // La deuxieme etiquette ne recoit PAS la meme teinte : c'est tout l'objet de.
         QVERIFY(service.creer(QStringLiteral("Projet")).est_succes());
         const QList<Etiquette> liste = service.lister();
         QCOMPARE(liste.size(), 2);
@@ -243,7 +242,7 @@ private slots:
         // Le nombre annonce a l'utilisateur avant confirmation est le nombre reel.
         QVERIFY(service.supprimer(id).est_succes());
         QCOMPARE(service.lister().size(), 0);
-        // L'operation, elle, est toujours la -- la fiche le dit mot pour mot.
+        // L'operation, elle, est toujours la -- la règle métier le dit mot pour mot.
         QVERIFY(transactions.trouver(operation).id == operation);
         QVERIFY(transactions.trouver(operation).etiquettes_ids.isEmpty());
     }
@@ -314,7 +313,7 @@ private slots:
         QVERIFY(service.supprimer(id).est_succes());
         QCOMPARE(espion.count(), 3);
 
-        // Un ECHEC n'emet rien (RT-17) : c'est ce qui evite un rafraichissement pour rien.
+        // Un ECHEC n'emet rien : c'est ce qui evite un rafraichissement pour rien.
         QVERIFY(!service.creer(QString()).est_succes());
         QCOMPARE(espion.count(), 3);
     }

@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // modele_transactions.h
-// Role : fournir la liste des operations a une vue, avec ses roles (fiche M4, 2.4).
-// Module : M4 (transactions), etape U2 de la fiche   Auteur : Stane   Date : 03/12/2026
+// Role: fournir la liste des operations a une vue, avec ses roles (règle des transactions, 2.4).
 // Remarque : le modele ne connait ni base ni service : il recoit des listes et des tables
 //            identifiant -> nom. C'est ce qui le rend testable et ce qui evite qu'une
 //            requete soit ecrite ici.
@@ -24,10 +23,10 @@ class ModeleTransactions : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    // Les cinq colonnes de la fiche M4, 2.4 : Date, Description, Categorie, Compte,
-    // Montant. (Le lot L1 affichait une sixieme colonne « Type » ; elle a disparu : le
-    // signe et la couleur du montant la disent deja, et la fiche n'en veut pas.)
-    // Sprint 08 (BO-3) : une SIXIEME colonne, « Etiquettes », entre la categorie et le
+    // Les cinq colonnes de la règle des transactions, 2.4: Date, Description, Categorie, Compte,
+    // Montant. (Le affichait une sixieme colonne « Type » ; elle a disparu : le
+    // signe et la couleur du montant la disent deja, et la règle métier n'en veut pas.)
+    // une SIXIEME colonne, « Etiquettes », entre la categorie et le
     // compte. Les quatre premieres gardent leur numero : la date reste la colonne 0 (le tri
     // initial de la page la nomme), et aucun appelant existant ne change de numero.
     enum Colonne
@@ -59,7 +58,7 @@ public:
                         int role = Qt::DisplayRole) const override;
 
     // Remplace la liste affichee. Encadre par beginResetModel / endResetModel
-    // (fiche M4, piege 12).
+    // (règle des transactions, piege 12).
     void definir_transactions(const QList<Transaction> &transactions);
     void mettre_en_evidence_jour(const QDate &date);
 
@@ -68,12 +67,12 @@ public:
     void definir_noms_comptes(const QHash<int, QString> &noms);
     void definir_noms_categories(const QHash<int, QString> &noms);
 
-    // BO-3 (CO-9) : identifiant de categorie -> couleur. Meme principe que les noms : le
+    // identifiant de categorie -> couleur. Meme principe que les noms : le
     // modele ne lit ni la base ni le service, la page lui apporte la table. Sans table, les
-    // pastilles sont CERCLÉES ET VIDES (CO-10), ce qui est la verite : on ne sait rien.
+    // pastilles sont CERCLÉES ET VIDES, ce qui est la verite : on ne sait rien.
     void definir_couleurs_categories(const QHash<int, QString> &couleurs);
 
-    // Sprint 08 : les etiquettes portees par chaque operation (identifiant d'operation ->
+    // les etiquettes portees par chaque operation (identifiant d'operation ->
     // identifiants d'etiquettes), et la table identifiant -> etiquette pour ecrire les noms.
     // Meme principe que les categories : le modele ne lit ni la base ni le service.
     void definir_etiquettes_des_transactions(const QHash<int, QList<int> > &etiquettes);
@@ -99,7 +98,7 @@ private:
     QHash<int, QString> m_noms_comptes;
     QHash<int, QString> m_noms_categories;
     QHash<int, QString> m_couleurs_categories;
-    // Sprint 08 : identifiant d'operation -> etiquettes, et identifiant -> etiquette.
+    // identifiant d'operation -> etiquettes, et identifiant -> etiquette.
     QHash<int, QList<int> > m_etiquettes_des_transactions;
     QHash<int, Etiquette> m_etiquettes;
     QHash<int, QString> m_noms_recurrences;

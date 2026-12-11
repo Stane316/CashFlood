@@ -1,11 +1,10 @@
 // ----------------------------------------------------------------------------
 // page_comptes.h
 // Role : la page « Mes comptes » : lister, ajouter, modifier, supprimer, deplacer.
-// Module : M2 (comptes), etape U3 — branchee sur ServiceCompte, jamais sur le depot.
-// Auteur  : Stane            Date : 02/12/2026
+//
 // Date : 02/12/2026
 // Remarque : la page ne contient aucune regle metier : elle affiche ce que le service
-//            renvoie et montre ses messages d'erreur tels quels (RM-C1 a RM-C3).
+// renvoie et montre ses messages d'erreur tels quels.
 // ----------------------------------------------------------------------------
 #ifndef PAGE_COMPTES_H
 #define PAGE_COMPTES_H
@@ -29,9 +28,9 @@ class PageComptes : public QWidget
     Q_OBJECT
 
 public:
-    // S2c : un seul service. La page demande le solde courant et le nombre d'operations au
+    // un seul service. La page demande le solde courant et le nombre d'operations au
     // service des comptes, qui tient deja le depot des operations ; elle ne voit plus aucun
-    // depot (RT-13).
+    // depot.
     explicit PageComptes(ServiceCompte *service, QWidget *parent = nullptr);
     ~PageComptes() override;
 
@@ -42,7 +41,7 @@ public:
     bool selection_active() const { return compte_selectionne().id > 0; }
 
 public slots:
-    // Contrat clavier (chantier M8-U, lot U-5) : la fenetre transmet Ctrl+N, Suppr, F5 et Echap
+    // Raccourcis clavier : la fenêtre transmet Ctrl+N, Suppr, F5 et Échap
     // a la page AFFICHEE par ces quatre noms, identiques partout. Une page qui n'a rien a faire
     // d'un geste le declare quand meme : son slot ne fait rien, et le menu reste utilisable.
     void action_principale();   // Ctrl+N : le geste principal de l'ecran
@@ -64,9 +63,9 @@ private:
 
     Ui::PageComptes *m_ui;
     ServiceCompte *m_service;
-    // C5 (lot U-4) : la bande de confirmation des actions.
+    // Retour temporaire après une action sur un compte.
     MessageAction *m_message = nullptr;
-    // C6 (lot U-4) : l'invitation affichee quand il n'y a aucun compte.
+    // Message affiché lorsque la liste des comptes est vide.
     EtatVide *m_etat_vide = nullptr;
 };
 

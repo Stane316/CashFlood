@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // graphiques.cpp
 // Rôle    : implementation de graphiques.h : les deux versions de la porte.
-// Module  : BO-1 (graphiques sous garde)   Auteur : Stane   Date : 08/12/2026
 //
 // TOUT le corps de ce fichier est sous #ifdef, y compris les #include de QtCharts :
 // sans le module, il ne reste qu'une fonction qui rend false, une qui rend le texte

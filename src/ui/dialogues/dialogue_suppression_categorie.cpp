@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_suppression_categorie.cpp
 // Role : implementation de dialogue_suppression_categorie.h.
-// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_suppression_categorie.h"
 #include "ui_dialogue_suppression_categorie.h"
@@ -27,9 +26,8 @@ DialogueSuppressionCategorie::DialogueSuppressionCategorie(ServiceCategorie *ser
 
     m_ui->etiquette_titre->setText(tr("Supprimer « %1 » ?").arg(m_categorie.nom));
 
-    // Le message dit EXACTEMENT ce qui va se passer, avec le nombre : c'est la recette R6
-    // de la fiche M3 (« le message donne le nombre »). Le zero a sa propre phrase : annoncer
-    // « les 0 opérations » serait ridicule et ferait douter de l'application.
+    // Préciser le nombre d'opérations concernées; une catégorie inutilisée reçoit un message
+    // distinct afin d'éviter d'annoncer un déplacement de zéro élément.
     if (nombre_transactions == 0) {
         m_ui->etiquette_consequence->setText(
             tr("Aucune opération n'est rangée dans cette catégorie : elle peut être supprimée "

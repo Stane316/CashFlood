@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
 // depot_transaction.cpp
 // Rôle    : requêtes SQL de la table « transactions ».
-// Module  : M4 (transactions)         Exigences : EX-T1 à T5 · EX-R2
-// Auteur  : Fulbert                   Date : 02/12/2026
-// Remarque: toutes les valeurs sont liées (RT-05) : aucun texte SQL n'est
+//
+// Remarque: toutes les valeurs sont liées : aucun texte SQL n'est
 //           construit par concaténation, ce qui protège les descriptions du
 //           type « L'achat d'Élise ».
 // ----------------------------------------------------------------------------
@@ -47,8 +46,8 @@ Transaction lire_transaction(const QSqlQuery &requete)
 
 // Une QString « nulle » (QString() par défaut dans une structure vide) est liée
 // en NULL par Qt, alors que les colonnes sont NOT NULL : on écrit une chaîne
-// vide à la place. Ce n'est pas une règle métier (la description est facultative,
-// RM-T3) mais une conversion objet -> ligne, donc la responsabilité du dépôt.
+// vide à la place. La conversion de la structure en ligne relève du dépôt; la validation
+// de la description facultative reste du ressort du service.
 QString texte_non_nul(const QString &valeur)
 {
     return valeur.isNull() ? QStringLiteral("") : valeur;
@@ -83,7 +82,7 @@ DepotTransaction::DepotTransaction(GestionnaireBase *base)
 {
     // Erreur de câblage dans main.cpp : on la signale, et chaque opération
     // renverra une valeur d'échec au lieu de faire planter l'application
-    // (RT-07 : pas d'exception).
+    // (pas d'exception).
     if (m_base == nullptr) {
         qWarning()
             << "DepotTransaction construit sans GestionnaireBase : toutes les operations "
@@ -130,7 +129,7 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre,
     if (filtre.montant_max > 0) {
         ajouter_condition(conditions, valeurs, QStringLiteral("montant <= ?"), filtre.montant_max);
     }
-    // Sprint 08 (BO-3) : filtre par etiquette. EXISTS et non JOIN : une operation qui porte
+    // filtre par etiquette. EXISTS et non JOIN : une operation qui porte
     // trois etiquettes ne doit pas apparaitre trois fois, et le filtre ne change rien d'autre
     // a la ligne rendue.
     if (filtre.etiquette_id > 0) {
@@ -141,7 +140,7 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre,
                           filtre.etiquette_id);
     }
 
-    // Le texte est volontairement ignoré : il relève de M6, pas du socle M4.
+    // Le texte est volontairement ignoré ici; la recherche textuelle relève du service de transactions.
     QString sql = COLONNES_TRANSACTION;
     if (!conditions.isEmpty()) {
         sql += QStringLiteral(" WHERE ") + conditions.join(QStringLiteral(" AND "));
@@ -172,7 +171,7 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre,
         return QList<Transaction>();
     }
 
-    // Sprint 08 : une seule requete pour toutes les liaisons de la liste lue.
+    // une seule requete pour toutes les liaisons de la liste lue.
     charger_etiquettes(transactions);
     if (lecture_reussie) *lecture_reussie = true;
 
@@ -181,7 +180,7 @@ QList<Transaction> DepotTransaction::lister(const FiltreTransactions &filtre,
 
 Transaction DepotTransaction::trouver(int id) const
 {
-    // Convention de la fiche M4 : une transaction absente est signalée par id == 0.
+    // Convention de la règle des transactions: une transaction absente est signalée par id == 0.
     Transaction transaction;
     if (m_base == nullptr || id <= 0) {
         return transaction;
@@ -218,9 +217,9 @@ int DepotTransaction::inserer(const Transaction &transaction)
         return 0;
     }
 
-    // RM-T2 : une transaction a toujours une date valide. Sans ce refus, date_vers_texte()
+    // une transaction a toujours une date valide. Sans ce refus, date_vers_texte
     // ecrirait une chaine vide et la ligne deviendrait invisible aux filtres de periode
-    // (M5) sans qu'aucune erreur n'apparaisse : corruption silencieuse.
+    // (budgets) sans qu'aucune erreur n'apparaisse: corruption silencieuse.
     if (!transaction.date_operation.isValid()) {
         qWarning() << "Insertion refusee : la date de la transaction n'est pas valide.";
         return 0;
@@ -247,7 +246,7 @@ int DepotTransaction::inserer(const Transaction &transaction)
     if (!requete.exec()) {
         // Cas attendus : compte ou catégorie inexistants, montant nul, type
         // inconnu. Le service doit avoir vérifié avant pour écrire un message
-        // clair (RT-08) ; la base reste le dernier filet.
+        // clair ; la base reste le dernier filet.
         qWarning() << "Insertion de transaction impossible :" << requete.lastError().text();
         return 0;
     }
@@ -255,8 +254,8 @@ int DepotTransaction::inserer(const Transaction &transaction)
     const QVariant identifiant = requete.lastInsertId();
     const int id = identifiant.isValid() ? identifiant.toInt() : 0;
 
-    // Sprint 08 : l'identifiant n'existe qu'apres l'insertion, donc les etiquettes viennent
-    // apres. Aucune transaction SQL n'est ouverte ici (R-TX) : c'est le service qui groupe.
+    // l'identifiant n'existe qu'apres l'insertion, donc les etiquettes viennent
+    // apres. Aucune transaction SQL n'est ouverte ici : c'est le service qui groupe.
     if (id > 0 && !transaction.etiquettes_ids.isEmpty()) {
         if (!ecrire_etiquettes(id, transaction.etiquettes_ids)) {
             return 0;   // mieux vaut ne pas rendre un identifiant a moitie etiquete
@@ -305,8 +304,8 @@ int DepotTransaction::inserer_avec_identifiant(const Transaction &transaction)
         return 0;
     }
 
-    // Sprint 08 : « Annuler » doit rendre l'operation TELLE QU'ELLE ETAIT, etiquettes
-    // comprises -- sinon la restauration du sprint 07 deviendrait une perte silencieuse.
+    // « Annuler » doit rendre l'operation TELLE QU'ELLE ETAIT, etiquettes
+    // comprises -- sinon la restauration deviendrait une perte silencieuse.
     if (!transaction.etiquettes_ids.isEmpty() && !ecrire_etiquettes(transaction.id,
                                                                    transaction.etiquettes_ids))
     {
@@ -330,7 +329,7 @@ bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
 
     QSqlQuery requete(m_base->base());
     // cree_le n'est volontairement pas dans la requête : seule la date de
-    // dernière modification change (RM-T4).
+    // dernière modification change.
     if (!requete.prepare(QStringLiteral(
             "UPDATE transactions SET compte_id = ?, categorie_id = ?, type = ?, "
             "montant = ?, date_operation = ?, description = ?, "
@@ -354,12 +353,12 @@ bool DepotTransaction::mettre_a_jour(const Transaction &transaction)
         return false;
     }
 
-    // Aucune ligne touchée = identifiant inconnu (piège 4 de la fiche M4).
+    // Aucune ligne touchée = identifiant inconnu (piège 4 de la règle des transactions).
     if (requete.numRowsAffected() <= 0) {
         return false;
     }
 
-    // Sprint 08 : la structure fait foi, y compris quand elle ne porte aucune etiquette
+    // la structure fait foi, y compris quand elle ne porte aucune etiquette
     // (c'est ainsi qu'on en retire une). Une operation modifiee sans liste vide garde donc
     // ses etiquettes ; le dialogue envoie toujours la selection complete.
     return ecrire_etiquettes(transaction.id, transaction.etiquettes_ids);
@@ -527,7 +526,7 @@ bool DepotTransaction::reaffecter_categorie(int ancienne_categorie_id,
     }
 
     // true même si numRowsAffected() == 0 : une catégorie vide doit pouvoir être
-    // supprimée sans que le service croie à un échec (RM-K2).
+    // supprimée sans que le service croie à un échec.
     return true;
 }
 
@@ -564,7 +563,7 @@ qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
                                         bool *lecture_reussie) const
 {
     if (lecture_reussie) *lecture_reussie = false;
-    // Attendu par M5 : une liste vide vaut 0 sans requête; cette lecture est valide.
+    // Attendu par budgets: une liste vide vaut 0 sans requête; cette lecture est valide.
     if (categories_ids.isEmpty()) {
         if (lecture_reussie) *lecture_reussie = true;
         return 0;
@@ -585,7 +584,7 @@ qint64 DepotTransaction::total_depenses(const QList<int> &categories_ids,
     valeurs.prepend(type_vers_texte(TypeTransaction::depense));
 
     // Les dates invalides sont traitées comme des bornes absentes, comme dans
-    // lister() : le service M5 fournit normalement une période valide.
+    // lister: le service budgets fournit normalement une période valide.
     if (debut.isValid()) {
         sql += QStringLiteral(" AND date_operation >= ?");
         valeurs.append(date_vers_texte(debut));
@@ -664,7 +663,7 @@ QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &d
     }
 
     // GROUP BY plutot qu'une requete par categorie : sur 5 000 transactions, c'est la
-    // difference entre un affichage instantane et une page qui « mouline » (S9b exige < 200 ms).
+    // difference entre un affichage instantane et une page qui « mouline » (la contrainte de performance impose < 200 ms).
     QString sql = QStringLiteral(
         "SELECT categorie_id, COALESCE(SUM(montant), 0) FROM transactions "
         "WHERE type = ? AND categorie_id <> 0");
@@ -702,7 +701,7 @@ QList<QPair<int, qint64> > DepotTransaction::totaux_par_categorie(const QDate &d
     return totaux;
 }
 
-// S10 : lecture groupée en une requête, uniquement les dépenses et bornes inclusives.
+// lecture groupée en une requête, uniquement les dépenses et bornes inclusives.
 bool DepotTransaction::depenses_par_jour(const QDate &debut, const QDate &fin,
                                          QList<DepenseJour> *resultats) const
 {

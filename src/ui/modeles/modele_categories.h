@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // modele_categories.h
-// Role : la liste des categories vue par un tableau (lot L5, etapes U3 a U6 de la fiche M3).
-// Module : M3 (categories), etage U   Auteur : Stane   Date : 03/12/2026
+// Role: la liste des categories vue par un tableau (etapes a de la règle des catégories).
 // Remarque : le modele ne connait ni base ni service : il recoit une liste de Categorie et
 //            une table identifiant -> nombre d'operations. C'est ce qui le rend testable
 //            sans base, et ce qui interdit qu'une requete soit ecrite ici.

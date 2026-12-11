@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // mesure_tableau_de_bord.cpp
-// Rôle    : le temps de rafraîchissement du tableau de bord sur 5 000 transactions, façon M6-6.
-// Module  : BO-8 (S9b)   Exigence : la fiche BO-8 impose « < 200 ms sur 5 000 transactions ».
-// Auteur  : Stane        Date : 07/12/2026
+// Rôle: le temps de rafraîchissement du tableau de bord sur 5 000 transactions, façon recherche.
+//
 //
 // Ce que ce harnais mesure, et comment : il ouvre une base NEUVE dans un fichier temporaire,
 // y écrit 5 000 dépenses réparties sur 6 mois et 4 catégories, monte les services réels —
@@ -35,7 +34,7 @@
 
 namespace
 {
-// 5 000 transactions : le nombre de la fiche. Toutes des dépenses, réparties sur les 4
+// 5 000 transactions: le nombre de la règle métier. Toutes des dépenses, réparties sur les 4
 // premières catégories pour qu'aucune ne soit vide (une catégorie vide n'exerce rien).
 const int NOMBRE_TRANSACTIONS = 5000;
 

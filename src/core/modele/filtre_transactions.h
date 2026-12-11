@@ -2,8 +2,7 @@
 // filtre_transactions.h
 // Rôle    : les criteres d'une recherche d'operations ; la valeur neutre veut dire « critere non
 //           utilise ».
-// Module  : M6 (recherche et filtres)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #ifndef FILTRE_TRANSACTIONS_H
 #define FILTRE_TRANSACTIONS_H
@@ -18,8 +17,7 @@ struct FiltreTransactions
     QString texte;
     int compte_id = 0;                  // 0 = tous les comptes
     int categorie_id = 0;               // 0 = toutes les categories
-    // Sprint 08 (BO-3) : UNE etiquette a la fois, jamais un « OU » entre plusieurs -- la
-    // fiche (§12) redoute l'explosion combinatoire, et un critere unique la rend impossible.
+    // Le filtre accepte une seule étiquette à la fois; il ne combine pas plusieurs étiquettes.
     int etiquette_id = 0;               // 0 = toutes les etiquettes
     TypeFiltre type = TypeFiltre::tous;
     QDate date_min;                     // invalide = pas de borne

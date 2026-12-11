@@ -1,4 +1,4 @@
-# Banc de mesure et de captures du chantier M8-U (design I).
+# Banc de mesure et de captures du chantier assemblage de l’application (design I).
 # Il n'est PAS dans le projet de l'application : il se compile a part, dans son propre
 # dossier, pour que la mesure ne pese jamais sur le build du produit (0/0).
 QT += core gui widgets sql

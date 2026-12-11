@@ -1,5 +1,4 @@
 // Rôle : palette clavier sans logique métier ; émet l'identifiant choisi.
-// Module : S11   Auteur : équipe Ca$hfl00d
 #include "palette_commandes.h"
 #include <QKeyEvent>
 #include <QLabel>

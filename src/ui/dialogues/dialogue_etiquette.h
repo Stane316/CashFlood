@@ -1,14 +1,8 @@
 // ----------------------------------------------------------------------------
 // dialogue_etiquette.h
-// Role : creer ou modifier UNE etiquette : son nom et sa couleur.
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
-// Remarque : construit AU CODE, sans fichier .ui -- comme les deux etiquettes du solde en
-//            C13 et le bouton « Filtres » du sprint 03. Le critere de sortie du sprint est
-//            « aucun .ui modifie » ; un nouveau .ui aurait ete permis, mais un dialogue de
-//            trois champs ne justifie pas un fichier de plus a tenir a jour.
-//            Le dialogue n'applique AUCUNE regle : il lit les champs, appelle le service,
-//            affiche son message. Un nom en double, un nom vide, une couleur invalide sont
-//            refuses par le service, avec SA phrase.
+// Rôle : créer ou modifier une étiquette, avec son nom et sa couleur.
+// Le dialogue est construit en C++ et délègue toute validation au service; il affiche
+// ensuite le résultat fourni par celui-ci.
 // ----------------------------------------------------------------------------
 #ifndef DIALOGUE_ETIQUETTE_H
 #define DIALOGUE_ETIQUETTE_H

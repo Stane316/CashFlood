@@ -1,8 +1,7 @@
 // ----------------------------------------------------------------------------
 // test_progression_budget.cpp
 // Rôle    : l'avancement d'un budget : pourcentage, reste, et les trois etats.
-// Module  : M5 (budgets)
-// Auteur  : Stane            Date : 26/11/2026
+//
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include "core/modele/progression_budget.h"

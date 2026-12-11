@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // page_reglages.cpp
-// Rôle    : implementation de page_reglages.h — refonte du 10/12/2026 (sprint 05).
-// Module  : M5 (budgets et réglages), étage U   Auteur : Stane   Date : 10/12/2026
+// Rôle : implementation de page_reglages.h — refonte du 10/12/2026.
 //
 // LA COMPOSITION, ET CE QUI LA JUSTIFIE
 //   Cinq cartes, lues dans cet ordre : Apparence, Période budgétaire, Données, À propos,
@@ -118,7 +117,7 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     racine->addWidget(m_contenu);
 
     // ---------------------------------------------------------------------
-    // 3. Le message d'action (C5), en tête de page.
+    // 3. Le message d'action, en tête de page.
     // ---------------------------------------------------------------------
     m_message = new MessageAction(m_contenu);
     m_message->setVisible(false);
@@ -252,7 +251,7 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
         colonne->addLayout(m_ligne_donnees);
 
         // La note du .ui est RÉUTILISÉE, avec un texte vrai : l'ancien annonçait que ces
-        // actions « figureront aussi dans le menu Fichier », ce qui est fait depuis M8.
+        // actions « figureront aussi dans le menu Fichier », ce qui est fait depuis interface.
         m_ui->etiquette_note->setText(
             tr("L'export CSV emporte les opérations telles qu'elles sont filtrées sur la "
                "page Transactions. La sauvegarde, elle, copie toute la base."));
@@ -350,7 +349,7 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     // ---------------------------------------------------------------------
     // 9. Le câblage.
     // ---------------------------------------------------------------------
-    // La borne haute est celle du service, pas un 28 recopié : une seule vérité (RT-15).
+    // La borne haute est celle du service, pas un 28 recopié : une seule vérité.
     m_ui->compteur_jour->setRange(ServiceParametres::JOUR_DEBUT_MIN,
                                   ServiceParametres::JOUR_DEBUT_MAX);
 
@@ -387,7 +386,7 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
     connect(m_service_donnees, &ServiceDonnees::donnees_reinitialisees, this,
             &PageReglages::actualiser_resume);
 
-    // RT-17 : l'abonnement est posé UNE fois. Si le réglage change ailleurs (le dialogue de
+    // l'abonnement est posé UNE fois. Si le réglage change ailleurs (le dialogue de
     // la page des budgets, ou le thème via l'interrupteur de l'en-tête), cette page se
     // remet à jour toute seule.
     connect(m_service_parametres, &ServiceParametres::parametres_modifies, this,
@@ -411,7 +410,7 @@ PageReglages::PageReglages(ServiceParametres *service_parametres, ServiceBudget 
 
     // Le premier passage en revue des colonnes ne peut pas se faire dans le constructeur :
     // la page n'a pas encore sa largeur. Il est donc différé d'un tour de boucle, comme le
-    // redessin des graphiques du sprint 04 (les enfants sont dimensionnés APRÈS le parent).
+    // redessin des graphiques (les enfants sont dimensionnés APRÈS le parent).
     QTimer::singleShot(0, this, &PageReglages::ajuster_colonnes);
 }
 
@@ -491,7 +490,7 @@ void PageReglages::resizeEvent(QResizeEvent *evenement)
 {
     QWidget::resizeEvent(evenement);
     // La largeur des enfants n'est pas encore celle d'après : on repasse une fois la mise
-    // en page faite (leçon mesurée du sprint 04, `QTimer::singleShot(0, ...)`).
+    // en page faite (leçon mesurée, `QTimer::singleShot(0,...)`).
     QTimer::singleShot(0, this, &PageReglages::ajuster_colonnes);
 }
 
@@ -714,9 +713,8 @@ void PageReglages::set_informations_base(const QString &chemin, int version_sche
                                       : tr("non ouverte"));
     }
     if (m_chemin_base != nullptr) {
-        // Le chemin COMPLET est dans l'infobulle et sélectionnable ; à l'écran, seul le nom
-        // du fichier est mis en avant. Un tableau de bord de réglages n'est pas un journal
-        // technique (directive §5.E).
+        // Afficher le nom du fichier dans la page et conserver le chemin complet dans
+        // l'infobulle pour permettre de le consulter ou de le sélectionner.
         const QString nom = QFileInfo(chemin).fileName();
         m_chemin_base->setText(nom.isEmpty() ? tr("Base non ouverte")
                                              : tr("Fichier : %1").arg(nom));

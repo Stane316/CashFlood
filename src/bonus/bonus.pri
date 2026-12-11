@@ -1,11 +1,11 @@
-# Point d'entree des fonctionnalites additionnelles (bonus).
-# Vide pour le MVP. Chaque bonus retenu ajoutera ici une ligne :
+# Point d’entrée des fonctionnalités additionnelles.
+# Chaque module additionnel est inclus ici à partir de son fichier .pri :
 #   include($$PWD/<nom>/<nom>.pri)
 #
-# BO-2 (S10a, 08/12/2026) : l'export CSV des transactions affichees.
-# Ne jamais y mettre de module Qt optionnel sans garde qtHaveModule(...) (risque R-2).
+# Export des transactions affichées au format CSV.
+# Tout module Qt facultatif doit être protégé par qtHaveModule(...).
 
 include($$PWD/export_csv/export_csv.pri)
 
-# S14 — analyse CSV pur pour l’import, sans nouvelle dépendance Qt.
+# Analyse des fichiers CSV sans dépendance Qt supplémentaire.
 include($$PWD/import_csv/import_csv.pri)

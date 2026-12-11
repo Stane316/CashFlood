@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // test_service_analyses.cpp
-// Rôle : cas limites des calculs purs de S10, y compris le seuil de fiabilité.
-// Module : S10 (N-4)   Auteur : équipe Ca$hfl00d
+// Rôle : tester les cas limites des calculs purs du service d'analyses, y compris le seuil de fiabilité.
 // ----------------------------------------------------------------------------
 #include <QtTest>
 #include <limits>

@@ -2,8 +2,7 @@
 # Ce fichier ne liste AUCUN fichier source : chaque couche tient sa propre liste
 # (core.pri, ui.pri, bonus.pri) pour que deux personnes ne modifient jamais la meme ligne.
 
-# sql est demande des M0 : il ne coute rien et M1 en a besoin (erreur sinon :
-# QSqlDatabase introuvable).
+# Qt Sql est requis pour la persistance SQLite du noyau (QSqlDatabase).
 QT += core gui widgets sql
 
 # C++11 : le standard que le Qt 5.12.12 du professeur accepte sans reglage.

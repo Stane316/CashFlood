@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // dialogue_suppression_compte.cpp
 // Role : implementation de dialogue_suppression_compte.h.
-// Module : M2 (comptes), etape U3   Auteur : Stane   Date : 02/12/2026
 // ----------------------------------------------------------------------------
 #include "dialogue_suppression_compte.h"
 #include "ui_dialogue_suppression_compte.h"
@@ -22,8 +21,8 @@ DialogueSuppressionCompte::DialogueSuppressionCompte(ServiceCompte *service,
     , m_nombre_transactions(service->nombre_transactions(compte.id))
 {
     m_ui->setupUi(this);
-    // La maquette reserve une hauteur fixe ; on laisse la disposition calculer la taille
-    // exacte du dialogue, sinon une bande vide apparait sous les boutons.
+    // Laisser la disposition calculer la taille exacte du dialogue pour éviter une bande vide
+    // sous les boutons.
     m_ui->disposition_principale->setSizeConstraint(QLayout::SetFixedSize);
 
     setWindowTitle(tr("Supprimer le compte"));

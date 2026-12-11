@@ -1,4 +1,4 @@
-// Modèle pur d'un versement explicite à un objectif d'épargne (S13, N-8).
+// Modèle pur d'un versement explicite à un objectif d'épargne.
 #ifndef VERSEMENT_EPARGNE_H
 #define VERSEMENT_EPARGNE_H
 

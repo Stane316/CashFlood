@@ -1,11 +1,11 @@
-# Bonus BO-2 — export CSV des transactions (S10a).
+# Bonus — export CSV des transactions.
 #
 # Un bonus tient dans UN dossier, avec SON .pri, et s'ajoute par UNE ligne dans bonus.pri :
 # c'est la regle ecrite dans src/bonus/bonus.pri depuis le premier jour. Retirer le bonus =
 # retirer la ligne et le dossier.
 #
 # Aucun module Qt optionnel ici : seulement QtCore (QString, QFile, QSaveFile, QTextStream).
-# Rien a proteger par qtHaveModule(...), donc aucun risque R-2.
+# Rien a proteger par qtHaveModule(...), donc aucun risque.
 #
 # Le fichier est compile par l'application (Cashflood.pro inclut bonus.pri), par les tests
 # (tests.pro inclut bonus.pri) et par les outils (src/outils/*, qui incluent bonus.pri aussi).

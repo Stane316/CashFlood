@@ -1,7 +1,6 @@
 // ----------------------------------------------------------------------------
 // palette_categories.cpp
-// Rôle    : la palette des catégories et ses règles de format (BO-3).
-// Module  : M3 / bonus BO-3 (couleurs)   Auteur : Stane   Date : 08/12/2026
+// Rôle : la palette des catégories et ses règles de format.
 // ----------------------------------------------------------------------------
 #include "core/modele/palette_categories.h"
 

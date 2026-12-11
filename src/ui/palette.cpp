@@ -1,10 +1,9 @@
 // ----------------------------------------------------------------------------
 // palette.cpp
 // Role : les valeurs des deux palettes (voir palette.h).
-// Module : refonte du design, Lot 1 (sprint 01)   Auteur : Stane   Date : 09/12/2026
 // Remarque : chaque rapport de contraste cite dans ce fichier a ete calcule, puis
 //            verifie par test_theme.cpp. Les valeurs du theme clair sont celles du
-//            produit depuis M8-U : le sprint 01 ne change AUCUN pixel en clair.
+// produit depuis interface: le ne change AUCUN pixel en clair.
 // ----------------------------------------------------------------------------
 #include "ui/palette.h"
 
@@ -20,9 +19,8 @@ Palette Palette::claire()
     palette.fond_laterale_survol = QStringLiteral("#1f2632");
 
     palette.texte_principal  = QStringLiteral("#111827");   // 16,41:1 sur le fond de l'application
-    // Mesure du 03/12/2026 (critere 5) : #6b7280 sur #f4f6fb donne 4,47:1, sous le seuil de
-    // 4,5:1 ; #575f6b donne 5,97:1 et 6,45:1 sur blanc. C'est pour cela, et seulement cela,
-    // que la teinte avait change.
+    // #6b7280 sur #f4f6fb ne donne que 4,47:1; #575f6b atteint 5,97:1 sur ce fond et
+    // 6,45:1 sur blanc, ce qui respecte le contraste attendu pour le texte secondaire.
     palette.texte_secondaire = QStringLiteral("#575f6b");
     palette.texte_sur_laterale        = QStringLiteral("#e5e7eb");   // 14,09:1
     palette.texte_sur_laterale_faible = QStringLiteral("#b6bec9");   //  9,30:1
@@ -46,16 +44,16 @@ Palette Palette::claire()
     // l'une est un choix de l'utilisateur, l'autre un etat du produit.
     palette.alerte       = QStringLiteral("#ff453a");   //  3,41:1 (indicateur, pas du texte)
 
-    // Meme valeur que le QColor(24,24,27) ecrit en dur dans dock.cpp avant le sprint 01 :
-    // en clair, la peinture du dock est donc identique au pixel.
+    // Cette teinte correspond à la valeur utilisée auparavant dans dock.cpp; en mode clair,
+    // la peinture du dock conserve ainsi la même apparence.
     palette.ombre      = QStringLiteral("#18181b");
     palette.reflet     = QStringLiteral("#ffffff");
     palette.tuile_haut = QStringLiteral("#ffffff");
     palette.tuile_bas  = QStringLiteral("#f6f6f8");
 
     palette.bordure             = QStringLiteral("#e5e7eb");   // decorative : 1,15:1, assume
-    // Mesure du 05/12/2026 (lot U-6) : la teinte la plus claire qui tienne le seuil de 3:1
-    // sur LES DEUX fonds du produit (3,64:1 sur blanc, 3,37:1 sur le fond de l'application).
+    // Cette teinte conserve un contraste d'au moins 3:1 sur les deux fonds du produit
+    // (3,64:1 sur blanc et 3,37:1 sur le fond de l'application).
     palette.bordure_interaction = QStringLiteral("#7d8794");
 
     return palette;
@@ -110,7 +108,7 @@ Palette Palette::sombre()
     return palette;
 }
 
-// --- Les teintes de l'interrupteur de theme (correctif 11) -------------------
+// --- Teintes de l'interrupteur de thème -------------------------------------
 // Recopiees telles quelles du composant de JkHuger (Uiverse.io, licence MIT) : ce sont des
 // valeurs de REFERENCE, pas des choix de gout. Les modifier, c'est s'eloigner de l'image de
 // reference conservee dans PREUVES/ — et RAPPORT_VALIDATION.md dit alors de combien.

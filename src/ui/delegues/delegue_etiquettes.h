@@ -1,19 +1,9 @@
 // ----------------------------------------------------------------------------
 // delegue_etiquettes.h
-// Role : peindre la colonne « Etiquettes » du tableau des operations : des PUCES
-//        rectangulaires portant leur nom ecrit, et non des pastilles rondes.
-// Module : BO-3 (sprint 08)   Auteur : Stane   Date : 13/12/2026
-// Remarque : c'est la premiere des quatre regles de differenciation demandees par le
-//            Tech Lead le 11/12/2026 -- « la forme » :
-//              - la CATEGORIE est une pastille RONDE de couleur (DeleguePastille, inchange) ;
-//              - l'ETIQUETTE est une puce RECTANGULAIRE a fond tres clair, avec son texte
-//                ecrit. Deux silhouettes reconnaissables meme en niveaux de gris : un disque
-//                plein d'un cote, un rectangle clair de l'autre.
-//            La deuxieme regle (le nom precede de #) est appliquee ici, et nulle part ailleurs :
-//            un seul endroit ecrit le diese, donc aucun risque de voir « #maison » se
-//            transformer en « maison » sur un ecran et pas sur l'autre.
-//            La troisieme (une seule ligne, « +2 » si la place manque) est la raison d'etre
-//            d'un delegue plutot que d'un simple texte : il MESURE avant de peindre.
+// Rôle : peindre la colonne « Étiquettes » du tableau des opérations avec des puces
+// rectangulaires nommées, distinctes visuellement des pastilles de catégorie. Le délégué
+// mesure l'espace disponible avant de dessiner les étiquettes et résume celles qui ne tiennent
+// pas sur une ligne.
 // ----------------------------------------------------------------------------
 #ifndef DELEGUE_ETIQUETTES_H
 #define DELEGUE_ETIQUETTES_H
@@ -40,7 +30,7 @@ public:
         RoleCouleurs = Qt::UserRole + 11  // QStringList des couleurs, meme ordre
     };
 
-    // Mesures, nommees une seule fois (RT-15) : ce sont elles que les tests verifient.
+    // Mesures, nommees une seule fois : ce sont elles que les tests verifient.
     enum
     {
         HAUTEUR_PUCE = 18,   // hauteur d'une puce, alignee sur la ligne du tableau
@@ -65,7 +55,7 @@ public:
     // puce du tableau, donc les deux ecrans ne peuvent pas diverger.
     static QPixmap marque(const QString &couleur, const QString &fond);
 
-    // Le texte ecrit pour une etiquette : « # » + le nom. Regle 1 du Tech Lead, ecrite ici.
+    // Préfixer le nom affiché par « # » afin de distinguer une étiquette d'une catégorie.
     static QString libelle(const QString &nom);
 
     // Combien de puces ENTIERES tiennent dans cette largeur, sachant qu'il faut garder la
