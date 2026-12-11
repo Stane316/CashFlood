@@ -25,6 +25,7 @@
 // nombre de mois par defaut sur l'axe des barres (un semestre).
 const int MOIS_AFFICHES_MAX = 6;
 
+class QBoxLayout;
 class QLabel;
 class QCheckBox;
 class QListWidget;
@@ -84,6 +85,7 @@ private:
     int m_serie_selectionnee = -1;
     QLabel *m_detail_categories = nullptr;
     QListWidget *m_legende_categories = nullptr;
+    QBoxLayout *m_disposition_categories = nullptr;
     int m_categorie_selectionnee = -1;
 
     // Les deux QChartView, gardees en QWidget* (voir la note d'en-tete).

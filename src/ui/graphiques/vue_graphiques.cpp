@@ -25,6 +25,7 @@
 #include <QCursor>
 #include <QToolTip>
 #include <QColor>
+#include <QBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -246,18 +247,31 @@ void VueGraphiques::construire_interface()
     // de tenir dans 960 x 600 sans rien rogner ; 220 px -- la hauteur d'une figure encore
     // lisible avec son titre et sa legende -- suffit, et « Expanding » fait le reste.
     m_vue_categories->setMinimumHeight(HAUTEUR_MINIMALE_GRAPHIQUE);
-    colonne_categories->addWidget(m_vue_categories, 1);
+
     m_detail_categories = new QLabel(carte_categories);
     m_detail_categories->setObjectName(QStringLiteral("detail_categories"));
     m_detail_categories->setWordWrap(true);
     m_detail_categories->setTextInteractionFlags(Qt::TextSelectableByKeyboard);
-    colonne_categories->addWidget(m_detail_categories);
+
     m_legende_categories = new QListWidget(carte_categories);
     m_legende_categories->setObjectName(QStringLiteral("legende_categories"));
     m_legende_categories->setAccessibleName(tr("Catégories de dépenses, montant et part arrondie"));
     m_legende_categories->setMaximumHeight(105);
     m_legende_categories->setMinimumHeight(58);
-    colonne_categories->addWidget(m_legende_categories);
+    m_legende_categories->setMinimumWidth(150);
+    m_legende_categories->setMaximumWidth(220);
+
+    // La légende visible est cette liste interactive, pas la légende native du QChart
+    // (celle-ci reste masquée). On la place donc réellement à droite ou sous le camembert
+    // suivant la largeur de la carte.
+    m_disposition_categories = new QBoxLayout(QBoxLayout::LeftToRight);
+    m_disposition_categories->setContentsMargins(0, 0, 0, 0);
+    m_disposition_categories->setSpacing(Jetons::Espace::xs);
+    m_disposition_categories->addWidget(m_vue_categories, 1);
+    m_disposition_categories->addWidget(m_legende_categories, 0);
+    colonne_categories->addLayout(m_disposition_categories, 1);
+    colonne_categories->addWidget(m_detail_categories);
+
     connect(m_legende_categories, &QListWidget::currentRowChanged, this, [this](int row) {
         QListWidgetItem *item = m_legende_categories->item(row);
         m_categorie_selectionnee = item ? item->data(Qt::UserRole).toInt() : -1;
@@ -612,23 +626,28 @@ void VueGraphiques::ajuster_affichage()
         redessiner_les_barres = true;
     }
 
-    // La legende du camembert : a droite tant que la carte est large, dessous sinon.
-    bool redessiner_le_camembert = false;
-    const bool etroite = m_vue_categories != nullptr
-                         && m_vue_categories->width() > 0
-                         && m_vue_categories->width() < LARGEUR_LEGENDE_A_DROITE;
+    // La légende visible est la QListWidget. La décision se base sur la largeur stable de
+    // sa carte (et non sur celle du graphique, qui change quand on passe en disposition
+    // horizontale), pour éviter toute oscillation au seuil.
+    QWidget *carte_categories = m_vue_categories ? m_vue_categories->parentWidget() : nullptr;
+    const bool etroite = carte_categories != nullptr && carte_categories->width() > 0
+                         && carte_categories->width() < LARGEUR_LEGENDE_A_DROITE;
     if (etroite != m_legende_en_bas) {
         m_legende_en_bas = etroite;
-        redessiner_le_camembert = true;
+        if (m_disposition_categories != nullptr && m_legende_categories != nullptr) {
+            m_disposition_categories->setDirection(etroite ? QBoxLayout::TopToBottom
+                                                            : QBoxLayout::LeftToRight);
+            m_legende_categories->setMinimumWidth(etroite ? 0 : 150);
+            m_legende_categories->setMaximumWidth(etroite ? QWIDGETSIZE_MAX : 220);
+            m_disposition_categories->invalidate();
+            m_disposition_categories->activate();
+        }
     }
 
     // Rien a redessiner : on ne reconstruit pas les figures a chaque pixel de deplacement.
     const QDate aujourdhui = QDate::currentDate();
     if (redessiner_les_barres) {
         dessiner_barres(aujourdhui);
-    }
-    if (redessiner_le_camembert) {
-        dessiner_camembert(aujourdhui);
     }
 }
 

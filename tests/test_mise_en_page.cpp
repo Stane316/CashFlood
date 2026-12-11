@@ -19,6 +19,7 @@
 #include <QFileInfo>
 #include <QFrame>
 #include <QLabel>
+#include <QListWidget>
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QStyleFactory>
@@ -382,15 +383,23 @@ void TestMiseEnPage::la_legende_du_camembert_passe_sous_la_figure_en_fenetre_etr
     onglets->setCurrentIndex(1);
     QTest::qWait(300);
     auto *vue = ecran->findChild<QChartView *>(QStringLiteral("graphique_categories"));
+    auto *legende = ecran->findChild<QListWidget *>(QStringLiteral("legende_categories"));
     QVERIFY(vue != nullptr);
+    QVERIFY(legende != nullptr);
 
     redimensionner(PETITE);
     QTest::qWait(200);
-    QCOMPARE(vue->chart()->legend()->alignment(), Qt::AlignBottom);
+    const QRect graphique_petit(vue->mapTo(ecran, QPoint(0, 0)), vue->size());
+    const QRect legende_petite(legende->mapTo(ecran, QPoint(0, 0)), legende->size());
+    QVERIFY2(legende_petite.top() >= graphique_petit.bottom(),
+             "a 960 x 600, la legende visible doit etre sous le camembert");
 
     redimensionner(GRANDE);
     QTest::qWait(200);
-    QCOMPARE(vue->chart()->legend()->alignment(), Qt::AlignRight);
+    const QRect graphique_grand(vue->mapTo(ecran, QPoint(0, 0)), vue->size());
+    const QRect legende_grande(legende->mapTo(ecran, QPoint(0, 0)), legende->size());
+    QVERIFY2(legende_grande.left() >= graphique_grand.right(),
+             "a 1440 x 900, la legende visible doit etre a droite du camembert");
 #else
     QSKIP("Qt Charts absent : il n'y a pas de legende a mesurer.");
 #endif
